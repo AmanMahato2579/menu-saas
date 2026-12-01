@@ -1,20 +1,52 @@
-version: "3.9"
+# Production compose file for the home server.
+#
+# The app image is built in GitHub Actions and pushed to GHCR. This file never
+# builds locally. Non-secret image variables (GHCR_OWNER, IMAGE_TAG) are exported
+# by scripts/deploy-server.sh from deploy.env; runtime secrets live in .env.
+#
+# Copy this file and scripts/deploy-server.sh to the server once. See
+# SERVER-SETUP.md.
 
 services:
+  app:
+    image: ghcr.io/${GHCR_OWNER:-amanmahato2579}/menu-saas:${IMAGE_TAG:-sha-local}
+    container_name: menu-saas-app
+    restart: unless-stopped
+    init: true
+    stop_grace_period: 30s
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      HOSTNAME: 0.0.0.0
+    ports:
+      # Only nginx on the server should reach the app.
+      - "127.0.0.1:3000:3000"
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # Optional local database for experiments only. Production currently uses
+  # Supabase via DATABASE_URL in .env, so this service is not started by default.
+  # Start it explicitly with: docker compose --profile local-db up -d postgres
   postgres:
+    profiles: ["local-db"]
     image: postgres:16-alpine
     container_name: menu-saas-postgres
     restart: unless-stopped
     environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
-      POSTGRES_DB: menu_saas
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: ${POSTGRES_DB:-menu_saas}
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d menu_saas"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-menu_saas}"]
       interval: 10s
       timeout: 5s
       retries: 5

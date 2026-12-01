@@ -15,6 +15,7 @@ const serviceSchema = z.object({
   slotDurationMinutes: z.coerce.number().int().min(30).max(1440).default(60),
   openingMinutes: z.coerce.number().int().min(0).max(1439).default(480),
   closingMinutes: z.coerce.number().int().min(1).max(1440).default(1380),
+  isBookable: z.boolean().default(true),
   isActive: z.boolean().default(true),
   sortOrder: z.coerce.number().int().default(0),
 }).superRefine((data, ctx) => {

@@ -127,10 +127,11 @@ export function newBookingMessage(
   bookingDate?: string,
   startMinutes?: number,
   durationMinutes?: number,
-  guests?: number
+  guests?: number,
+  planName?: string | null
 ): string {
   const label = startMinutes !== undefined && startMinutes !== null ? `${String(Math.floor(startMinutes / 60)).padStart(2, "0")}:${String(startMinutes % 60).padStart(2, "0")}` : "??:??";
-  const duration = durationMinutes ? ` (${durationMinutes / 60}h)` : "";
+  const duration = planName ? ` · ${planName}` : durationMinutes ? ` (${durationMinutes / 60}h)` : "";
   const people = guests ? ` · ${guests} ${t(lang, "guests", "जना")}` : "";
   if (isNepali(lang)) {
     return `${serviceName ?? ""} — ${bookingDate} ${label}${duration}.${people} बुकिङ गरेका छन्।`;

@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { getRestaurantBySlug, getBookableServices } from "@/lib/db";
-import { prisma } from "@/lib/prisma";
+import { getEffectiveAccess, hasFeature } from "@/lib/plans";
 import BookClient from "../t/[tableToken]/book/BookClient";
 import { validBrandColor } from "@/lib/brand";
 import type { Metadata } from "next";
@@ -23,15 +23,12 @@ export default async function PublicBookPage({ params }: Props) {
   const restaurant = await getRestaurantBySlug(restaurantSlug);
   if (!restaurant) notFound();
 
-  const [services, restaurantData] = await Promise.all([
-    restaurant.bookingsEnabled ? getBookableServices(restaurant.id) : Promise.resolve([]),
-    prisma.restaurant.findUnique({
-      where: { id: restaurant.id },
-      select: { bookingsEnabled: true, language: true },
-    }),
-  ]);
-
-  const enabled = restaurantData?.bookingsEnabled ?? restaurant.bookingsEnabled;
+  const access = await getEffectiveAccess(restaurant);
+  const planHasBookings = hasFeature(access, "bookings");
+  const services = planHasBookings ? await getBookableServices(restaurant.id) : [];
+  const enabled = restaurant.bookingsEnabled && planHasBookings;
+  // When every service is information-only, show the catalogue in view-only mode.
+  const readOnly = enabled && services.length > 0 && services.every((s) => !s.isBookable);
 
   return (
     <div data-brand={validBrandColor(restaurant.brandColor)}>
@@ -39,6 +36,7 @@ export default async function PublicBookPage({ params }: Props) {
         restaurant={JSON.parse(JSON.stringify({ id: restaurant.id, name: restaurant.name, slug: restaurant.slug, currency: restaurant.currency, language: restaurant.language, brandColor: restaurant.brandColor }))}
         services={JSON.parse(JSON.stringify(services))}
         enabled={enabled}
+        readOnly={readOnly}
         publicMode
       />
     </div>

@@ -73,9 +73,10 @@ export async function GET(req: Request) {
 
   const service = await prisma.bookableService.findFirst({
     where: { id: serviceId, restaurantId, isActive: true },
-    select: { id: true },
+    select: { id: true, isBookable: true },
   });
   if (!service) return NextResponse.json({ error: "Service not found" }, { status: 404 });
+  if (!service.isBookable) return NextResponse.json({ slots: [], readOnly: true });
 
   const slots = await getBookableSlots(serviceId, restaurantId, date);
   return NextResponse.json({ slots });

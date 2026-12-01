@@ -22,6 +22,9 @@ interface Booking {
   guests: number;
   status: string;
   createdAt: string;
+  planId: string | null;
+  planName: string | null;
+  amount: string | null;
   service: BookingService;
 }
 
@@ -29,6 +32,7 @@ interface Props {
   initialDate: string;
   initialBookings: Booking[];
   language?: string;
+  currency?: string;
 }
 
 function timeLabel(minutes: number): string {
@@ -37,7 +41,7 @@ function timeLabel(minutes: number): string {
   return `${h}:${m}`;
 }
 
-export default function BookingsClient({ initialDate, initialBookings, language = "EN" }: Props) {
+export default function BookingsClient({ initialDate, initialBookings, language = "EN", currency = "Rs." }: Props) {
   const router = useRouter();
   const { toast } = useToast();
   const [date, setDate] = React.useState(initialDate);
@@ -150,7 +154,10 @@ export default function BookingsClient({ initialDate, initialBookings, language 
                     {statusBadge(b.status)}
                   </div>
                   <p className="text-sm text-gray-500 mt-0.5">
-                    {b.bookingDate} · {timeLabel(b.startMinutes)}–{timeLabel(b.startMinutes + b.durationMinutes)}
+                    {b.bookingDate} ·{" "}
+                    {b.planName
+                      ? b.planName
+                      : `${timeLabel(b.startMinutes)}–${timeLabel(b.startMinutes + b.durationMinutes)}`}
                   </p>
                 </div>
                 <div className="flex items-center gap-2 flex-wrap">
@@ -203,7 +210,13 @@ export default function BookingsClient({ initialDate, initialBookings, language 
                 </span>
                 <span className="flex items-center gap-1.5"><Users className="w-4 h-4 text-gray-400" /> {b.guests} {t(language, "guests", "जना")}</span>
                 <span className="flex items-center gap-1.5"><Phone className="w-4 h-4 text-gray-400" /> {b.contactPhone}</span>
-                <span className="flex items-center gap-1.5"><Clock className="w-4 h-4 text-gray-400" /> {Math.round(b.durationMinutes / 60)}h</span>
+                <span className="flex items-center gap-1.5">
+                  <Clock className="w-4 h-4 text-gray-400" />{" "}
+                  {b.planName ? b.planName : `${Math.round(b.durationMinutes / 60)}h`}
+                </span>
+                {b.amount != null && (
+                  <span className="font-medium text-gray-800">{currency} {Number(b.amount).toFixed(2)}</span>
+                )}
               </div>
               {b.note && (
                 <p className="flex items-start gap-1.5 text-sm text-gray-500 bg-gray-50 rounded-lg px-3 py-2">

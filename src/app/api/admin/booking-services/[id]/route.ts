@@ -14,6 +14,7 @@ const updateSchema = z.object({
   slotDurationMinutes: z.coerce.number().int().min(30).max(1440).optional(),
   openingMinutes: z.coerce.number().int().min(0).max(1439).optional(),
   closingMinutes: z.coerce.number().int().min(1).max(1440).optional(),
+  isBookable: z.boolean().optional(),
   isActive: z.boolean().optional(),
   sortOrder: z.coerce.number().int().optional(),
 });

@@ -1,0 +1,76 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [dev, main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: 22
+
+jobs:
+  verify:
+    name: Lint, typecheck, build, Dockerfile
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      # Next.js stores its build cache in .next/cache; persist it between runs.
+      # See node_modules/next/dist/docs/01-app/02-guides/ci-build-caching.md
+      - name: Cache Next.js build
+        uses: actions/cache@v4
+        with:
+          path: ${{ github.workspace }}/.next/cache
+          key: ${{ runner.os }}-nextjs-${{ hashFiles('package-lock.json') }}-${{ hashFiles('**/*.js', '**/*.jsx', '**/*.ts', '**/*.tsx') }}
+          restore-keys: |
+            ${{ runner.os }}-nextjs-${{ hashFiles('package-lock.json') }}-
+
+      - name: Install dependencies
+        run: npm ci --fetch-retries=5 --fetch-retry-factor=2 --fetch-retry-maxtimeout=120000 --fetch-timeout=600000
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Build
+        env:
+          NEXT_PUBLIC_APP_URL: http://localhost:3000
+          NEXT_PUBLIC_VAPID_PUBLIC_KEY: BJfisjhciRhhy9ej6MdxzmQEAZHdaumC668rv3sOq_z8x9Zr9mY1eqJRmfrDk9nSUhygP4Wr0EewuK8HMjpvDJA
+          # Keep push disabled during validation; src/lib/push.ts validates the
+          # keypair at module load and the private key is a runtime-only secret.
+          VAPID_PRIVATE_KEY: ""
+          VAPID_SUBJECT: ""
+          DATABASE_URL: postgresql://dummy:dummy@localhost:5432/dummy
+          DIRECT_URL: postgresql://dummy:dummy@localhost:5432/dummy
+          NEXT_TELEMETRY_DISABLED: "1"
+        run: npm run build
+
+      - name: Verify standalone output
+        run: test -f .next/standalone/server.js
+
+      - name: Build Docker image (validation only, no push)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: false
+          build-args: |
+            NEXT_PUBLIC_APP_URL=http://localhost:3000
+            NEXT_PUBLIC_VAPID_PUBLIC_KEY=BJfisjhciRhhy9ej6MdxzmQEAZHdaumC668rv3sOq_z8x9Zr9mY1eqJRmfrDk9nSUhygP4Wr0EewuK8HMjpvDJA
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

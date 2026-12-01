@@ -1,7 +1,6 @@
 // Pure onboarding packages for the super admin. Each package maps to a billing
 // plan, a default subscription length and per-restaurant feature overrides so
 // the store owner gets exactly what was sold. Importable from client and server.
-import type { PlanId } from "@/lib/plan-catalog";
 
 export const PACKAGE_IDS = ["menu_view", "menu_order", "restaurant_full"] as const;
 export type PackageId = (typeof PACKAGE_IDS)[number];
@@ -15,7 +14,7 @@ export interface MenuQrPackage {
   priceNote: string;
   billing: "standard" | "custom";
   points: string[];
-  plan: PlanId;
+  plan: string;
   featureOff: string[];
   defaultDays: number;
   contact: boolean;

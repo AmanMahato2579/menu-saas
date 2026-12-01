@@ -21,6 +21,9 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  // Required by the GHCR Docker image: the runner stage copies .next/standalone.
+  // See node_modules/next/dist/docs/01-app/03-api-reference/05-config/01-next-config-js/output.md
+  output: "standalone",
   async headers() {
     return [
       {

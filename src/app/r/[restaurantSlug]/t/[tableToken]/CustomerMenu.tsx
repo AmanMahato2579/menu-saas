@@ -66,9 +66,11 @@ interface Props {
   table: { id: string; tableNumber: number };
   tableSession: TableSession | null;
   categories: Category[];
+  /** False for view-only plans (resort / pool house): menu can be browsed but not ordered. */
+  orderingEnabled?: boolean;
 }
 
-export default function CustomerMenu({ restaurant, table, tableSession, categories }: Props) {
+export default function CustomerMenu({ restaurant, table, tableSession, categories, orderingEnabled = true }: Props) {
   const params = useParams();
   const [lang, setLang] = useCustomerLanguage(restaurant.id, restaurant.language ?? "EN");
   const [customerName, setCustomerName] = useState("");
@@ -200,7 +202,8 @@ export default function CustomerMenu({ restaurant, table, tableSession, categori
     }
   };
 
-  if (!tableSession) return (
+  // View-only plans show the menu immediately; no table session is required.
+  if (!tableSession && orderingEnabled) return (
     <div data-brand={validBrandColor(restaurant.brandColor)} className="min-h-screen bg-orange-50 flex items-center justify-center p-5">
       <div className="max-w-sm w-full bg-white rounded-3xl shadow-xl p-7 text-center">
         <div className="text-4xl mb-3">🍽️</div>
@@ -220,7 +223,7 @@ export default function CustomerMenu({ restaurant, table, tableSession, categori
             className="mt-4 inline-flex items-center justify-center gap-2 w-full py-3 rounded-xl border border-indigo-200 text-indigo-600 font-semibold text-sm hover:bg-indigo-50 transition-colors"
           >
             <CalendarCheck className="w-4 h-4" />
-            {t(lang, "Book rooms & services (no session needed)", "कोठा र सेवाहरू बुक गर्नुहोस् (सेसन आवश्यक छैन)")}
+            {t(lang, "View / book services", "सेवाहरू हेर्नुहोस् / बुक गर्नुहोस्")}
           </Link>
         )}
       </div>
@@ -277,22 +280,37 @@ export default function CustomerMenu({ restaurant, table, tableSession, categori
 
       <div className="max-w-lg mx-auto">
 
+        {!orderingEnabled && (
+          <div className="px-4 pt-4">
+            <div className="rounded-2xl border border-teal-200 bg-teal-50 p-4 text-sm text-teal-800">
+              <p className="font-semibold">{t(lang, "View-only menu", "केवल हेर्ने मेनु")}</p>
+              <p className="mt-0.5 text-teal-700">
+                {t(lang, "Please ask our team to place an order.", "अर्डरका लागि कृपया हाम्रो टोलीलाई भन्नुहोस्।")}
+              </p>
+            </div>
+          </div>
+        )}
+
         {/* Quick links: My Orders + View Bill + Book (if enabled) */}
-        <div className={`px-4 pt-4 grid gap-3 sticky top-[-4px] z-20 ${restaurant.bookingsEnabled ? "grid-cols-2 sm:grid-cols-3" : "grid-cols-2"}`}>
-          <Link
-            href={`${baseUrl}/orders`}
-            className="flex items-center justify-center gap-2 p-3.5 bg-white rounded-2xl border shadow-sm hover:shadow-md transition-shadow"
-          >
-            <ClipboardList className="w-4 h-4 text-orange-500" />
-            <span className="font-semibold text-gray-800">{t(lang, "My Orders", "मेरा अर्डरहरू")}</span>
-          </Link>
-          <Link
-            href={`${baseUrl}/bill`}
-            className="flex items-center justify-center gap-2 p-3.5 bg-white rounded-2xl border shadow-sm hover:shadow-md transition-shadow"
-          >
-            <Receipt className="w-4 h-4 text-green-600" />
-            <span className="font-semibold text-gray-800">{t(lang, "View Bill", "बिल हेर्नुहोस्")}</span>
-          </Link>
+        <div className={`px-4 pt-4 grid gap-3 sticky top-[-4px] z-20 ${(orderingEnabled || restaurant.bookingsEnabled) ? "grid-cols-2 sm:grid-cols-3" : "grid-cols-2"}`}>
+          {orderingEnabled && (
+            <>
+              <Link
+                href={`${baseUrl}/orders`}
+                className="flex items-center justify-center gap-2 p-3.5 bg-white rounded-2xl border shadow-sm hover:shadow-md transition-shadow"
+              >
+                <ClipboardList className="w-4 h-4 text-orange-500" />
+                <span className="font-semibold text-gray-800">{t(lang, "My Orders", "मेरा अर्डरहरू")}</span>
+              </Link>
+              <Link
+                href={`${baseUrl}/bill`}
+                className="flex items-center justify-center gap-2 p-3.5 bg-white rounded-2xl border shadow-sm hover:shadow-md transition-shadow"
+              >
+                <Receipt className="w-4 h-4 text-green-600" />
+                <span className="font-semibold text-gray-800">{t(lang, "View Bill", "बिल हेर्नुहोस्")}</span>
+              </Link>
+            </>
+          )}
           {restaurant.bookingsEnabled && (
             <Link
               href={`${baseUrl}/book`}
@@ -420,12 +438,15 @@ export default function CustomerMenu({ restaurant, table, tableSession, categori
                           )}
                             </p>
                           </div>
-                          <button
-                            onClick={() => setSelectedItem(item)}
-                            className="w-8 h-8 rounded-full bg-orange-500 text-white flex items-center justify-center font-bold text-lg hover:bg-orange-600 transition-colors shadow-sm"
-                          >
-                            +
-                          </button>
+                          {orderingEnabled && (
+                            <button
+                              onClick={() => setSelectedItem(item)}
+                              className="w-8 h-8 rounded-full bg-orange-500 text-white flex items-center justify-center font-bold text-lg hover:bg-orange-600 transition-colors shadow-sm"
+                              aria-label={`Add ${item.name}`}
+                            >
+                              +
+                            </button>
+                          )}
                         </div>
                       </div>
                     </div>
@@ -436,8 +457,8 @@ export default function CustomerMenu({ restaurant, table, tableSession, categori
           </div>
         )}
 
-        {/* Call for assistance — bottom */}
-        <div className="px-4 mt-8 space-y-2">
+        {/* Call for assistance — bottom (requires an active table session) */}
+        {orderingEnabled && <div className="px-4 mt-8 space-y-2">
           {restaurant.phone && (
             <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 flex items-center gap-3">
               <div className="w-10 h-10 rounded-xl bg-green-50 flex items-center justify-center shrink-0">
@@ -462,11 +483,11 @@ export default function CustomerMenu({ restaurant, table, tableSession, categori
           <button onClick={callForHelp} disabled={calling} className="w-full flex items-center justify-between p-4 bg-orange-50 text-orange-700 rounded-2xl border border-orange-200 font-medium">
             <span className="flex items-center gap-2"><BellRing className="w-5 h-5" /> {t(lang, "Call for assistance", "सहायता माग्नुहोस्")}</span><span className="text-xs">{calling ? t(lang, "Sending…", "पठाउँदै…") : t(lang, "Always available", "सधैं उपलब्ध")}</span>
           </button>
-        </div>
+        </div>}
       </div>
 
       {/* Sticky Cart Button */}
-      {cartCount > 0 && (
+      {orderingEnabled && cartCount > 0 && (
         <div className="sticky-cart">
           <div className="max-w-lg mx-auto">
             <Link href={`${baseUrl}/cart`}>
@@ -486,7 +507,7 @@ export default function CustomerMenu({ restaurant, table, tableSession, categori
       )}
 
       {/* Item Modal */}
-      {selectedItem && (
+      {orderingEnabled && selectedItem && (
         <MenuItemModal
           item={selectedItem}
           currency={restaurant.currency}

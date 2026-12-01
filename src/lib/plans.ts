@@ -1,10 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import {
-  ALL_FEATURE_KEYS,
-  ALL_FEATURES_MARKER,
-  DEFAULT_PLAN_CONFIGS,
-  isPlanId,
-} from "@/lib/plan-catalog";
+import { ALL_FEATURE_KEYS, ALL_FEATURES_MARKER, NEW_PLAN_FEATURE_KEYS } from "@/lib/plan-catalog";
 import { logActivity } from "@/lib/activity";
 
 // ─── Effective Access ─────────────────────────────────────────────────────────
@@ -69,25 +64,29 @@ export function serializeOverrides(obj: Record<string, unknown>): string {
 
 /**
  * Effective feature/limit access for a restaurant given its plan + overrides.
- * STAR uses the ALL_CURRENT_FEATURES marker: any feature later added to the
- * catalog is automatically available to Star customers.
+ * Plans are Super Admin-created; if the assigned plan is missing or inactive,
+ * we fall back to a safe view-only baseline rather than guessing a preset.
  */
 export async function getEffectiveAccess(restaurant: RestaurantAccessInput): Promise<EffectiveAccess> {
-  const planId = restaurant.plan && isPlanId(restaurant.plan) ? restaurant.plan : "STAR";
+  const planId = restaurant.plan?.trim() ?? "";
 
   let featureKeys: string[] | null = null;
   let limits: Record<string, number> | null = null;
+  let resolvedPlanId = planId;
 
-  const row = await prisma.plan.findUnique({ where: { id: planId } });
-  if (row && row.isActive) {
-    featureKeys = parseFeatureKeys(row.featureKeys);
-    limits = parseLimitKeys(row.limitKeys);
+  if (planId) {
+    const row = await prisma.plan.findUnique({ where: { id: planId } });
+    if (row && row.isActive) {
+      featureKeys = parseFeatureKeys(row.featureKeys);
+      limits = parseLimitKeys(row.limitKeys);
+      resolvedPlanId = row.id;
+    }
   }
 
+  // Safe fallback: no plan / missing / inactive → view-only menu features.
   if (featureKeys === null) {
-    const def = DEFAULT_PLAN_CONFIGS[planId];
-    featureKeys = def.features;
-    limits = def.limits;
+    featureKeys = [...NEW_PLAN_FEATURE_KEYS];
+    limits = { qrTables: 10 };
   }
 
   const base = new Set(featureKeys.includes(ALL_FEATURES_MARKER) ? ALL_FEATURE_KEYS : featureKeys);
@@ -107,7 +106,7 @@ export async function getEffectiveAccess(restaurant: RestaurantAccessInput): Pro
   }
 
   return {
-    plan: planId,
+    plan: resolvedPlanId,
     isStar: restaurant.starNumber != null,
     starNumber: restaurant.starNumber ?? null,
     features,
