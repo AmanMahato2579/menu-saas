@@ -23,7 +23,7 @@ const restaurantSchema = z.object({
   phone: z.string().optional(),
   address: z.string().optional(),
   description: z.string().max(1000).optional(),
-  plan: z.enum(["STAR", "SILVER", "BRONZE"]).optional(),
+  plan: z.string().max(64).optional(),
   packageId: z.enum(["menu_view", "menu_order", "restaurant_full"]).optional(),
   durationDays: z.preprocess((v) => (v === "" || v == null ? undefined : v), z.coerce.number().int().min(1).max(3650).optional()),
   starNumber: z.coerce.number().int().min(1).max(10).optional().nullable(),
@@ -40,6 +40,7 @@ interface Restaurant {
   tableLimit: number;
   isActive: boolean;
   plan: string;
+  planName?: string | null;
   bookingsEnabled: boolean;
   brandColor: string;
   subscriptionStatus: string | null;
@@ -55,8 +56,16 @@ interface Restaurant {
   _count: { tables: number; users: number; orders?: number; bookings?: number };
 }
 
+interface PlanOption {
+  id: string;
+  name: string;
+  isVisible: boolean;
+  isActive: boolean;
+}
+
 interface Props {
   restaurants: Restaurant[];
+  plans: PlanOption[];
 }
 
 const inputCls = "w-full bg-white/10 border border-white/20 text-white rounded-lg px-3 py-2 text-sm placeholder:text-gray-500 focus:outline-none focus:ring-1 focus:ring-purple-500";
@@ -73,8 +82,13 @@ function subscriptionInfo(r: Restaurant): { label: string; className: string } {
   return { label: r.subscriptionStatus ?? "ACTIVE", className: "bg-white/10 text-gray-300" };
 }
 
-export default function SuperAdminClient({ restaurants }: Props) {
+export default function SuperAdminClient({ restaurants, plans }: Props) {
   const router = useRouter();
+  const selectablePlans = plans.filter((p) => p.isVisible && p.isActive);
+  const defaultPlanId = selectablePlans[0]?.id ?? "";
+  // The "full restaurant" package maps to STAR, so prefer that as the default
+  // when it is available; otherwise fall back to the first selectable plan.
+  const defaultFormPlan = selectablePlans.some((p) => p.id === "STAR") ? "STAR" : defaultPlanId;
   const { toast } = useToast();
   const [, startTransition] = useTransition();
   const [showForm, setShowForm] = useState(false);
@@ -87,7 +101,7 @@ export default function SuperAdminClient({ restaurants }: Props) {
   const { register, handleSubmit, reset, watch, setValue, formState: { errors, isSubmitting } } =
     useForm<RestaurantForm>({
       resolver: zodResolver(restaurantSchema) as unknown as Resolver<RestaurantForm>,
-      defaultValues: { tableCount: 0, plan: "STAR", packageId: "restaurant_full", starNumber: null },
+      defaultValues: { tableCount: 0, plan: defaultFormPlan, packageId: "restaurant_full", starNumber: null },
     });
 
   const name = watch("name");
@@ -100,7 +114,7 @@ export default function SuperAdminClient({ restaurants }: Props) {
 
   const applyPackage = (id: string) => {
     const pkg = PACKAGES.find((p) => p.id === id);
-    if (pkg) setValue("plan", pkg.plan);
+    if (pkg && selectablePlans.some((plan) => plan.id === pkg.plan)) setValue("plan", pkg.plan);
   };
 
   const patch = async (id: string, body: Record<string, unknown>) => {
@@ -254,7 +268,7 @@ export default function SuperAdminClient({ restaurants }: Props) {
           ? `Owner: ${data.ownerEmail} · Star #${data.starNumber}`
           : `Owner: ${data.ownerEmail} · ${pkg?.shortName ?? data.plan ?? "STAR"}${data.durationDays ? ` · ${data.durationDays} days` : ""}`,
       });
-      reset({ tableCount: 0, plan: "STAR", packageId: "restaurant_full", starNumber: null });
+      reset({ tableCount: 0, plan: defaultFormPlan, packageId: "restaurant_full", starNumber: null });
       setShowForm(false);
       startTransition(() => router.refresh());
     } else {
@@ -319,11 +333,15 @@ export default function SuperAdminClient({ restaurants }: Props) {
             </div>
             <div className="space-y-1">
               <label className="text-sm text-gray-300">Billing plan (overrides package)</label>
-              <select {...register("plan")} className={inputCls}>
-                <option value="STAR">STAR (founding → assign star #)</option>
-                <option value="SILVER">SILVER</option>
-                <option value="BRONZE">BRONZE</option>
+              <select {...register("plan")} className={inputCls} disabled={selectablePlans.length === 0}>
+                {selectablePlans.length === 0 && <option value="">No plans yet — create one in Plans &amp; Pricing</option>}
+                {selectablePlans.map((plan) => (
+                  <option key={plan.id} value={plan.id}>{plan.name}</option>
+                ))}
               </select>
+              <p className="text-xs text-gray-500">
+                Plans control what this restaurant can do. Create or rename them in Plans &amp; Pricing.
+              </p>
             </div>
             <div className="space-y-1">
               <label className="text-sm text-gray-300">Subscription length (days, optional)</label>
@@ -360,7 +378,7 @@ export default function SuperAdminClient({ restaurants }: Props) {
                 {isSubmitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
                 Create Restaurant
               </button>
-              <button type="button" onClick={() => { setShowForm(false); reset({ tableCount: 0, plan: "STAR", packageId: "restaurant_full", starNumber: null }); }}
+              <button type="button" onClick={() => { setShowForm(false); reset({ tableCount: 0, plan: defaultFormPlan, packageId: "restaurant_full", starNumber: null }); }}
                 className="px-6 py-2.5 border border-white/20 text-gray-300 rounded-lg text-sm hover:border-white/40 transition-colors">
                 Cancel
               </button>
@@ -381,7 +399,7 @@ export default function SuperAdminClient({ restaurants }: Props) {
       {/* Restaurants List */}
       <div className="space-y-3">
         {restaurants.map((r) => {
-          const planStyle = planStyleVariant(r.plan);
+          const planStyle = planStyleVariant(r.plan, r.planName);
           const sub = subscriptionInfo(r);
           return (
             <div key={r.id} className="bg-white/5 border border-white/10 rounded-xl p-5">
@@ -392,10 +410,14 @@ export default function SuperAdminClient({ restaurants }: Props) {
                   <input name="phone" defaultValue={r.phone ?? ""} className={inputCls} placeholder="Phone" />
                   <input name="address" defaultValue={r.address ?? ""} className={inputCls} placeholder="Address" />
                   <input name="tableLimit" type="number" min="1" max="200" defaultValue={r.tableLimit} required className={inputCls} placeholder="QR table limit" />
-                  <select name="plan" defaultValue={r.plan || "STAR"} className={inputCls}>
-                    <option value="STAR">STAR (founding)</option>
-                    <option value="SILVER">SILVER</option>
-                    <option value="BRONZE">BRONZE</option>
+                  <select name="plan" defaultValue={r.plan || ""} className={inputCls}>
+                    <option value="">No plan</option>
+                    {selectablePlans.map((plan) => (
+                      <option key={plan.id} value={plan.id}>{plan.name}</option>
+                    ))}
+                    {r.plan && !selectablePlans.some((p) => p.id === r.plan) && (
+                      <option value={r.plan}>Keep current ({r.planName || r.plan})</option>
+                    )}
                   </select>
                   <select name="brandColor" defaultValue={r.brandColor || "orange"} className={inputCls}>
                     {BRAND_PALETTES.map((palette) => (

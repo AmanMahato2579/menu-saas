@@ -89,14 +89,30 @@ export async function getActiveSession(tableId: string, restaurantId: string) {
 
 /** A session is deliberately created only after the guest presses Start. */
 export async function startTableSession(tableId: string, restaurantId: string, customerName?: string) {
-  const existing = await getActiveSession(tableId, restaurantId);
-  if (existing) return existing;
+  // Serialise concurrent "Start ordering" taps for the same table. Without the
+  // row lock two devices scanning the same QR at the same moment could create
+  // duplicate ACTIVE sessions (there is no partial unique index for this).
+  const { session, created } = await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`
+      SELECT id FROM "Table"
+      WHERE id = ${tableId} AND "restaurantId" = ${restaurantId}
+      FOR UPDATE`;
 
-  const session = await prisma.tableSession.create({
-    data: { tableId, restaurantId, status: "ACTIVE", customerName: customerName?.trim() || null },
+    const existing = await tx.tableSession.findFirst({
+      where: { tableId, restaurantId, status: "ACTIVE" },
+      orderBy: { startedAt: "desc" },
+    });
+    if (existing) return { session: existing, created: false };
+
+    const created = await tx.tableSession.create({
+      data: { tableId, restaurantId, status: "ACTIVE", customerName: customerName?.trim() || null },
+    });
+    return { session: created, created: true };
   });
 
-  // Notify the restaurant admin that a customer scanned the QR code
+  if (!created) return session;
+
+  // Notify the restaurant admin that a customer scanned the QR code.
   const table = await prisma.table.findUnique({
     where: { id: tableId },
     select: { tableNumber: true, restaurant: { select: { language: true } } },
@@ -115,10 +131,19 @@ export async function startTableSession(tableId: string, restaurantId: string, c
 
 /** Waiter-opened session (walk-in / verbal order). No customer-arrival alert. */
 export async function ensureTableSession(tableId: string, restaurantId: string) {
-  const existing = await getActiveSession(tableId, restaurantId);
-  if (existing) return existing;
-  return prisma.tableSession.create({
-    data: { tableId, restaurantId, status: "ACTIVE" },
+  return prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`
+      SELECT id FROM "Table"
+      WHERE id = ${tableId} AND "restaurantId" = ${restaurantId}
+      FOR UPDATE`;
+    const existing = await tx.tableSession.findFirst({
+      where: { tableId, restaurantId, status: "ACTIVE" },
+      orderBy: { startedAt: "desc" },
+    });
+    if (existing) return existing;
+    return tx.tableSession.create({
+      data: { tableId, restaurantId, status: "ACTIVE" },
+    });
   });
 }
 
@@ -656,6 +681,9 @@ export async function getAdminSessionOverview(restaurantId: string) {
       },
     },
     orderBy: { startedAt: "desc" },
+    // Bound the payload: the 24h window plus ACTIVE sessions is small in
+    // practice, but a runaway table must never return thousands of rows.
+    take: 300,
   });
 }
 
@@ -787,11 +815,17 @@ function dateToUtcMinutes(bookingDate: string, minutes: number): number {
   return Date.UTC(year, month - 1, day) + minutes * 60_000;
 }
 
-/** Active bookable services visible on the customer app. */
+/** Active services visible on the customer app (bookable + info-only). */
 export async function getBookableServices(restaurantId: string) {
   return prisma.bookableService.findMany({
     where: { restaurantId, isActive: true },
     orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+    include: {
+      plans: {
+        where: { isActive: true },
+        orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+      },
+    },
   });
 }
 
@@ -800,12 +834,23 @@ export async function getAdminBookableServices(restaurantId: string) {
   return prisma.bookableService.findMany({
     where: { restaurantId },
     orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
-    include: { _count: { select: { bookings: true } } },
+    include: {
+      plans: { orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }] },
+      _count: { select: { bookings: true } },
+    },
   });
 }
 
 export async function getBookableServiceById(serviceId: string, restaurantId: string) {
-  return prisma.bookableService.findFirst({ where: { id: serviceId, restaurantId } });
+  return prisma.bookableService.findFirst({
+    where: { id: serviceId, restaurantId },
+    include: {
+      plans: {
+        where: { isActive: true },
+        orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+      },
+    },
+  });
 }
 
 /**
@@ -820,7 +865,8 @@ export async function getBookableSlots(
   const service = await prisma.bookableService.findFirst({
     where: { id: serviceId, restaurantId, isActive: true },
   });
-  if (!service) return [];
+  // Information-only services are shown for display but have no free slots.
+  if (!service || !service.isBookable) return [];
 
   const duration = service.slotDurationMinutes;
   let candidates: { start: number; end: number }[] = [];
@@ -841,6 +887,8 @@ export async function getBookableSlots(
       serviceId,
       status: { in: ["PENDING", "ACCEPTED"] },
       bookingDate: { in: [bookingDate, prevDay, nextDay] },
+      // Multi-day memberships do not consume an hourly venue slot.
+      durationMinutes: { lte: 1440 },
     },
     select: { bookingDate: true, startMinutes: true, durationMinutes: true },
   });
@@ -884,36 +932,76 @@ export async function createBooking(input: {
   startMinutes: number;
   durationMinutes: number;
   guests?: number;
+  planId?: string | null;
 }): Promise<{ ok: true; bookingId: string } | { ok: false; error: string }> {
   const service = await prisma.bookableService.findFirst({
     where: { id: input.serviceId, restaurantId: input.restaurantId, isActive: true },
+    include: { plans: true },
   });
   if (!service) return { ok: false, error: "Service not found or unavailable" };
-  if (input.durationMinutes <= 0 || input.startMinutes < 0 || input.startMinutes + input.durationMinutes > 1440) {
+  if (!service.isBookable) {
+    return { ok: false, error: "This service is information-only and cannot be booked online" };
+  }
+
+  const restaurant = await prisma.restaurant.findUnique({
+    where: { id: input.restaurantId },
+    select: { language: true },
+  });
+
+  let plan = null;
+  if (input.planId) {
+    plan = service.plans.find((p) => p.id === input.planId && p.isActive) ?? null;
+    if (!plan) return { ok: false, error: "Selected plan is not available" };
+  }
+
+  // The plan is authoritative for duration and amount when one is selected.
+  const durationMinutes = plan ? plan.durationMinutes : input.durationMinutes;
+  const amount = plan ? plan.price : service.price;
+
+  // Only explicit membership plans may span multiple days.
+  if (!plan && durationMinutes > 1440) {
+    return { ok: false, error: "Invalid slot" };
+  }
+  if (durationMinutes <= 0 || input.startMinutes < 0 || input.startMinutes >= 1440) {
+    return { ok: false, error: "Invalid slot" };
+  }
+  // Hourly / same-day services must fit inside the day. Multi-day membership
+  // plans intentionally extend past the day boundary.
+  if (durationMinutes <= 1440 && input.startMinutes + durationMinutes > 1440) {
     return { ok: false, error: "Invalid slot" };
   }
 
   return prisma.$transaction(async (tx) => {
-    const [y, m, d] = input.bookingDate.split("-").map(Number);
-    const prevDay = `${new Date(Date.UTC(y, m - 1, d - 1)).toISOString().slice(0, 10)}`;
-    const nextDay = `${new Date(Date.UTC(y, m - 1, d + 1)).toISOString().slice(0, 10)}`;
-    const existing = await tx.booking.findMany({
-      where: {
-        serviceId: input.serviceId,
-        status: { in: ["PENDING", "ACCEPTED"] },
-        bookingDate: { in: [input.bookingDate, prevDay, nextDay] },
-      },
-      select: { bookingDate: true, startMinutes: true, durationMinutes: true },
-    });
-    const cs = dateToUtcMinutes(input.bookingDate, input.startMinutes);
-    const ce = cs + input.durationMinutes * 60_000;
-    const clashes = existing.filter((b) => {
-      const bs = dateToUtcMinutes(b.bookingDate, b.startMinutes);
-      const be = bs + b.durationMinutes * 60_000;
-      return bs < ce && be > cs;
-    }).length;
-    if (clashes >= service.venueCount) {
-      return { ok: false as const, error: "No slots left at this time" };
+    // Serialise capacity checks for this service/day. READ COMMITTED alone lets
+    // two concurrent transactions both see the last venue as free and overbook.
+    await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${`booking:${input.serviceId}:${input.bookingDate}`}))`;
+
+    // Capacity clashes only apply to same-day slots. Multi-day memberships are
+    // sold per plan and do not consume an hourly venue slot.
+    if (durationMinutes <= 1440) {
+      const [y, m, d] = input.bookingDate.split("-").map(Number);
+      const prevDay = `${new Date(Date.UTC(y, m - 1, d - 1)).toISOString().slice(0, 10)}`;
+      const nextDay = `${new Date(Date.UTC(y, m - 1, d + 1)).toISOString().slice(0, 10)}`;
+      const existing = await tx.booking.findMany({
+        where: {
+          serviceId: input.serviceId,
+          status: { in: ["PENDING", "ACCEPTED"] },
+          bookingDate: { in: [input.bookingDate, prevDay, nextDay] },
+          // Multi-day memberships do not consume an hourly venue slot.
+          durationMinutes: { lte: 1440 },
+        },
+        select: { bookingDate: true, startMinutes: true, durationMinutes: true },
+      });
+      const cs = dateToUtcMinutes(input.bookingDate, input.startMinutes);
+      const ce = cs + durationMinutes * 60_000;
+      const clashes = existing.filter((b) => {
+        const bs = dateToUtcMinutes(b.bookingDate, b.startMinutes);
+        const be = bs + b.durationMinutes * 60_000;
+        return bs < ce && be > cs;
+      }).length;
+      if (clashes >= service.venueCount) {
+        return { ok: false as const, error: "No slots left at this time" };
+      }
     }
 
     const booking = await tx.booking.create({
@@ -926,16 +1014,15 @@ export async function createBooking(input: {
         note: input.note ?? null,
         bookingDate: input.bookingDate,
         startMinutes: input.startMinutes,
-        durationMinutes: input.durationMinutes,
+        durationMinutes,
         guests: input.guests ?? 1,
+        planId: plan?.id ?? null,
+        planName: plan?.name ?? null,
+        amount,
       },
       select: { id: true },
     });
 
-    const restaurant = await tx.restaurant.findUnique({
-      where: { id: input.restaurantId },
-      select: { language: true },
-    });
     const lang = restaurant?.language ?? "EN";
     await createNotification({
       restaurantId: input.restaurantId,
@@ -946,8 +1033,9 @@ export async function createBooking(input: {
         service.name,
         input.bookingDate,
         input.startMinutes,
-        input.durationMinutes,
-        input.guests
+        durationMinutes,
+        input.guests,
+        plan?.name
       ),
       link: "/admin/bookings",
     });
@@ -989,6 +1077,7 @@ export async function getAdminBookings(restaurantId: string, bookingDate?: strin
     include: {
       service: { select: { name: true, type: true } },
     },
+    take: 500,
   });
 }
 

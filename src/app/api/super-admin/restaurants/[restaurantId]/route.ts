@@ -43,7 +43,8 @@ const patchSchema = z
     description: z.string().max(1000).nullable().optional(),
     tableLimit: z.number().int().min(1).max(200).optional(),
     isActive: z.boolean().optional(),
-    plan: z.enum(["STAR", "SILVER", "BRONZE"]).optional(),
+    plan: z.string().max(64).nullable().optional(),
+    accountType: z.enum(["RESTAURANT", "RESORT"]).optional(),
     bookingsEnabled: z.boolean().optional(),
     brandColor: z.string().refine((v) => BRAND_COLOR_KEYS.has(v)).optional(),
     subscriptionStatus: z.enum(["ACTIVE", "EXPIRED", "CANCELLED", "SUSPENDED"]).optional(),
@@ -104,12 +105,18 @@ export async function PATCH(
       return NextResponse.json({ error: `Star #${data.starNumber} is already assigned to ${taken.name}.` }, { status: 409 });
   }
 
+  if (data.plan !== undefined && data.plan !== null && data.plan.trim() !== "") {
+    const exists = await prisma.plan.findUnique({ where: { id: data.plan.trim() }, select: { id: true } });
+    if (!exists) return NextResponse.json({ error: "That plan does not exist. Create it in Plans & Pricing first." }, { status: 400 });
+  }
+
   const update: Record<string, unknown> = {};
 
   // Plain profile / plan / toggles
-  for (const key of ["name", "phone", "address", "description", "tableLimit", "isActive", "plan", "bookingsEnabled", "brandColor", "subscriptionStatus"] as const) {
+  for (const key of ["name", "phone", "address", "description", "tableLimit", "isActive", "bookingsEnabled", "brandColor", "subscriptionStatus", "accountType"] as const) {
     if (data[key] !== undefined) update[key] = data[key];
   }
+  if (data.plan !== undefined) update.plan = data.plan === null ? "" : data.plan.trim();
   if (data.subscriptionStart !== undefined) update.subscriptionStart = data.subscriptionStart === null ? null : new Date(data.subscriptionStart);
   if (data.subscriptionExpiresAt !== undefined) update.subscriptionExpiresAt = data.subscriptionExpiresAt === null ? null : new Date(data.subscriptionExpiresAt);
   if (data.neverExpires !== undefined) update.neverExpires = data.neverExpires;
@@ -123,10 +130,9 @@ export async function PATCH(
     });
   }
 
-  // Star assignment implies plan STAR, and an assignment resets the subscription
-  // to an active, never-expiring founding status.
+  // Star assignment resets the subscription to an active, never-expiring
+  // founding status. The plan stays whatever the Super Admin chose.
   if (data.starNumber !== undefined && data.starNumber !== null) {
-    update.plan = "STAR";
     update.subscriptionStatus = "ACTIVE";
     if (!data.neverExpires && restaurant.neverExpires) update.neverExpires = true;
     if (!update.subscriptionExpiresAt) update.subscriptionExpiresAt = null;

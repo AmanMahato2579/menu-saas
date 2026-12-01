@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { getRestaurantBySlug, getTableByToken, getActiveSession, getBookableServices } from "@/lib/db";
-import { prisma } from "@/lib/prisma";
+import { getEffectiveAccess, hasFeature } from "@/lib/plans";
 import BookClient from "./BookClient";
 import { validBrandColor } from "@/lib/brand";
 import type { Metadata } from "next";
@@ -27,15 +27,13 @@ export default async function BookPage({ params }: Props) {
   if (!table || table.restaurantId !== restaurant.id || !table.isActive) notFound();
 
   const session = await getActiveSession(table.id, restaurant.id);
-  const [services, restaurantData] = await Promise.all([
-    restaurant.bookingsEnabled ? getBookableServices(restaurant.id) : Promise.resolve([]),
-    prisma.restaurant.findUnique({
-      where: { id: restaurant.id },
-      select: { bookingsEnabled: true, language: true },
-    }),
-  ]);
-
-  const enabled = restaurantData?.bookingsEnabled ?? restaurant.bookingsEnabled;
+  const access = await getEffectiveAccess(restaurant);
+  const planHasBookings = hasFeature(access, "bookings");
+  const enabled = restaurant.bookingsEnabled && planHasBookings;
+  const services = enabled ? await getBookableServices(restaurant.id) : [];
+  // Info-only catalogues (for example a resort's rooms) are still shown so
+  // guests can browse, but nothing can be booked online.
+  const readOnly = enabled && services.length > 0 && services.every((s) => !s.isBookable);
 
   return (
     <div data-brand={validBrandColor(restaurant.brandColor)}>
@@ -45,6 +43,7 @@ export default async function BookPage({ params }: Props) {
         sessionId={session?.id ?? null}
         services={JSON.parse(JSON.stringify(services))}
         enabled={enabled}
+        readOnly={readOnly}
       />
     </div>
   );

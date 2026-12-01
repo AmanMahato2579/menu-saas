@@ -21,7 +21,7 @@ export default async function BookingsPage({
   const [restaurant, bookings, serviceCount] = await Promise.all([
     prisma.restaurant.findUnique({
       where: { id: user.restaurantId! },
-      select: { language: true, bookingsEnabled: true },
+      select: { language: true, bookingsEnabled: true, currency: true },
     }),
     getAdminBookings(user.restaurantId!, bookingDate),
     prisma.bookableService.count({ where: { restaurantId: user.restaurantId!, isActive: true } }),
@@ -86,6 +86,7 @@ export default async function BookingsPage({
           initialDate={bookingDate}
           initialBookings={JSON.parse(JSON.stringify(bookings))}
           language={lang}
+          currency={restaurant.currency}
         />
       )}
     </div>

@@ -5,6 +5,10 @@ our own domain, with HTTPS, step by step. Nothing here is complicated — every
 step has copy-paste commands and a small "checkpoint" so we always know it
 worked before moving to the next step.
 
+> **New CI/CD flow:** The app image is now built in GitHub Actions, pushed to
+> GHCR, and pulled by the server. See `CICD-PLAN.md` and `SERVER-SETUP.md`.
+> The build-on-server steps below are kept for manual/bootstrap reference only.
+
 Plan of attack (the short version):
 
 ```

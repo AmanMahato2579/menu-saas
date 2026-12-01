@@ -15,8 +15,8 @@ export default async function PlansPage() {
       <div>
         <h1 className="text-2xl font-bold">Plans &amp; Pricing</h1>
         <p className="text-gray-400 text-sm mt-1">
-          Configure what each plan unlocks. Feature and limit changes apply to every restaurant on the plan.
-          STAR uses the <code className="text-purple-300">ALL_CURRENT_FEATURES</code> marker — new platform features are granted automatically.
+          Create your own plans and name them however you like. There are no fixed plans —
+          tick only the features you need, and change them any time.
         </p>
       </div>
       <PlanEditorClient

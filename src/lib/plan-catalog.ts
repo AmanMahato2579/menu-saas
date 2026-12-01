@@ -1,12 +1,9 @@
-// Pure plan catalog — feature keys, limits, defaults and display styles.
+// Pure plan catalog — the building blocks a Super Admin can put into a plan.
 // Importable from both client and server code (no Prisma / I/O here).
 //
-// Design notes:
-// - GOLD is intentionally absent from PLAN_IDS / DEFAULT_PLAN_CONFIGS. The
-//   architecture supports it later (add a Plan row + flip isVisible) without
-//   touching this catalog or the database schema.
-// - STAR uses the ALL_CURRENT_FEATURES marker so every feature added to
-//   FEATURE_CATALOG is automatically granted to Star customers.
+// Plans themselves are NOT hardcoded here. The Super Admin creates, names and
+// configures every plan in "Plans & Pricing". This file only lists the
+// features/limits that are available to choose from.
 
 export interface FeatureDef {
   key: string;
@@ -25,6 +22,7 @@ export const FEATURE_CATALOG: FeatureDef[] = [
   { key: "kitchen_workflow", label: "Kitchen / order workflow", group: "ordering" },
   { key: "order_history", label: "Order history", group: "ordering" },
   { key: "bookings", label: "Bookings", group: "operations" },
+  { key: "membership_plans", label: "Membership / plan pricing", group: "operations" },
 ];
 
 /** Special marker stored in Plan.featureKeys meaning "every current + future feature". */
@@ -45,38 +43,28 @@ export interface LimitDef {
 
 export const LIMIT_CATALOG: LimitDef[] = [{ key: "qrTables", label: "Maximum QR tables" }];
 
-export const PLAN_IDS = ["BRONZE", "SILVER", "STAR"] as const;
-export type PlanId = (typeof PLAN_IDS)[number];
+/** A brand-new plan starts view-only: the owner can switch features on later. */
+export const NEW_PLAN_FEATURE_KEYS = [
+  "restaurant_profile",
+  "digital_menu",
+  "menu_management",
+  "qr_tables",
+];
 
-export interface PlanDefaults {
-  features: string[];
-  limits: Record<string, number>;
+/** Only letters, numbers and underscores — used to build plan IDs from names. */
+export function planIdFromName(name: string): string {
+  return (
+    name
+      .trim()
+      .toUpperCase()
+      .replace(/[^A-Z0-9]+/g, "_")
+      .replace(/^_+|_+$/g, "")
+      .slice(0, 48) || "CUSTOM_PLAN"
+  );
 }
 
-export const DEFAULT_PLAN_CONFIGS: Record<PlanId, PlanDefaults> = {
-  BRONZE: {
-    features: ["restaurant_profile", "digital_menu", "menu_management", "qr_tables"],
-    limits: { qrTables: 10 },
-  },
-  SILVER: {
-    features: [
-      "restaurant_profile",
-      "digital_menu",
-      "menu_management",
-      "qr_tables",
-      "ordering",
-      "table_ordering",
-      "order_management",
-      "kitchen_workflow",
-      "order_history",
-    ],
-    limits: { qrTables: 20 },
-  },
-  STAR: { features: [ALL_FEATURES_MARKER], limits: { qrTables: 50 } },
-};
-
-export function isPlanId(value: string | null | undefined): value is PlanId {
-  return value != null && (PLAN_IDS as readonly string[]).includes(value);
+export function isValidPlanId(value: string | null | undefined): value is string {
+  return value != null && /^[A-Z0-9_]{1,64}$/.test(value);
 }
 
 export interface PlanStyleVariant {
@@ -84,30 +72,36 @@ export interface PlanStyleVariant {
   label: string;
 }
 
-/** Keeps the Smile/Star -> purple visual. Unknown/legacy plans fall back to Star styling. */
-export function planStyleVariant(plan: string | null | undefined): PlanStyleVariant {
-  if (plan === "BRONZE") {
-    return {
-      badge: "bg-orange-800/40 text-orange-300 border border-orange-700/40",
-      label: "BRONZE",
-    };
-  }
-  if (plan === "SILVER") {
-    return {
-      badge: "bg-gray-400/20 text-gray-300 border border-gray-500/40",
-      label: "SILVER",
-    };
-  }
+// A small palette so every custom plan gets a stable, distinct-looking badge.
+const PLAN_BADGE_PALETTE = [
+  "bg-purple-500/20 text-purple-300 border border-purple-500/40",
+  "bg-teal-500/20 text-teal-300 border border-teal-500/40",
+  "bg-sky-500/20 text-sky-300 border border-sky-500/40",
+  "bg-amber-500/20 text-amber-300 border border-amber-500/40",
+  "bg-rose-500/20 text-rose-300 border border-rose-500/40",
+  "bg-lime-500/20 text-lime-300 border border-lime-500/40",
+];
+
+function hashText(value: string): number {
+  let hash = 0;
+  for (const char of value) hash = (hash * 31 + char.charCodeAt(0)) | 0;
+  return Math.abs(hash);
+}
+
+/** Badge colour is derived from the plan, so custom names stay visually distinct. */
+export function planStyleVariant(
+  plan: string | null | undefined,
+  planName?: string | null
+): PlanStyleVariant {
+  const id = plan ?? "";
   return {
-    badge: "bg-purple-500/20 text-purple-300 border border-purple-500/40",
-    label: "STAR",
+    badge: PLAN_BADGE_PALETTE[hashText(id || planName || "plan") % PLAN_BADGE_PALETTE.length],
+    label: (planName?.trim() || id.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()) || "No plan"),
   };
 }
 
-export function planBadgeText(plan: string | null | undefined): string {
-  if (plan === "BRONZE") return "Bronze";
-  if (plan === "SILVER") return "Silver";
-  return "Star";
+export function planBadgeText(plan: string | null | undefined, planName?: string | null): string {
+  return planName?.trim() || plan?.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()) || "No plan";
 }
 
 /** Lightweight subscription state descriptor for dashboards/lists. Server-computed inputs stay in plans.ts. */

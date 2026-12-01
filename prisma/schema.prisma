@@ -28,6 +28,7 @@ model Restaurant {
   id                     String             @id @default(cuid())
   name                   String
   slug                   String             @unique
+  accountType            AccountType        @default(RESTAURANT)
   description            String?
   logoUrl                String?
   address                String?
@@ -259,15 +260,39 @@ model BookableService {
   slotDurationMinutes Int                 @default(60)
   openingMinutes      Int                 @default(480)
   closingMinutes      Int                 @default(1380)
+  // When false the service is a static/read-only listing: visible to guests
+  // but guests cannot request a booking (used by resort-style accounts).
+  isBookable          Boolean             @default(true)
   isActive            Boolean             @default(true)
   sortOrder           Int                 @default(0)
   createdAt           DateTime            @default(now())
   updatedAt           DateTime            @updatedAt
   restaurant          Restaurant          @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  plans               BookableServicePlan[]
   bookings            Booking[]
 
   @@index([restaurantId])
   @@index([restaurantId, isActive])
+}
+
+// Optional pricing / duration options attached to a bookable service, e.g.
+// a swimming pool with Hourly, Monthly and 6-Month memberships.
+model BookableServicePlan {
+  id              String          @id @default(cuid())
+  // Plans are always scoped to exactly one service.
+  serviceId       String
+  name            String
+  durationMinutes Int
+  price           Decimal         @db.Decimal(10, 2)
+  sortOrder       Int             @default(0)
+  isActive        Boolean         @default(true)
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+  service         BookableService @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  bookings        Booking[]
+
+  @@unique([serviceId, name])
+  @@index([serviceId])
 }
 
 model Booking {
@@ -283,10 +308,15 @@ model Booking {
   durationMinutes Int
   guests          Int             @default(1)
   status          BookingStatus   @default(PENDING)
+  // Membership / billing option chosen for this booking (optional).
+  planId          String?
+  planName        String?
+  amount          Decimal?        @db.Decimal(10, 2)
   createdAt       DateTime        @default(now())
   updatedAt       DateTime        @updatedAt
   restaurant      Restaurant      @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
   service         BookableService @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  plan            BookableServicePlan? @relation(fields: [planId], references: [id], onDelete: SetNull)
   tableSession    TableSession?   @relation(fields: [tableSessionId], references: [id], onDelete: SetNull)
 
   @@index([restaurantId])
@@ -307,6 +337,11 @@ model PushSubscription {
   restaurant   Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
 
   @@index([restaurantId])
+}
+
+enum AccountType {
+  RESTAURANT
+  RESORT
 }
 
 enum UserRole {

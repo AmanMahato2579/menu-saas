@@ -3,9 +3,9 @@ import Link from "next/link";
 import { getRestaurantBySlug, getPublicMenu } from "@/lib/db";
 import type { Metadata } from "next";
 import { formatCurrency } from "@/lib/utils";
-import { loadOperationalRestaurant, getEffectiveAccess, canOrder } from "@/lib/plans";
+import { loadOperationalRestaurant, getEffectiveAccess, canOrder, canBook } from "@/lib/plans";
 import { t } from "@/lib/i18n";
-import { QrCode, Utensils, Languages } from "lucide-react";
+import { QrCode, Utensils, Languages, CalendarCheck } from "lucide-react";
 
 interface Props {
   params: Promise<{ restaurantSlug: string }>;
@@ -58,6 +58,7 @@ export default async function SlugMenuPage({ params, searchParams }: Props) {
   const op = await loadOperationalRestaurant(restaurant.id);
   const access = op ? await getEffectiveAccess(op) : null;
   const orderingEnabled = access ? canOrder(access) : false;
+  const bookingEnabled = access && op ? canBook(access, op.bookingsEnabled) : false;
 
   const categories = await getPublicMenu(restaurant.id);
   const totalItems = categories.reduce((n, c) => n + c.menuItems.length, 0);
@@ -121,6 +122,16 @@ export default async function SlugMenuPage({ params, searchParams }: Props) {
               </p>
             </div>
           </div>
+        )}
+
+        {bookingEnabled && (
+          <Link
+            href={`/r/${restaurantSlug}/book`}
+            className="mt-3 flex items-center justify-center gap-2 rounded-2xl border border-indigo-200 bg-indigo-50 p-4 font-semibold text-indigo-700 hover:bg-indigo-100 transition-colors"
+          >
+            <CalendarCheck className="w-5 h-5" />
+            {t(lang, "View & book services", "सेवाहरू हेर्नुहोस् र बुक गर्नुहोस्")}
+          </Link>
         )}
 
         {/* Menu */}

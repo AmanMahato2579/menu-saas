@@ -75,6 +75,7 @@ export default function CartClient({ restaurant, table, tableSession }: Props) {
         body: JSON.stringify({
           restaurantId: restaurant.id,
           tableSessionId: tableSession.id,
+          tableToken: String(params.tableToken),
           customerToken,
           clientRequestId: clientRequestIdRef.current,
           items: cart.map((i) => ({

@@ -4,7 +4,8 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import { t, orderStatusLabel } from "@/lib/i18n";
 import { useToast } from "@/components/ui/toast";
-import { Loader2, Phone, Users, Clock, StickyNote, Check, X, Trash2, CheckCheck, CalendarDays } from "lucide-react";
+import { downloadCsv, todayStamp } from "@/lib/csv";
+import { Loader2, Phone, Users, Clock, StickyNote, Check, X, Trash2, CheckCheck, CalendarDays, Download } from "lucide-react";
 
 interface BookingService {
   name: string;
@@ -22,6 +23,9 @@ interface Booking {
   guests: number;
   status: string;
   createdAt: string;
+  planId: string | null;
+  planName: string | null;
+  amount: string | null;
   service: BookingService;
 }
 
@@ -29,6 +33,7 @@ interface Props {
   initialDate: string;
   initialBookings: Booking[];
   language?: string;
+  currency?: string;
 }
 
 function timeLabel(minutes: number): string {
@@ -37,7 +42,7 @@ function timeLabel(minutes: number): string {
   return `${h}:${m}`;
 }
 
-export default function BookingsClient({ initialDate, initialBookings, language = "EN" }: Props) {
+export default function BookingsClient({ initialDate, initialBookings, language = "EN", currency = "Rs." }: Props) {
   const router = useRouter();
   const { toast } = useToast();
   const [date, setDate] = React.useState(initialDate);
@@ -105,13 +110,33 @@ export default function BookingsClient({ initialDate, initialBookings, language 
   };
 
   const totals = React.useMemo(() => {
-    const now = new Date().getTime();
     const upcoming = bookings.filter(
       (b) => (b.status === "PENDING" || b.status === "ACCEPTED") && b.createdAt
     ).length;
     const pendingUpcoming = bookings.filter((b) => b.status === "PENDING").length;
     return { pendingUpcoming, upcoming };
   }, [bookings]);
+
+  const exportBookings = () => {
+    const rows: (string | number | null | undefined)[][] = [
+      ["Date", "Time / Plan", "Service", "Guest", "Phone", "Guests", "Status", "Amount", "Note", "Created at"],
+    ];
+    for (const b of bookings) {
+      rows.push([
+        b.bookingDate,
+        b.planName ?? `${timeLabel(b.startMinutes)}–${timeLabel(b.startMinutes + b.durationMinutes)}`,
+        b.service?.name ?? "",
+        b.contactName,
+        b.contactPhone,
+        b.guests,
+        b.status,
+        b.amount ?? "",
+        b.note ?? "",
+        b.createdAt,
+      ]);
+    }
+    downloadCsv(`bookings-${date || todayStamp()}.csv`, rows);
+  };
 
   return (
     <div className="space-y-4">
@@ -129,6 +154,14 @@ export default function BookingsClient({ initialDate, initialBookings, language 
           <span className="font-semibold text-amber-600">{totals.pendingUpcoming}</span> {t(language, "awaiting decision", "निर्णय पर्खंदै")} ·{" "}
           <span className="font-semibold text-gray-700">{totals.upcoming}</span> {t(language, "open", "खुला")}
         </div>
+        <button
+          onClick={exportBookings}
+          disabled={bookings.length === 0}
+          className="ml-auto flex items-center gap-2 px-3 py-2 rounded-lg border border-gray-300 bg-white text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+        >
+          <Download className="w-4 h-4" />
+          {t(language, "Export CSV", "CSV निर्यात")}
+        </button>
       </div>
 
       {loading && bookings.length === 0 ? (
@@ -150,7 +183,10 @@ export default function BookingsClient({ initialDate, initialBookings, language 
                     {statusBadge(b.status)}
                   </div>
                   <p className="text-sm text-gray-500 mt-0.5">
-                    {b.bookingDate} · {timeLabel(b.startMinutes)}–{timeLabel(b.startMinutes + b.durationMinutes)}
+                    {b.bookingDate} ·{" "}
+                    {b.planName
+                      ? b.planName
+                      : `${timeLabel(b.startMinutes)}–${timeLabel(b.startMinutes + b.durationMinutes)}`}
                   </p>
                 </div>
                 <div className="flex items-center gap-2 flex-wrap">
@@ -203,7 +239,13 @@ export default function BookingsClient({ initialDate, initialBookings, language 
                 </span>
                 <span className="flex items-center gap-1.5"><Users className="w-4 h-4 text-gray-400" /> {b.guests} {t(language, "guests", "जना")}</span>
                 <span className="flex items-center gap-1.5"><Phone className="w-4 h-4 text-gray-400" /> {b.contactPhone}</span>
-                <span className="flex items-center gap-1.5"><Clock className="w-4 h-4 text-gray-400" /> {Math.round(b.durationMinutes / 60)}h</span>
+                <span className="flex items-center gap-1.5">
+                  <Clock className="w-4 h-4 text-gray-400" />{" "}
+                  {b.planName ? b.planName : `${Math.round(b.durationMinutes / 60)}h`}
+                </span>
+                {b.amount != null && (
+                  <span className="font-medium text-gray-800">{currency} {Number(b.amount).toFixed(2)}</span>
+                )}
               </div>
               {b.note && (
                 <p className="flex items-start gap-1.5 text-sm text-gray-500 bg-gray-50 rounded-lg px-3 py-2">

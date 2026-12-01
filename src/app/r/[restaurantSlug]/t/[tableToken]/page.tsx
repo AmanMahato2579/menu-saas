@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { getRestaurantBySlug, getTableByToken, getActiveSession, getPublicMenu } from "@/lib/db";
+import { loadOperationalRestaurant, getEffectiveAccess, canOrder } from "@/lib/plans";
 import CustomerMenu from "./CustomerMenu";
 import type { Metadata } from "next";
 
@@ -56,8 +57,14 @@ export default async function MenuPage({ params }: Props) {
   // A scan is harmless; service starts only when the guest explicitly starts a session.
   const session = await getActiveSession(table.id, restaurant.id);
 
-  // 4. Fetch menu
-  const categories = await getPublicMenu(restaurant.id);
+  // 4. Fetch menu and resolve whether this plan allows QR ordering. Resort and
+  //    pool-house accounts are intentionally view-only (menu browsing only).
+  const [categories, op] = await Promise.all([
+    getPublicMenu(restaurant.id),
+    loadOperationalRestaurant(restaurant.id),
+  ]);
+  const access = op ? await getEffectiveAccess(op) : null;
+  const orderingEnabled = access ? canOrder(access) : false;
 
   return (
     <CustomerMenu
@@ -65,6 +72,7 @@ export default async function MenuPage({ params }: Props) {
       table={JSON.parse(JSON.stringify(table))}
       tableSession={session ? JSON.parse(JSON.stringify(session)) : null}
       categories={JSON.parse(JSON.stringify(categories))}
+      orderingEnabled={orderingEnabled}
     />
   );
 }

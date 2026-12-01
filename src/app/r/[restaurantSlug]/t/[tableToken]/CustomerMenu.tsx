@@ -50,13 +50,6 @@ interface Category {
   menuItems: MenuItem[];
 }
 
-interface Offer {
-  id: string;
-  title: string;
-  description: string | null;
-  imageUrl: string | null;
-}
-
 interface TableSession {
   id: string;
 }
@@ -66,9 +59,11 @@ interface Props {
   table: { id: string; tableNumber: number };
   tableSession: TableSession | null;
   categories: Category[];
+  /** False for view-only plans (resort / pool house): menu can be browsed but not ordered. */
+  orderingEnabled?: boolean;
 }
 
-export default function CustomerMenu({ restaurant, table, tableSession, categories }: Props) {
+export default function CustomerMenu({ restaurant, table, tableSession, categories, orderingEnabled = true }: Props) {
   const params = useParams();
   const [lang, setLang] = useCustomerLanguage(restaurant.id, restaurant.language ?? "EN");
   const [customerName, setCustomerName] = useState("");
@@ -86,12 +81,12 @@ export default function CustomerMenu({ restaurant, table, tableSession, categori
   const checkSession = useCallback(async () => {
     if (!tableSession) return;
     try {
-      const res = await fetch(`/api/customer/sessions/${tableSession.id}/orders`, { cache: "no-store" });
+      const res = await fetch(`/api/customer/sessions/${tableSession.id}/orders?token=${encodeURIComponent(String(params.tableToken))}`, { cache: "no-store" });
       if (res.status === 404 || res.status === 410) {
         setSessionEnded(true);
       }
     } catch { /* network errors are non-fatal */ }
-  }, [tableSession]);
+  }, [tableSession, params.tableToken]);
 
   useEffect(() => {
     if (!tableSession) return;
@@ -100,12 +95,6 @@ export default function CustomerMenu({ restaurant, table, tableSession, categori
   }, [tableSession, checkSession]);
 
   // (cart is initialized from localStorage in the state initializer)
-
-  // Save cart to localStorage
-  const updateCart = (newCart: CartItem[]) => {
-    setCart(newCart);
-    if (tableSession) saveCart(tableSession.id, newCart);
-  };
 
   const addToCart = (item: CartItem) => {
     setCart((prev) => {
@@ -184,7 +173,11 @@ export default function CustomerMenu({ restaurant, table, tableSession, categori
     if (!tableSession || calling) return;
     setCalling(true);
     try {
-      const res = await fetch(`/api/customer/sessions/${tableSession.id}/assist`, { method: "POST" });
+      const res = await fetch(`/api/customer/sessions/${tableSession.id}/assist`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token: String(params.tableToken) }),
+      });
       if (res.ok) alert(t(lang, "Your server has been notified.", "तपाईंको सूचना कर्मचारीलाई पठाइयो।"));
     } finally { setCalling(false); }
   };
@@ -200,32 +193,8 @@ export default function CustomerMenu({ restaurant, table, tableSession, categori
     }
   };
 
-  if (!tableSession) return (
-    <div data-brand={validBrandColor(restaurant.brandColor)} className="min-h-screen bg-orange-50 flex items-center justify-center p-5">
-      <div className="max-w-sm w-full bg-white rounded-3xl shadow-xl p-7 text-center">
-        <div className="text-4xl mb-3">🍽️</div>
-        <h1 className="text-2xl font-bold">{t(lang, `Welcome to ${restaurant.name}`, `${restaurant.name} मा स्वागत छ`)}</h1>
-        <p className="text-gray-500 mt-2">
-          {t(
-            lang,
-            `You are at Table ${table.tableNumber}. Start when you are ready and we’ll let the team know you’ve arrived.`,
-            `तपाईं टेबल ${table.tableNumber} मा हुनुहुन्छ। तयार हुनुभयो भने सुरु गर्नुहोस्, हामी कर्मचारीलाई जानकारी दिनेछौं।`
-          )}
-        </p>
-        <input value={customerName} onChange={(e) => setCustomerName(e.target.value)} maxLength={80} placeholder={t(lang, "Your name (optional)", "तपाईंको नाम (ऐच्छिक)")} className="mt-5 w-full rounded-xl border px-4 py-3" />
-        <Button onClick={startSession} disabled={starting} className="w-full mt-3 h-12 bg-orange-500 hover:bg-orange-600 text-white font-bold">{starting ? <Loader2 className="animate-spin" /> : t(lang, "Start session", "सेसन सुरु गर्नुहोस्")}</Button>
-        {restaurant.bookingsEnabled && (
-          <Link
-            href={`${baseUrl}/book`}
-            className="mt-4 inline-flex items-center justify-center gap-2 w-full py-3 rounded-xl border border-indigo-200 text-indigo-600 font-semibold text-sm hover:bg-indigo-50 transition-colors"
-          >
-            <CalendarCheck className="w-4 h-4" />
-            {t(lang, "Book rooms & services (no session needed)", "कोठा र सेवाहरू बुक गर्नुहोस् (सेसन आवश्यक छैन)")}
-          </Link>
-        )}
-      </div>
-    </div>
-  );
+  // Allow browsing the menu before starting an order session. Ordering actions
+  // require an active session; we prompt inline instead of blocking menu entry.
 
   if (sessionEnded) return (
     <div data-brand={validBrandColor(restaurant.brandColor)} className="min-h-screen bg-orange-50 flex items-center justify-center p-5">
@@ -277,22 +246,66 @@ export default function CustomerMenu({ restaurant, table, tableSession, categori
 
       <div className="max-w-lg mx-auto">
 
+        {!orderingEnabled && (
+          <div className="px-4 pt-4">
+            <div className="rounded-2xl border border-teal-200 bg-teal-50 p-4 text-sm text-teal-800">
+              <p className="font-semibold">{t(lang, "View-only menu", "केवल हेर्ने मेनु")}</p>
+              <p className="mt-0.5 text-teal-700">
+                {t(lang, "Please ask our team to place an order.", "अर्डरका लागि कृपया हाम्रो टोलीलाई भन्नुहोस्।")}
+              </p>
+            </div>
+          </div>
+        )}
+
+        {orderingEnabled && !tableSession && (
+          <div className="px-4 pt-4">
+            <div className="rounded-2xl border border-orange-200 bg-orange-50 p-4">
+              <p className="font-semibold text-orange-900">
+                {t(lang, `Welcome to ${restaurant.name}`, `${restaurant.name} मा स्वागत छ`)}
+              </p>
+              <p className="text-sm text-orange-800 mt-1">
+                {t(
+                  lang,
+                  `You are at Table ${table.tableNumber}. Browse the menu freely — start a session when you are ready to order.`,
+                  `तपाईं टेबल ${table.tableNumber} मा हुनुहुन्छ। मेनु स्वतन्त्र रूपमा हेर्नुहोस् — अर्डर गर्न तयार हुनुभयो भने सेसन सुरु गर्नुहोस्।`
+                )}
+              </p>
+              <div className="mt-3 flex gap-2">
+                <input
+                  value={customerName}
+                  onChange={(e) => setCustomerName(e.target.value)}
+                  maxLength={80}
+                  placeholder={t(lang, "Your name (optional)", "तपाईंको नाम (ऐच्छिक)")}
+                  className="flex-1 rounded-xl border border-orange-200 bg-white px-3 py-2 text-sm"
+                />
+                <Button onClick={startSession} disabled={starting} className="h-10 bg-orange-500 hover:bg-orange-600 text-white font-bold px-5">
+                  {starting ? <Loader2 className="animate-spin w-4 h-4" /> : t(lang, "Start ordering", "अर्डर सुरु गर्नुहोस्")}
+                </Button>
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* Quick links: My Orders + View Bill + Book (if enabled) */}
-        <div className={`px-4 pt-4 grid gap-3 sticky top-[-4px] z-20 ${restaurant.bookingsEnabled ? "grid-cols-2 sm:grid-cols-3" : "grid-cols-2"}`}>
-          <Link
-            href={`${baseUrl}/orders`}
-            className="flex items-center justify-center gap-2 p-3.5 bg-white rounded-2xl border shadow-sm hover:shadow-md transition-shadow"
-          >
-            <ClipboardList className="w-4 h-4 text-orange-500" />
-            <span className="font-semibold text-gray-800">{t(lang, "My Orders", "मेरा अर्डरहरू")}</span>
-          </Link>
-          <Link
-            href={`${baseUrl}/bill`}
-            className="flex items-center justify-center gap-2 p-3.5 bg-white rounded-2xl border shadow-sm hover:shadow-md transition-shadow"
-          >
-            <Receipt className="w-4 h-4 text-green-600" />
-            <span className="font-semibold text-gray-800">{t(lang, "View Bill", "बिल हेर्नुहोस्")}</span>
-          </Link>
+        <div className={`px-4 pt-4 grid gap-3 sticky top-[-4px] z-20 ${(orderingEnabled || restaurant.bookingsEnabled) ? "grid-cols-2 sm:grid-cols-3" : "grid-cols-2"}`}>
+          {orderingEnabled && tableSession && (
+            <>
+              <Link
+                href={`${baseUrl}/orders`}
+                className="flex items-center justify-center gap-2 p-3.5 bg-white rounded-2xl border shadow-sm hover:shadow-md transition-shadow"
+              >
+                <ClipboardList className="w-4 h-4 text-orange-500" />
+                <span className="font-semibold text-gray-800">{t(lang, "My Orders", "मेरा अर्डरहरू")}</span>
+              </Link>
+              <Link
+                href={`${baseUrl}/bill`}
+                className="flex items-center justify-center gap-2 p-3.5 bg-white rounded-2xl border shadow-sm hover:shadow-md transition-shadow"
+              >
+                <Receipt className="w-4 h-4 text-green-600" />
+                <span className="font-semibold text-gray-800">{t(lang, "View Bill", "बिल हेर्नुहोस्")}</span>
+              </Link>
+            </>
+          )}
           {restaurant.bookingsEnabled && (
             <Link
               href={`${baseUrl}/book`}
@@ -420,12 +433,22 @@ export default function CustomerMenu({ restaurant, table, tableSession, categori
                           )}
                             </p>
                           </div>
-                          <button
-                            onClick={() => setSelectedItem(item)}
-                            className="w-8 h-8 rounded-full bg-orange-500 text-white flex items-center justify-center font-bold text-lg hover:bg-orange-600 transition-colors shadow-sm"
-                          >
-                            +
-                          </button>
+                          {orderingEnabled && (
+                            <button
+                              onClick={() => {
+                                if (!tableSession) {
+                                  alert(t(lang, "Please start a session first to place an order.", "अर्डर गर्न पहिले सेसन सुरु गर्नुहोस्।"));
+                                  window.scrollTo({ top: 0, behavior: "smooth" });
+                                  return;
+                                }
+                                setSelectedItem(item);
+                              }}
+                              className="w-8 h-8 rounded-full bg-orange-500 text-white flex items-center justify-center font-bold text-lg hover:bg-orange-600 transition-colors shadow-sm"
+                              aria-label={`Add ${item.name}`}
+                            >
+                              +
+                            </button>
+                          )}
                         </div>
                       </div>
                     </div>
@@ -436,8 +459,8 @@ export default function CustomerMenu({ restaurant, table, tableSession, categori
           </div>
         )}
 
-        {/* Call for assistance — bottom */}
-        <div className="px-4 mt-8 space-y-2">
+        {/* Call for assistance — bottom (requires an active table session) */}
+        {orderingEnabled && tableSession && <div className="px-4 mt-8 space-y-2">
           {restaurant.phone && (
             <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 flex items-center gap-3">
               <div className="w-10 h-10 rounded-xl bg-green-50 flex items-center justify-center shrink-0">
@@ -462,11 +485,11 @@ export default function CustomerMenu({ restaurant, table, tableSession, categori
           <button onClick={callForHelp} disabled={calling} className="w-full flex items-center justify-between p-4 bg-orange-50 text-orange-700 rounded-2xl border border-orange-200 font-medium">
             <span className="flex items-center gap-2"><BellRing className="w-5 h-5" /> {t(lang, "Call for assistance", "सहायता माग्नुहोस्")}</span><span className="text-xs">{calling ? t(lang, "Sending…", "पठाउँदै…") : t(lang, "Always available", "सधैं उपलब्ध")}</span>
           </button>
-        </div>
+        </div>}
       </div>
 
       {/* Sticky Cart Button */}
-      {cartCount > 0 && (
+      {orderingEnabled && cartCount > 0 && (
         <div className="sticky-cart">
           <div className="max-w-lg mx-auto">
             <Link href={`${baseUrl}/cart`}>
@@ -486,7 +509,7 @@ export default function CustomerMenu({ restaurant, table, tableSession, categori
       )}
 
       {/* Item Modal */}
-      {selectedItem && (
+      {orderingEnabled && selectedItem && (
         <MenuItemModal
           item={selectedItem}
           currency={restaurant.currency}

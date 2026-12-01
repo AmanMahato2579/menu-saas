@@ -17,7 +17,8 @@ const schema = z.object({
   phone: z.string().optional(),
   address: z.string().optional(),
   description: z.string().max(1000).optional(),
-  plan: z.enum(["STAR", "SILVER", "BRONZE"]).optional(),
+  plan: z.string().max(64).optional().nullable(),
+  accountType: z.enum(["RESTAURANT", "RESORT"]).optional(),
   packageId: z.enum(["menu_view", "menu_order", "restaurant_full"]).optional(),
   durationDays: z.number().int().min(1).max(3650).optional(),
   starNumber: z.number().int().min(1).max(10).nullable().optional(),
@@ -37,12 +38,17 @@ export async function POST(req: Request) {
   const parsed = schema.safeParse(body);
   if (!parsed.success) return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });
 
-  const { name, ownerName, ownerEmail, tempPassword, phone, address, description, plan, packageId, durationDays, starNumber } = parsed.data;
+  const { name, ownerName, ownerEmail, tempPassword, phone, address, description, plan, accountType, packageId, durationDays, starNumber } = parsed.data;
   const settings = await getPlatformSettings();
   const tableCount = parsed.data.tableCount ?? settings.defaultTableLimit;
 
-  if (starNumber && plan && plan !== "STAR") {
+  const planId = plan?.trim() || "";
+  if (starNumber && planId && planId !== "STAR") {
     return NextResponse.json({ error: "A restaurant with a star number must be on the STAR plan." }, { status: 400 });
+  }
+  if (planId) {
+    const exists = await prisma.plan.findUnique({ where: { id: planId }, select: { id: true } });
+    if (!exists) return NextResponse.json({ error: "That plan does not exist. Create it in Plans & Pricing first." }, { status: 400 });
   }
   if (starNumber) {
     const taken = await prisma.restaurant.findFirst({ where: { starNumber } });
@@ -58,9 +64,9 @@ export async function POST(req: Request) {
 
   const pkg = findPackage(packageId);
   const isStar = starNumber != null;
-  const effectivePlan = isStar ? "STAR" : (plan ?? pkg?.plan ?? "STAR");
+  const effectivePlan = isStar ? "STAR" : (planId || pkg?.plan || "STAR");
   const featureOverrides =
-    pkg && !isStar && !plan
+    pkg && !isStar && !planId
       ? JSON.stringify(Object.fromEntries(pkg.featureOff.map((key) => [key, false])))
       : null;
   const expiry =
@@ -78,8 +84,12 @@ export async function POST(req: Request) {
         address,
         description,
         tableLimit: tableCount,
+        accountType: accountType ?? (planId === "RESORT" ? "RESORT" : "RESTAURANT"),
         plan: effectivePlan,
         featureOverrides,
+        // Booking access still needs the plan's "bookings" feature; this flag
+        // is the restaurant-level switch on top of that.
+        bookingsEnabled: true,
         starNumber,
         subscriptionStatus: "ACTIVE",
         subscriptionStart: new Date(),

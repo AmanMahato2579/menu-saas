@@ -1,5 +1,7 @@
 "use client";
 
+import { useEffect } from "react";
+
 // Root error boundary: only rendered when the root layout itself fails, so it
 // must carry its own <html>/<body> and minimal styles (no app components).
 export default function GlobalError({
@@ -9,6 +11,10 @@ export default function GlobalError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  useEffect(() => {
+    console.error("Root application error", { digest: error.digest });
+  }, [error]);
+
   return (
     <html>
       <body style={{ margin: 0, background: "#f9fafb", fontFamily: "system-ui, sans-serif" }}>
@@ -36,9 +42,14 @@ export default function GlobalError({
             <h1 style={{ fontSize: 20, color: "#111827", margin: "0 0 8px" }}>
               Something went wrong
             </h1>
-            <p style={{ color: "#6b7280", fontSize: 14, marginBottom: 16 }}>
-              {error.message || "An unexpected error occurred."}
+            <p style={{ color: "#6b7280", fontSize: 14, marginBottom: 8 }}>
+              We could not load the application. Please try again.
             </p>
+            {error.digest && (
+              <p style={{ color: "#9ca3af", fontSize: 12, marginBottom: 16 }}>
+                Reference: {error.digest}
+              </p>
+            )}
             <button
               onClick={reset}
               style={{

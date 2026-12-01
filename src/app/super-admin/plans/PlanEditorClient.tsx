@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/components/ui/toast";
-import { Save, Loader2, BadgeCheck } from "lucide-react";
+import { Save, Loader2, BadgeCheck, Plus, Trash2, X, HelpCircle } from "lucide-react";
+import { NEW_PLAN_FEATURE_KEYS } from "@/lib/plan-catalog";
 
 interface PlanRow {
   id: string;
@@ -16,6 +17,7 @@ interface PlanRow {
   sortOrder: number;
   isVisible: boolean;
   isActive: boolean;
+  restaurantCount?: number;
 }
 
 interface FeatureDef {
@@ -93,10 +95,26 @@ const inputCls = "w-full bg-white/10 border border-white/20 text-white rounded-l
 export default function PlanEditorClient({ plans, features, groups }: Props) {
   const router = useRouter();
   const { toast } = useToast();
+
   const [drafts, setDrafts] = useState<Record<string, Draft>>(() =>
     Object.fromEntries(plans.map((p) => [p.id, toDraft(p)]))
   );
+  const [order, setOrder] = useState<string[]>(() => plans.map((p) => p.id));
+  const [counts, setCounts] = useState<Record<string, number>>(() =>
+    Object.fromEntries(plans.map((p) => [p.id, p.restaurantCount ?? 0]))
+  );
   const [savingId, setSavingId] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+
+  // "Create plan" form state.
+  const [createOpen, setCreateOpen] = useState(false);
+  const [creating, setCreating] = useState(false);
+  const [newName, setNewName] = useState("");
+  const [newDescription, setNewDescription] = useState("");
+  const [newMonthly, setNewMonthly] = useState("");
+  const [newYearly, setNewYearly] = useState("");
+  const [newQrTables, setNewQrTables] = useState("10");
+  const [newGrantAll, setNewGrantAll] = useState(false);
 
   const setDraft = (id: string, patch: Partial<Draft>) =>
     setDrafts((prev) => ({ ...prev, [id]: { ...prev[id], ...patch } }));
@@ -127,17 +145,19 @@ export default function PlanEditorClient({ plans, features, groups }: Props) {
   };
 
   const save = async (draft: Draft) => {
+    if (!draft.name.trim()) {
+      toast({ title: "Please give the plan a name", variant: "destructive" });
+      return;
+    }
     setSavingId(draft.id);
     try {
-      const featuresArr = draft.featureKeys.has(ALL)
-        ? [ALL]
-        : [...draft.featureKeys];
+      const featuresArr = draft.featureKeys.has(ALL) ? [ALL] : [...draft.featureKeys];
       const res = await fetch("/api/super-admin/plans", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           id: draft.id,
-          name: draft.name,
+          name: draft.name.trim(),
           description: draft.description,
           priceMonthly: draft.priceMonthly,
           priceYearly: draft.priceYearly,
@@ -145,61 +165,235 @@ export default function PlanEditorClient({ plans, features, groups }: Props) {
           limitKeys: draft.limitKeys,
           isVisible: draft.isVisible,
           isActive: draft.isActive,
-          sortOrder: undefined,
         }),
       });
       if (res.ok) {
-        toast({ title: `${draft.name} saved`, variant: "success" });
+        toast({ title: `${draft.name.trim()} saved`, variant: "success" });
         router.refresh();
       } else {
         const err = await res.json();
-        toast({ title: "Could not save plan", variant: "destructive", description: JSON.stringify(err.error ?? err) });
+        toast({ title: "Could not save plan", variant: "destructive", description: String(err.error ?? JSON.stringify(err)) });
       }
     } finally {
       setSavingId(null);
     }
   };
 
+  const remove = async (draft: Draft) => {
+    if (!window.confirm(`Delete the plan "${draft.name}"? This cannot be undone.`)) return;
+    setDeletingId(draft.id);
+    try {
+      const res = await fetch(`/api/super-admin/plans?id=${encodeURIComponent(draft.id)}`, {
+        method: "DELETE",
+      });
+      if (res.ok) {
+        toast({ title: `${draft.name} deleted`, variant: "success" });
+        setOrder((prev) => prev.filter((id) => id !== draft.id));
+        setDrafts((prev) => {
+          const next = { ...prev };
+          delete next[draft.id];
+          return next;
+        });
+        setCounts((prev) => {
+          const next = { ...prev };
+          delete next[draft.id];
+          return next;
+        });
+        router.refresh();
+      } else {
+        const err = await res.json();
+        toast({ title: "Could not delete plan", variant: "destructive", description: String(err.error ?? "Unknown error") });
+      }
+    } finally {
+      setDeletingId(null);
+    }
+  };
+
+  const create = async () => {
+    if (!newName.trim()) {
+      toast({ title: "Please give the new plan a name", variant: "destructive" });
+      return;
+    }
+    setCreating(true);
+    try {
+      const res = await fetch("/api/super-admin/plans", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: newName.trim(),
+          description: newDescription.trim() || null,
+          priceMonthly: newMonthly === "" ? null : Number(newMonthly),
+          priceYearly: newYearly === "" ? null : Number(newYearly),
+          featureKeys: newGrantAll ? [ALL] : NEW_PLAN_FEATURE_KEYS,
+          limitKeys: { qrTables: Number(newQrTables) > 0 ? Math.floor(Number(newQrTables)) : 10 },
+        }),
+      });
+      const body = await res.json();
+      if (!res.ok) {
+        toast({ title: "Could not create plan", variant: "destructive", description: String(body.error ?? "Unknown error") });
+        return;
+      }
+      setDrafts((prev) => ({ ...prev, [body.id]: toDraft(body) }));
+      setOrder((prev) => [...prev, body.id]);
+      setCounts((prev) => ({ ...prev, [body.id]: 0 }));
+      setNewName("");
+      setNewDescription("");
+      setNewMonthly("");
+      setNewYearly("");
+      setNewQrTables("10");
+      setNewGrantAll(false);
+      setCreateOpen(false);
+      toast({ title: `Plan "${body.name}" created`, variant: "success", description: "Now choose what it unlocks and save it." });
+      router.refresh();
+    } finally {
+      setCreating(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
-      {plans.map((plan) => {
-        const draft = drafts[plan.id];
+      {/* Plain-language help for every control on this page. */}
+      <div className="rounded-2xl border border-purple-500/20 bg-purple-500/5 p-5">
+        <div className="flex items-center gap-2 mb-3">
+          <HelpCircle className="w-5 h-5 text-purple-300" />
+          <h2 className="font-semibold text-white">What each button does (in simple words)</h2>
+        </div>
+        <ul className="grid gap-2 text-sm text-gray-300 sm:grid-cols-2">
+          <li><span className="text-white font-medium">Create plan:</span> makes a brand-new empty plan. You choose its name, price and features.</li>
+          <li><span className="text-white font-medium">Save changes:</span> stores the name, price and features you picked for that plan.</li>
+          <li><span className="text-white font-medium">Delete plan:</span> removes a plan for good. It only works when no restaurant is using it.</li>
+          <li><span className="text-white font-medium">Visible:</span> shows the plan in the plan list when you add a restaurant.</li>
+          <li><span className="text-white font-medium">Active:</span> makes the plan&apos;s rules actually apply to the restaurants on it.</li>
+          <li><span className="text-white font-medium">Grant everything:</span> gives the plan every feature now and any feature added later.</li>
+        </ul>
+      </div>
+
+      <div className="flex items-center justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-semibold">Your plans</h2>
+          <p className="text-sm text-gray-400">
+            You start with no plans. Create exactly what you need and name it yourself.
+          </p>
+        </div>
+        <button
+          onClick={() => setCreateOpen((v) => !v)}
+          className="flex items-center gap-2 px-4 py-2 bg-purple-500 hover:bg-purple-600 text-white rounded-lg font-medium text-sm transition-colors"
+        >
+          {createOpen ? <X className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
+          {createOpen ? "Cancel" : "Create plan"}
+        </button>
+      </div>
+
+      {createOpen && (
+        <div className={cardCls}>
+          <h3 className="font-semibold mb-1">Create a new plan</h3>
+          <p className="text-xs text-gray-400 mb-4">
+            Give it any name you like. It starts as a view-only menu, then tick the features you want.
+          </p>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div className="space-y-1">
+              <label className="text-xs text-gray-400">Plan name (you choose)</label>
+              <input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="e.g. Weekend Pass" className={inputCls} />
+            </div>
+            <div className="space-y-1">
+              <label className="text-xs text-gray-400">Short description (optional)</label>
+              <input value={newDescription} onChange={(e) => setNewDescription(e.target.value)} placeholder="What this plan is for" className={inputCls} />
+            </div>
+            <div className="space-y-1">
+              <label className="text-xs text-gray-400">Monthly price (Rs., optional)</label>
+              <input type="number" min={0} step="0.01" value={newMonthly} onChange={(e) => setNewMonthly(e.target.value)} className={inputCls} />
+            </div>
+            <div className="space-y-1">
+              <label className="text-xs text-gray-400">Yearly price (Rs., optional)</label>
+              <input type="number" min={0} step="0.01" value={newYearly} onChange={(e) => setNewYearly(e.target.value)} className={inputCls} />
+            </div>
+            <div className="space-y-1">
+              <label className="text-xs text-gray-400">Maximum QR tables</label>
+              <input type="number" min={1} max={500} value={newQrTables} onChange={(e) => setNewQrTables(e.target.value)} className={inputCls} />
+            </div>
+            <label className="flex items-center gap-2 text-sm text-gray-200 self-end pb-2 cursor-pointer">
+              <input type="checkbox" checked={newGrantAll} onChange={(e) => setNewGrantAll(e.target.checked)} className="w-4 h-4 accent-purple-500" />
+              Give it every feature (you can change this later)
+            </label>
+          </div>
+          <div className="flex justify-end mt-4">
+            <button
+              onClick={create}
+              disabled={creating}
+              className="flex items-center gap-2 px-5 py-2 bg-purple-500 hover:bg-purple-600 text-white rounded-lg font-medium text-sm disabled:opacity-50 transition-colors"
+            >
+              {creating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
+              Create plan
+            </button>
+          </div>
+        </div>
+      )}
+
+      {order.length === 0 && !createOpen && (
+        <div className={`${cardCls} text-center py-10`}>
+          <BadgeCheck className="w-10 h-10 text-gray-500 mx-auto mb-3" />
+          <p className="text-gray-300 font-medium">No plans yet</p>
+          <p className="text-sm text-gray-500 mt-1">Click <span className="text-white">Create plan</span> above to make your first one.</p>
+        </div>
+      )}
+
+      {order.map((id) => {
+        const draft = drafts[id];
         if (!draft) return null;
         const allOn = draft.featureKeys.has(ALL);
+        const usedBy = counts[id] ?? 0;
         return (
-          <div key={plan.id} className={`${cardCls} ${!draft.isActive ? "opacity-60" : ""}`}>
+          <div key={id} className={`${cardCls} ${!draft.isActive ? "opacity-60" : ""}`}>
             <div className="flex items-start justify-between gap-4 flex-wrap mb-4">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-purple-500/20 flex items-center justify-center">
+              <div className="flex items-center gap-3 flex-1 min-w-[240px]">
+                <div className="w-10 h-10 rounded-xl bg-purple-500/20 flex items-center justify-center shrink-0">
                   <BadgeCheck className="w-5 h-5 text-purple-300" />
                 </div>
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-lg font-bold">{draft.name}</span>
+                <div className="flex-1">
+                  <div className="flex items-center gap-2 flex-wrap">
                     <span className="text-xs px-2 py-0.5 rounded-full bg-white/10 text-gray-300 border border-white/10">{draft.id}</span>
+                    <span className="text-xs px-2 py-0.5 rounded-full bg-white/10 text-gray-400">
+                      Used by {usedBy} restaurant{usedBy === 1 ? "" : "s"}
+                    </span>
                     {draft.isVisible ? (
                       <span className="text-xs px-2 py-0.5 rounded-full bg-green-500/20 text-green-400">Listed</span>
                     ) : (
                       <span className="text-xs px-2 py-0.5 rounded-full bg-gray-500/20 text-gray-400">Hidden</span>
                     )}
                   </div>
+                  <label className="block text-xs text-gray-400 mt-2">Plan name (you choose)</label>
+                  <input
+                    value={draft.name}
+                    onChange={(e) => setDraft(draft.id, { name: e.target.value })}
+                    placeholder="Plan name"
+                    className={`${inputCls} mt-1 font-semibold`}
+                  />
                   <input
                     value={draft.description ?? ""}
                     onChange={(e) => setDraft(draft.id, { description: e.target.value })}
-                    placeholder="Short description shown to customers"
-                    className={`${inputCls} mt-1 text-xs`}
+                    placeholder="Short description (optional)"
+                    className={`${inputCls} mt-2 text-xs`}
                   />
                 </div>
               </div>
               <div className="flex items-center gap-4 text-sm">
-                <label className="flex items-center gap-1.5 text-gray-300 cursor-pointer">
+                <label className="flex items-center gap-1.5 text-gray-300 cursor-pointer" title="Show this plan in the plan list when adding a restaurant.">
                   <input type="checkbox" checked={draft.isVisible} onChange={(e) => setDraft(draft.id, { isVisible: e.target.checked })} className="w-4 h-4 accent-purple-500" />
                   Visible
                 </label>
-                <label className="flex items-center gap-1.5 text-gray-300 cursor-pointer">
+                <label className="flex items-center gap-1.5 text-gray-300 cursor-pointer" title="Apply this plan's rules to the restaurants using it.">
                   <input type="checkbox" checked={draft.isActive} onChange={(e) => setDraft(draft.id, { isActive: e.target.checked })} className="w-4 h-4 accent-purple-500" />
-                  Active ({draft.isActive ? "applied at runtime" : "falls back to built-in defaults"})
+                  Active
                 </label>
+                <button
+                  onClick={() => remove(draft)}
+                  disabled={deletingId === draft.id || usedBy > 0}
+                  title={usedBy > 0 ? `Move the ${usedBy} restaurant(s) on this plan to another plan before deleting.` : "Delete this plan for good."}
+                  className="flex items-center gap-1.5 text-red-400 hover:text-red-300 disabled:opacity-40 disabled:cursor-not-allowed text-sm"
+                >
+                  {deletingId === draft.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
+                  Delete
+                </button>
               </div>
             </div>
 
@@ -223,7 +417,7 @@ export default function PlanEditorClient({ plans, features, groups }: Props) {
                 />
               </div>
               <div className="space-y-1">
-                <label className="text-xs text-gray-400">QR table limit</label>
+                <label className="text-xs text-gray-400">Maximum QR tables</label>
                 <input
                   type="number" min={1} max={500}
                   value={draft.limitKeys.qrTables ?? 0}
@@ -237,22 +431,22 @@ export default function PlanEditorClient({ plans, features, groups }: Props) {
             </div>
 
             <div className="mb-4 flex items-center justify-between">
-              <p className="text-xs text-gray-400 font-medium uppercase tracking-wide">Feature access</p>
+              <p className="text-xs text-gray-400 font-medium uppercase tracking-wide">Features in this plan</p>
               {!allOn && (
                 <button onClick={() => toggleAll(draft, true)} className="text-xs text-purple-300 hover:text-purple-200 underline underline-offset-2">
-                  Grant everything (STAR-style)
+                  Grant everything
                 </button>
               )}
               {allOn && (
                 <button onClick={() => toggleAll(draft, false)} className="text-xs text-gray-400 hover:text-gray-300 underline underline-offset-2">
-                  Switch to custom selection
+                  Choose features one by one
                 </button>
               )}
             </div>
 
             {allOn ? (
               <div className="rounded-xl border border-purple-500/30 bg-purple-500/10 px-4 py-3 text-sm text-purple-200">
-                ALL_CURRENT_FEATURES — every current and future platform feature is automatically granted to this plan.
+                This plan gets every current and future feature automatically.
               </div>
             ) : (
               <div className="space-y-4">
@@ -278,14 +472,15 @@ export default function PlanEditorClient({ plans, features, groups }: Props) {
               </div>
             )}
 
-            <div className="flex justify-end mt-5">
+            <div className="flex items-center justify-end gap-3 mt-5">
+              <span className="text-xs text-gray-500 mr-auto">Save stores your changes. Delete only works when no restaurant uses this plan.</span>
               <button
                 onClick={() => save(draft)}
                 disabled={savingId === draft.id}
                 className="flex items-center gap-2 px-5 py-2 bg-purple-500 hover:bg-purple-600 text-white rounded-lg font-medium text-sm disabled:opacity-50 transition-colors"
               >
                 {savingId === draft.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-                Save {draft.name}
+                Save changes
               </button>
             </div>
           </div>
