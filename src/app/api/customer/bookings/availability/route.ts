@@ -2,8 +2,15 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getBookableSlots } from "@/lib/db";
 import { getEffectiveAccess, canBook } from "@/lib/plans";
+import { apiError } from "@/lib/api";
+import { clientIp, rateLimit } from "@/lib/rate-limit";
 
 export async function GET(req: Request) {
+  // Availability is a DB-heavy public endpoint; throttle by source address.
+  if (!rateLimit(`booking-availability:${clientIp(req)}`, 120, 60_000)) {
+    return apiError("Too many requests. Try again in a minute.", 429);
+  }
+
   const { searchParams } = new URL(req.url);
   const token = searchParams.get("token");
   const slug = searchParams.get("slug");
@@ -11,7 +18,7 @@ export async function GET(req: Request) {
   const date = searchParams.get("date");
 
   if ((!token && !slug) || !serviceId || !date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
-    return NextResponse.json({ error: "Missing or invalid parameters" }, { status: 400 });
+    return apiError("Missing or invalid parameters", 400);
   }
 
   let restaurantId: string;

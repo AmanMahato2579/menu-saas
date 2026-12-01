@@ -89,14 +89,30 @@ export async function getActiveSession(tableId: string, restaurantId: string) {
 
 /** A session is deliberately created only after the guest presses Start. */
 export async function startTableSession(tableId: string, restaurantId: string, customerName?: string) {
-  const existing = await getActiveSession(tableId, restaurantId);
-  if (existing) return existing;
+  // Serialise concurrent "Start ordering" taps for the same table. Without the
+  // row lock two devices scanning the same QR at the same moment could create
+  // duplicate ACTIVE sessions (there is no partial unique index for this).
+  const { session, created } = await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`
+      SELECT id FROM "Table"
+      WHERE id = ${tableId} AND "restaurantId" = ${restaurantId}
+      FOR UPDATE`;
 
-  const session = await prisma.tableSession.create({
-    data: { tableId, restaurantId, status: "ACTIVE", customerName: customerName?.trim() || null },
+    const existing = await tx.tableSession.findFirst({
+      where: { tableId, restaurantId, status: "ACTIVE" },
+      orderBy: { startedAt: "desc" },
+    });
+    if (existing) return { session: existing, created: false };
+
+    const created = await tx.tableSession.create({
+      data: { tableId, restaurantId, status: "ACTIVE", customerName: customerName?.trim() || null },
+    });
+    return { session: created, created: true };
   });
 
-  // Notify the restaurant admin that a customer scanned the QR code
+  if (!created) return session;
+
+  // Notify the restaurant admin that a customer scanned the QR code.
   const table = await prisma.table.findUnique({
     where: { id: tableId },
     select: { tableNumber: true, restaurant: { select: { language: true } } },
@@ -115,10 +131,19 @@ export async function startTableSession(tableId: string, restaurantId: string, c
 
 /** Waiter-opened session (walk-in / verbal order). No customer-arrival alert. */
 export async function ensureTableSession(tableId: string, restaurantId: string) {
-  const existing = await getActiveSession(tableId, restaurantId);
-  if (existing) return existing;
-  return prisma.tableSession.create({
-    data: { tableId, restaurantId, status: "ACTIVE" },
+  return prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`
+      SELECT id FROM "Table"
+      WHERE id = ${tableId} AND "restaurantId" = ${restaurantId}
+      FOR UPDATE`;
+    const existing = await tx.tableSession.findFirst({
+      where: { tableId, restaurantId, status: "ACTIVE" },
+      orderBy: { startedAt: "desc" },
+    });
+    if (existing) return existing;
+    return tx.tableSession.create({
+      data: { tableId, restaurantId, status: "ACTIVE" },
+    });
   });
 }
 
@@ -656,6 +681,9 @@ export async function getAdminSessionOverview(restaurantId: string) {
       },
     },
     orderBy: { startedAt: "desc" },
+    // Bound the payload: the 24h window plus ACTIVE sessions is small in
+    // practice, but a runaway table must never return thousands of rows.
+    take: 300,
   });
 }
 
@@ -944,6 +972,10 @@ export async function createBooking(input: {
   }
 
   return prisma.$transaction(async (tx) => {
+    // Serialise capacity checks for this service/day. READ COMMITTED alone lets
+    // two concurrent transactions both see the last venue as free and overbook.
+    await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${`booking:${input.serviceId}:${input.bookingDate}`}))`;
+
     // Capacity clashes only apply to same-day slots. Multi-day memberships are
     // sold per plan and do not consume an hourly venue slot.
     if (durationMinutes <= 1440) {
@@ -1045,6 +1077,7 @@ export async function getAdminBookings(restaurantId: string, bookingDate?: strin
     include: {
       service: { select: { name: true, type: true } },
     },
+    take: 500,
   });
 }
 

@@ -148,24 +148,15 @@ export default function BookClient({ restaurant, tableToken = "", sessionId = nu
   }, [publicMode, restaurant.slug, tableToken, lang, toast]);
 
   const selectService = (s: Service) => {
+    const firstPlan = s.plans?.find((p) => p.isActive) ?? null;
     setSelected(s);
-    setSelectedPlanId(s.plans?.find((p) => p.isActive)?.id ?? null);
+    setSelectedPlanId(firstPlan?.id ?? null);
     setGuests(Math.min(2, s.capacity));
     setChosenSlot(null);
-    if (s.isBookable && !readOnly) loadSlots(s.id, date);
+    const longPlan = (firstPlan?.durationMinutes ?? 0) > 1440;
+    if (s.isBookable && !readOnly && !longPlan) loadSlots(s.id, date);
     else setSlots([]);
   };
-
-  React.useEffect(() => {
-    if (!selected || !selected.isBookable || readOnly) return;
-    if (isLongPlan) {
-      setChosenSlot(null);
-      setSlots([]);
-      return;
-    }
-    loadSlots(selected.id, date);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [date, selected, selectedPlanId]);
 
   const submitBooking = async () => {
     if (!selected || serviceReadOnly) return;
@@ -400,7 +391,12 @@ export default function BookClient({ restaurant, tableToken = "", sessionId = nu
                           type="button"
                           onClick={() => {
                             setSelectedPlanId(p.id);
-                            if (p.durationMinutes > 1440) setChosenSlot(null);
+                            if (p.durationMinutes > 1440) {
+                              setChosenSlot(null);
+                              setSlots([]);
+                            } else if (selected?.isBookable && !readOnly) {
+                              loadSlots(selected.id, date);
+                            }
                           }}
                           className={`text-left rounded-xl border p-3 transition-colors ${
                             active
@@ -429,7 +425,14 @@ export default function BookClient({ restaurant, tableToken = "", sessionId = nu
                 <input
                   type="date"
                   value={date}
-                  onChange={(e) => setDate(e.target.value)}
+                  onChange={(e) => {
+                    const next = e.target.value;
+                    setDate(next);
+                    setChosenSlot(null);
+                    if (selected?.isBookable && !readOnly && !isLongPlan) {
+                      loadSlots(selected.id, next);
+                    }
+                  }}
                   className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
                 />
               </div>

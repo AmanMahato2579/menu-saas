@@ -2,8 +2,10 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { createBooking, getBookableSlots, getCustomerBookings } from "@/lib/db";
-import { loadOperationalRestaurant, getEffectiveAccess, canBook } from "@/lib/plans";
-import { rateLimit, clientIp } from "@/lib/rate-limit";
+import { getEffectiveAccess, canBook } from "@/lib/plans";
+import { apiError, handleRouteError, readJson } from "@/lib/api";
+import { clientIp, rateLimit } from "@/lib/rate-limit";
+import { newRequestId } from "@/lib/logger";
 
 const createSchema = z.object({
   token: z.string().min(1),
@@ -20,90 +22,116 @@ const createSchema = z.object({
 });
 
 export async function POST(req: Request) {
-  if (!rateLimit(`booking:${clientIp(req)}`, 6, 60_000)) {
-    return NextResponse.json({ error: "Too many booking attempts. Try again in a minute." }, { status: 429 });
-  }
-
-  const parsed = createSchema.safeParse(await req.json());
-  if (!parsed.success) return NextResponse.json({ error: "Invalid booking details" }, { status: 400 });
-
-  const { token, serviceId, bookingDate, startMinutes, durationMinutes, contactName, contactPhone, guests, note, sessionId, planId } = parsed.data;
-
-  const table = await prisma.table.findFirst({
-    where: { qrToken: token, isActive: true, restaurant: { isActive: true } },
-  });
-  if (!table) return NextResponse.json({ error: "Table is unavailable" }, { status: 404 });
-
-  const restaurantMetadata = await prisma.restaurant.findUnique({
-    where: { id: table.restaurantId },
-    select: {
-      plan: true,
-      featureOverrides: true,
-      limitOverrides: true,
-      starNumber: true,
-      bookingsEnabled: true,
-    },
-  });
-  if (!restaurantMetadata) return NextResponse.json({ error: "Restaurant is unavailable" }, { status: 404 });
-  const access = await getEffectiveAccess(restaurantMetadata);
-  if (!canBook(access, restaurantMetadata.bookingsEnabled)) {
-    return NextResponse.json({ error: "Bookings are not available at this restaurant." }, { status: 403 });
-  }
-
-  // Re-check same-day availability before insert to give a friendly error.
-  // Multi-day membership plans do not consume an hourly slot.
-  if (durationMinutes <= 1440) {
-    const slots = await getBookableSlots(serviceId, table.restaurantId, bookingDate);
-    const matches = slots.some((s) => s.startMinutes === startMinutes && s.endMinutes - s.startMinutes >= durationMinutes);
-    if (!matches) {
-      return NextResponse.json({ error: "That slot is no longer available" }, { status: 409 });
+  const requestId = newRequestId();
+  try {
+    if (!rateLimit(`booking:${clientIp(req)}`, 6, 60_000)) {
+      return apiError("Too many booking attempts. Try again in a minute.", 429, { requestId });
     }
-  }
 
-  const result = await createBooking({
-    restaurantId: table.restaurantId,
-    serviceId,
-    tableSessionId: sessionId || null,
-    contactName,
-    contactPhone,
-    note,
-    bookingDate,
-    startMinutes,
-    durationMinutes,
-    guests,
-    planId,
-  });
-  if (!result.ok) return NextResponse.json({ error: result.error }, { status: 409 });
-  return NextResponse.json({ id: result.bookingId }, { status: 201 });
+    const parsed = await readJson(req, createSchema);
+    if (!parsed.ok) return parsed.response;
+
+    const { token, serviceId, bookingDate, startMinutes, durationMinutes, contactName, contactPhone, guests, note, sessionId, planId } =
+      parsed.data;
+
+    const table = await prisma.table.findFirst({
+      where: { qrToken: token, isActive: true, restaurant: { isActive: true } },
+    });
+    if (!table) return apiError("Table is unavailable", 404, { requestId });
+
+    const restaurantMetadata = await prisma.restaurant.findUnique({
+      where: { id: table.restaurantId },
+      select: {
+        plan: true,
+        featureOverrides: true,
+        limitOverrides: true,
+        starNumber: true,
+        bookingsEnabled: true,
+      },
+    });
+    if (!restaurantMetadata) return apiError("Restaurant is unavailable", 404, { requestId });
+    const access = await getEffectiveAccess(restaurantMetadata);
+    if (!canBook(access, restaurantMetadata.bookingsEnabled)) {
+      return apiError("Bookings are not available at this restaurant.", 403, { requestId });
+    }
+
+    // A booking may be linked to the guest's active table session, but only if
+    // that session actually belongs to this table and restaurant.
+    if (sessionId) {
+      const linkedSession = await prisma.tableSession.findFirst({
+        where: { id: sessionId, tableId: table.id, restaurantId: table.restaurantId },
+        select: { id: true },
+      });
+      if (!linkedSession) return apiError("Table session not found", 404, { requestId });
+    }
+
+    // Re-check same-day availability before insert to give a friendly error.
+    // Multi-day membership plans do not consume an hourly slot.
+    if (durationMinutes <= 1440) {
+      const slots = await getBookableSlots(serviceId, table.restaurantId, bookingDate);
+      const matches = slots.some((s) => s.startMinutes === startMinutes && s.endMinutes - s.startMinutes >= durationMinutes);
+      if (!matches) {
+        return apiError("That slot is no longer available", 409, { requestId });
+      }
+    }
+
+    const result = await createBooking({
+      restaurantId: table.restaurantId,
+      serviceId,
+      tableSessionId: sessionId || null,
+      contactName,
+      contactPhone,
+      note,
+      bookingDate,
+      startMinutes,
+      durationMinutes,
+      guests,
+      planId,
+    });
+    if (!result.ok) return apiError(result.error, 409, { requestId });
+    return NextResponse.json({ id: result.bookingId }, { status: 201 });
+  } catch (error) {
+    return handleRouteError(error, { route: "POST /api/customer/bookings", requestId });
+  }
 }
 
 export async function GET(req: Request) {
-  const { searchParams } = new URL(req.url);
-  const token = searchParams.get("token");
-  const phone = searchParams.get("phone");
-  if (!token || !phone) return NextResponse.json({ error: "Missing parameters" }, { status: 400 });
+  const requestId = newRequestId();
+  try {
+    // Phone lookups are enumerable; throttle them per source IP.
+    if (!rateLimit(`booking-lookup:${clientIp(req)}`, 20, 60_000)) {
+      return apiError("Too many lookups. Try again in a minute.", 429, { requestId });
+    }
 
-  const table = await prisma.table.findFirst({
-    where: { qrToken: token, isActive: true, restaurant: { isActive: true } },
-  });
-  if (!table) return NextResponse.json({ error: "Table is unavailable" }, { status: 404 });
+    const { searchParams } = new URL(req.url);
+    const token = searchParams.get("token");
+    const phone = searchParams.get("phone");
+    if (!token || !phone) return apiError("Missing parameters", 400, { requestId });
 
-  const restaurantMetadata = await prisma.restaurant.findUnique({
-    where: { id: table.restaurantId },
-    select: {
-      plan: true,
-      featureOverrides: true,
-      limitOverrides: true,
-      starNumber: true,
-      bookingsEnabled: true,
-    },
-  });
-  if (!restaurantMetadata) return NextResponse.json({ error: "Restaurant is unavailable" }, { status: 404 });
-  const access = await getEffectiveAccess(restaurantMetadata);
-  if (!canBook(access, restaurantMetadata.bookingsEnabled)) {
-    return NextResponse.json({ error: "Bookings are not available at this restaurant." }, { status: 403 });
+    const table = await prisma.table.findFirst({
+      where: { qrToken: token, isActive: true, restaurant: { isActive: true } },
+    });
+    if (!table) return apiError("Table is unavailable", 404, { requestId });
+
+    const restaurantMetadata = await prisma.restaurant.findUnique({
+      where: { id: table.restaurantId },
+      select: {
+        plan: true,
+        featureOverrides: true,
+        limitOverrides: true,
+        starNumber: true,
+        bookingsEnabled: true,
+      },
+    });
+    if (!restaurantMetadata) return apiError("Restaurant is unavailable", 404, { requestId });
+    const access = await getEffectiveAccess(restaurantMetadata);
+    if (!canBook(access, restaurantMetadata.bookingsEnabled)) {
+      return apiError("Bookings are not available at this restaurant.", 403, { requestId });
+    }
+
+    const bookings = await getCustomerBookings(table.restaurantId, phone);
+    return NextResponse.json(bookings);
+  } catch (error) {
+    return handleRouteError(error, { route: "GET /api/customer/bookings", requestId });
   }
-
-  const bookings = await getCustomerBookings(table.restaurantId, phone);
-  return NextResponse.json(bookings);
 }

@@ -180,6 +180,7 @@ if (gotRefs) {
         json: {
           restaurantId: demoRestaurantId,
           tableSessionId,
+          tableToken: TABLE_TOKEN,
           customerToken,
           items: [
             { menuItemId: refs.itemA.id, variantId: refs.itemA.variantId, quantity: 2, isSpicy: false, note: "" },
@@ -215,6 +216,7 @@ if (gotRefs) {
         json: {
           restaurantId: demoRestaurantId,
           tableSessionId,
+          tableToken: TABLE_TOKEN,
           customerToken,
           items: [{ menuItemId: refs.itemA.id, quantity: 1, isSpicy: false, note: "" }],
         },
@@ -231,13 +233,15 @@ if (gotRefs) {
     });
 
     await step("customer orders list includes O1 and rejected O2", async () => {
-      const r = await req("GET", `/api/customer/sessions/${tableSessionId}/orders`);
+      const r = await req("GET", `/api/customer/sessions/${tableSessionId}/orders?token=${encodeURIComponent(TABLE_TOKEN)}`);
       const ids = (r.body ?? []).map((o) => o.id);
       if (!ids.includes(orderO1.id) || !ids.includes(orderO2.id)) throw new Error(`missing orders: ${ids.join(",")}`);
     });
 
     await step("request assistance (200)", async () => {
-      const r = await req("POST", `/api/customer/sessions/${tableSessionId}/assist`);
+      const r = await req("POST", `/api/customer/sessions/${tableSessionId}/assist`, {
+        json: { token: TABLE_TOKEN },
+      });
       if (r.status !== 200 || r.body?.success !== true) throw new Error(`expected success got ${r.status}`);
     });
 

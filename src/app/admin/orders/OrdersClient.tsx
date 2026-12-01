@@ -8,9 +8,10 @@ import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/components/ui/toast";
 import { computeBill, flattenSessionOrders } from "@/lib/session-math";
 import type { SessionBill, SessionOrder } from "@/lib/session-math";
+import { downloadCsv, todayStamp } from "@/lib/csv";
 import ItemActions from "@/components/admin/ItemActions";
 import BillModal from "@/components/admin/BillModal";
-import { Check, Loader2, Users, Receipt, ClipboardList, AlertTriangle } from "lucide-react";
+import { Check, Loader2, Users, Receipt, ClipboardList, AlertTriangle, Download } from "lucide-react";
 
 interface SessionItemData {
   id: string;
@@ -132,6 +133,67 @@ export default function OrdersClient({ sessions, restaurant }: Props) {
 
   const open = derived.withStats;
 
+  const exportOrders = () => {
+    const rows: (string | number | null | undefined)[][] = [
+      [
+        "Table",
+        "Session status",
+        "Customer",
+        "Order #",
+        "Order status",
+        "Item",
+        "Variant",
+        "Qty",
+        "Unit price",
+        "Subtotal",
+        "Spicy",
+        "Note",
+        "Session total",
+        "Started at",
+      ],
+    ];
+    for (const { session, items, bill } of derived.withStats) {
+      if (items.length === 0) {
+        rows.push([
+          session.table.tableNumber,
+          session.status,
+          session.customerName ?? "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          bill.total,
+          session.startedAt,
+        ]);
+        continue;
+      }
+      for (const item of items) {
+        rows.push([
+          session.table.tableNumber,
+          session.status,
+          session.customerName ?? "",
+          item.orderNumber,
+          item.orderStatus,
+          item.menuItemName,
+          item.variantName ?? "",
+          item.quantity,
+          item.unitPrice,
+          item.subtotal,
+          item.isSpicy ? "Yes" : "No",
+          item.note ?? "",
+          bill.total,
+          session.startedAt,
+        ]);
+      }
+    }
+    downloadCsv(`orders-${view}-${todayStamp()}.csv`, rows);
+  };
+
   const renderPendingCallout = (s: SessionData) => {
     const pendingOrders = s.orders.filter((o) => o.status === "PENDING");
     if (pendingOrders.length === 0) return null;
@@ -195,7 +257,7 @@ export default function OrdersClient({ sessions, restaurant }: Props) {
   return (
     <div className="space-y-6">
       {/* Filter tabs */}
-      <div className="flex gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <button
           onClick={() => setView("running")}
           className={`px-4 py-2 rounded-full text-sm font-semibold transition-all ${
@@ -211,6 +273,13 @@ export default function OrdersClient({ sessions, restaurant }: Props) {
           }`}
         >
           {t(lang, "All Sessions (24h)", "सबै सेसनहरू (२४ घण्टा)")} {view === "all" && `(${derived.visibleCount})`}
+        </button>
+        <button
+          onClick={exportOrders}
+          className="ml-auto flex items-center gap-2 px-4 py-2 rounded-full text-sm font-semibold border border-gray-300 bg-white text-gray-700 hover:bg-gray-50"
+        >
+          <Download className="w-4 h-4" />
+          {t(lang, "Export CSV", "CSV निर्यात")}
         </button>
       </div>
 

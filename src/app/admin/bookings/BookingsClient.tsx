@@ -4,7 +4,8 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import { t, orderStatusLabel } from "@/lib/i18n";
 import { useToast } from "@/components/ui/toast";
-import { Loader2, Phone, Users, Clock, StickyNote, Check, X, Trash2, CheckCheck, CalendarDays } from "lucide-react";
+import { downloadCsv, todayStamp } from "@/lib/csv";
+import { Loader2, Phone, Users, Clock, StickyNote, Check, X, Trash2, CheckCheck, CalendarDays, Download } from "lucide-react";
 
 interface BookingService {
   name: string;
@@ -109,13 +110,33 @@ export default function BookingsClient({ initialDate, initialBookings, language 
   };
 
   const totals = React.useMemo(() => {
-    const now = new Date().getTime();
     const upcoming = bookings.filter(
       (b) => (b.status === "PENDING" || b.status === "ACCEPTED") && b.createdAt
     ).length;
     const pendingUpcoming = bookings.filter((b) => b.status === "PENDING").length;
     return { pendingUpcoming, upcoming };
   }, [bookings]);
+
+  const exportBookings = () => {
+    const rows: (string | number | null | undefined)[][] = [
+      ["Date", "Time / Plan", "Service", "Guest", "Phone", "Guests", "Status", "Amount", "Note", "Created at"],
+    ];
+    for (const b of bookings) {
+      rows.push([
+        b.bookingDate,
+        b.planName ?? `${timeLabel(b.startMinutes)}–${timeLabel(b.startMinutes + b.durationMinutes)}`,
+        b.service?.name ?? "",
+        b.contactName,
+        b.contactPhone,
+        b.guests,
+        b.status,
+        b.amount ?? "",
+        b.note ?? "",
+        b.createdAt,
+      ]);
+    }
+    downloadCsv(`bookings-${date || todayStamp()}.csv`, rows);
+  };
 
   return (
     <div className="space-y-4">
@@ -133,6 +154,14 @@ export default function BookingsClient({ initialDate, initialBookings, language 
           <span className="font-semibold text-amber-600">{totals.pendingUpcoming}</span> {t(language, "awaiting decision", "निर्णय पर्खंदै")} ·{" "}
           <span className="font-semibold text-gray-700">{totals.upcoming}</span> {t(language, "open", "खुला")}
         </div>
+        <button
+          onClick={exportBookings}
+          disabled={bookings.length === 0}
+          className="ml-auto flex items-center gap-2 px-3 py-2 rounded-lg border border-gray-300 bg-white text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+        >
+          <Download className="w-4 h-4" />
+          {t(language, "Export CSV", "CSV निर्यात")}
+        </button>
       </div>
 
       {loading && bookings.length === 0 ? (

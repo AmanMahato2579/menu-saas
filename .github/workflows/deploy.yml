@@ -75,6 +75,9 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
+      - name: Unit tests
+        run: npm test
+
       - name: Build
         env:
           # Push keys are runtime-only secrets on the server; never bake the

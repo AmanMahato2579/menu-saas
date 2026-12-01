@@ -58,7 +58,7 @@ export default function OrdersPageClient({ restaurant, table, orders: initialOrd
 
   const refreshOrders = useCallback(async () => {
     try {
-      const res = await fetch(`/api/customer/sessions/${tableSession.id}/orders`, { cache: "no-store" });
+      const res = await fetch(`/api/customer/sessions/${tableSession.id}/orders?token=${encodeURIComponent(String(params.tableToken))}`, { cache: "no-store" });
       if (res.ok) {
         const data = await res.json();
         const previouslyRejected = new Set(
@@ -75,7 +75,7 @@ export default function OrdersPageClient({ restaurant, table, orders: initialOrd
         setOrders(data);
       }
     } catch {}
-  }, [tableSession.id, router, baseUrl]);
+  }, [tableSession.id, router, baseUrl, params.tableToken]);
 
   useEffect(() => {
     const interval = setInterval(refreshOrders, 3000);

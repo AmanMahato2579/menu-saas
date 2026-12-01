@@ -18,6 +18,7 @@ const schema = z.object({
   address: z.string().optional(),
   description: z.string().max(1000).optional(),
   plan: z.string().max(64).optional().nullable(),
+  accountType: z.enum(["RESTAURANT", "RESORT"]).optional(),
   packageId: z.enum(["menu_view", "menu_order", "restaurant_full"]).optional(),
   durationDays: z.number().int().min(1).max(3650).optional(),
   starNumber: z.number().int().min(1).max(10).nullable().optional(),
@@ -37,7 +38,7 @@ export async function POST(req: Request) {
   const parsed = schema.safeParse(body);
   if (!parsed.success) return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });
 
-  const { name, ownerName, ownerEmail, tempPassword, phone, address, description, plan, packageId, durationDays, starNumber } = parsed.data;
+  const { name, ownerName, ownerEmail, tempPassword, phone, address, description, plan, accountType, packageId, durationDays, starNumber } = parsed.data;
   const settings = await getPlatformSettings();
   const tableCount = parsed.data.tableCount ?? settings.defaultTableLimit;
 
@@ -83,6 +84,7 @@ export async function POST(req: Request) {
         address,
         description,
         tableLimit: tableCount,
+        accountType: accountType ?? (planId === "RESORT" ? "RESORT" : "RESTAURANT"),
         plan: effectivePlan,
         featureOverrides,
         // Booking access still needs the plan's "bookings" feature; this flag
