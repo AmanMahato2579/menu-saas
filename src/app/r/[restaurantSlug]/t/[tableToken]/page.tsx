@@ -57,8 +57,8 @@ export default async function MenuPage({ params }: Props) {
   // A scan is harmless; service starts only when the guest explicitly starts a session.
   const session = await getActiveSession(table.id, restaurant.id);
 
-  // 4. Fetch menu and resolve whether this plan allows QR ordering. Resort and
-  //    pool-house accounts are intentionally view-only (menu browsing only).
+  // 4. Fetch menu and resolve whether this plan allows QR ordering. Plans with
+  //    ordering switched off are menu-only (view-only for guests).
   const [categories, op] = await Promise.all([
     getPublicMenu(restaurant.id),
     loadOperationalRestaurant(restaurant.id),

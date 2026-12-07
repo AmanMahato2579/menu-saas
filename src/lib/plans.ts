@@ -10,6 +10,39 @@ import { logActivity } from "@/lib/activity";
 //
 // Nothing else in the app should gate on `restaurant.plan === "…"` directly.
 
+// Legacy plan IDs that may still be attached to older restaurants. Their Plan
+// rows are no longer seeded, so fall back to these feature sets (invisible in
+// the UI) instead of stripping access when a row is missing.
+const LEGACY_PLAN_FALLBACKS: Record<string, { features: string[]; limits: Record<string, number> }> = {
+  STAR: { features: [ALL_FEATURES_MARKER], limits: { qrTables: 50 } },
+  SILVER: {
+    features: [
+      "restaurant_profile",
+      "digital_menu",
+      "menu_management",
+      "qr_tables",
+      "ordering",
+      "table_ordering",
+      "order_management",
+      "kitchen_workflow",
+      "order_history",
+    ],
+    limits: { qrTables: 20 },
+  },
+  BRONZE: {
+    features: ["restaurant_profile", "digital_menu", "menu_management", "qr_tables"],
+    limits: { qrTables: 10 },
+  },
+  RESORT: {
+    features: ["restaurant_profile", "digital_menu", "menu_management", "qr_tables", "bookings"],
+    limits: { qrTables: 10 },
+  },
+  POOL_HOUSE: {
+    features: ["restaurant_profile", "digital_menu", "menu_management", "qr_tables", "bookings", "membership_plans"],
+    limits: { qrTables: 10 },
+  },
+};
+
 export interface RestaurantAccessInput {
   plan?: string | null;
   featureOverrides?: string | null;
@@ -83,10 +116,17 @@ export async function getEffectiveAccess(restaurant: RestaurantAccessInput): Pro
     }
   }
 
-  // Safe fallback: no plan / missing / inactive → view-only menu features.
+  // Safe fallback: legacy ids keep their old access; everything else (no plan,
+  // missing, inactive) gets the view-only menu baseline.
   if (featureKeys === null) {
-    featureKeys = [...NEW_PLAN_FEATURE_KEYS];
-    limits = { qrTables: 10 };
+    const legacy = planId ? LEGACY_PLAN_FALLBACKS[planId] : undefined;
+    if (legacy) {
+      featureKeys = [...legacy.features];
+      limits = { ...legacy.limits };
+    } else {
+      featureKeys = [...NEW_PLAN_FEATURE_KEYS];
+      limits = { qrTables: 10 };
+    }
   }
 
   const base = new Set(featureKeys.includes(ALL_FEATURES_MARKER) ? ALL_FEATURE_KEYS : featureKeys);

@@ -8,7 +8,12 @@ export const dynamic = "force-dynamic";
 
 export default async function PlansPage() {
   await requireSuperAdmin();
-  const plans = await prisma.plan.findMany({ orderBy: { sortOrder: "asc" } });
+  const [plans, usage] = await Promise.all([
+    prisma.plan.findMany({ orderBy: { sortOrder: "asc" } }),
+    prisma.restaurant.groupBy({ by: ["plan"], _count: { _all: true } }),
+  ]);
+  const counts = new Map(usage.map((row) => [row.plan, row._count._all]));
+  const rows = plans.map((plan) => ({ ...plan, restaurantCount: counts.get(plan.id) ?? 0 }));
 
   return (
     <div className="space-y-6">
@@ -20,7 +25,7 @@ export default async function PlansPage() {
         </p>
       </div>
       <PlanEditorClient
-        plans={JSON.parse(JSON.stringify(plans))}
+        plans={JSON.parse(JSON.stringify(rows))}
         features={FEATURE_CATALOG}
         groups={FEATURE_GROUPS}
         limits={LIMIT_CATALOG}

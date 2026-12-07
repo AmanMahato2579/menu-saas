@@ -271,7 +271,7 @@ export default function BookClient({ restaurant, tableToken = "", sessionId = nu
           </div>
         )}
 
-        {/* Read-only / information-only notice (resort accounts) */}
+        {/* Read-only / information-only notice */}
         {readOnly && (
           <div className="rounded-2xl border border-teal-200 bg-teal-50 p-4 flex items-start gap-3">
             <Info className="w-5 h-5 text-teal-600 shrink-0 mt-0.5" />
@@ -280,8 +280,8 @@ export default function BookClient({ restaurant, tableToken = "", sessionId = nu
               <p className="text-sm text-teal-700 mt-0.5">
                 {t(
                   lang,
-                  "This resort shares its menu and services for browsing. Please contact the resort to reserve.",
-                  "यो रिसोर्टले मेनु र सेवाहरू हेर्नका लागि मात्र राखेको छ। आरक्षणका लागि रिसोर्टमा सम्पर्क गर्नुहोस्।"
+                  "These services are shared for browsing only. Please contact the business to reserve.",
+                  "यी सेवाहरू हेर्नका लागि मात्र राखिएका छन्। आरक्षणका लागि व्यवसायमा सम्पर्क गर्नुहोस्।"
                 )}
               </p>
             </div>
