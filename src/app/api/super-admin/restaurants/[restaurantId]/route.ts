@@ -105,7 +105,12 @@ export async function PATCH(
       return NextResponse.json({ error: `Star #${data.starNumber} is already assigned to ${taken.name}.` }, { status: 409 });
   }
 
-  if (data.plan !== undefined && data.plan !== null && data.plan.trim() !== "") {
+  if (
+    data.plan !== undefined &&
+    data.plan !== null &&
+    data.plan.trim() !== "" &&
+    data.plan.trim() !== restaurant.plan
+  ) {
     const exists = await prisma.plan.findUnique({ where: { id: data.plan.trim() }, select: { id: true } });
     if (!exists) return NextResponse.json({ error: "That plan does not exist. Create it in Plans & Pricing first." }, { status: 400 });
   }

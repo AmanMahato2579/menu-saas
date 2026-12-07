@@ -1,5 +1,6 @@
 import { requireRestaurantAdmin } from "@/lib/auth-guard";
 import { getDashboardStats, getRestaurantById } from "@/lib/db";
+import { prisma } from "@/lib/prisma";
 import { formatCurrency } from "@/lib/utils";
 import { t } from "@/lib/i18n";
 import Link from "next/link";
@@ -15,12 +16,13 @@ export default async function AdminDashboard() {
     getRestaurantById(user.restaurantId!),
   ]);
 
-  const plan = restaurant?.plan ?? "STAR";
+  const planId = restaurant?.plan ?? "";
+  const planRow = planId
+    ? await prisma.plan.findUnique({ where: { id: planId }, select: { name: true } })
+    : null;
+  const plan = planRow?.name ?? (planId ? planId.replace(/_/g, " ") : "No plan");
   const lang = restaurant?.language ?? "EN";
-  const planColor =
-    plan === "SILVER" ? "bg-gray-50 text-gray-600 border-gray-300"
-    : plan === "BRONZE" ? "bg-orange-50 text-orange-700 border-orange-200"
-    : "bg-purple-50 text-purple-700 border-purple-200";
+  const planColor = "bg-purple-50 text-purple-700 border-purple-200";
 
   const statCards = [
     { label: t(lang, "Revenue Today", "आजको कमाइ"), value: formatCurrency(Number(stats.todaySales)), icon: Wallet, color: "text-green-600", bg: "bg-green-50" },

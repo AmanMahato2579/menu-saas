@@ -12,7 +12,6 @@ import { Plus, Building2, Users, QrCode, CheckCircle, XCircle, Loader2, Trash2, 
 import { slugify } from "@/lib/utils";
 import { planStyleVariant } from "@/lib/plan-catalog";
 import { BRAND_PALETTES } from "@/lib/brand";
-import { PACKAGES } from "@/lib/packages";
 
 const restaurantSchema = z.object({
   name: z.string().min(2, "Name too short"),
@@ -24,7 +23,6 @@ const restaurantSchema = z.object({
   address: z.string().optional(),
   description: z.string().max(1000).optional(),
   plan: z.string().max(64).optional(),
-  packageId: z.enum(["menu_view", "menu_order", "restaurant_full"]).optional(),
   durationDays: z.preprocess((v) => (v === "" || v == null ? undefined : v), z.coerce.number().int().min(1).max(3650).optional()),
   starNumber: z.coerce.number().int().min(1).max(10).optional().nullable(),
 });
@@ -86,9 +84,6 @@ export default function SuperAdminClient({ restaurants, plans }: Props) {
   const router = useRouter();
   const selectablePlans = plans.filter((p) => p.isVisible && p.isActive);
   const defaultPlanId = selectablePlans[0]?.id ?? "";
-  // The "full restaurant" package maps to STAR, so prefer that as the default
-  // when it is available; otherwise fall back to the first selectable plan.
-  const defaultFormPlan = selectablePlans.some((p) => p.id === "STAR") ? "STAR" : defaultPlanId;
   const { toast } = useToast();
   const [, startTransition] = useTransition();
   const [showForm, setShowForm] = useState(false);
@@ -98,24 +93,18 @@ export default function SuperAdminClient({ restaurants, plans }: Props) {
   const [editSaving, setEditSaving] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
 
-  const { register, handleSubmit, reset, watch, setValue, formState: { errors, isSubmitting } } =
+  const { register, handleSubmit, reset, watch, formState: { errors, isSubmitting } } =
     useForm<RestaurantForm>({
       resolver: zodResolver(restaurantSchema) as unknown as Resolver<RestaurantForm>,
-      defaultValues: { tableCount: 0, plan: defaultFormPlan, packageId: "restaurant_full", starNumber: null },
+      defaultValues: { tableCount: 0, plan: defaultPlanId, starNumber: null },
     });
 
   const name = watch("name");
-  const packageId = watch("packageId");
 
   const usedStarNumbers = new Set(
     restaurants.map((r) => r.starNumber).filter((n): n is number => n != null)
   );
   const freeStarNumbers = Array.from({ length: 10 }, (_, i) => i + 1).filter((n) => !usedStarNumbers.has(n));
-
-  const applyPackage = (id: string) => {
-    const pkg = PACKAGES.find((p) => p.id === id);
-    if (pkg && selectablePlans.some((plan) => plan.id === pkg.plan)) setValue("plan", pkg.plan);
-  };
 
   const patch = async (id: string, body: Record<string, unknown>) => {
     setBusyId(id);
@@ -260,15 +249,14 @@ export default function SuperAdminClient({ restaurants, plans }: Props) {
       body: JSON.stringify(data),
     });
     if (res.ok) {
-      const pkg = PACKAGES.find((p) => p.id === data.packageId);
       toast({
         title: `${data.name} created!`,
         variant: "success",
         description: data.starNumber
           ? `Owner: ${data.ownerEmail} · Star #${data.starNumber}`
-          : `Owner: ${data.ownerEmail} · ${pkg?.shortName ?? data.plan ?? "STAR"}${data.durationDays ? ` · ${data.durationDays} days` : ""}`,
+          : `Owner: ${data.ownerEmail} · ${data.plan || "no plan yet"}${data.durationDays ? ` · ${data.durationDays} days` : ""}`,
       });
-      reset({ tableCount: 0, plan: defaultFormPlan, packageId: "restaurant_full", starNumber: null });
+      reset({ tableCount: 0, plan: defaultPlanId, starNumber: null });
       setShowForm(false);
       startTransition(() => router.refresh());
     } else {
@@ -279,6 +267,21 @@ export default function SuperAdminClient({ restaurants, plans }: Props) {
 
   return (
     <div className="space-y-6">
+      {/* Plain-language help for every button on this page. */}
+      <div className="rounded-2xl border border-purple-500/20 bg-purple-500/5 p-5">
+        <h2 className="font-semibold text-white mb-3">What each button does (in simple words)</h2>
+        <ul className="grid gap-2 text-sm text-gray-300 sm:grid-cols-2">
+          <li><span className="text-white font-medium">Create Restaurant:</span> adds a new restaurant, its owner login and its QR tables.</li>
+          <li><span className="text-white font-medium">Edit details:</span> opens the form to change the name, plan, tables and subscription.</li>
+          <li><span className="text-white font-medium">Activate / Deactivate:</span> turns the restaurant&apos;s public menu on or off.</li>
+          <li><span className="text-white font-medium">Enable / Disable bookings:</span> lets guests book services, or hides booking.</li>
+          <li><span className="text-white font-medium">Extend 30 days:</span> adds 30 days to the subscription end date.</li>
+          <li><span className="text-white font-medium">Give Star / Remove Star:</span> marks a founding customer or removes the mark.</li>
+          <li><span className="text-white font-medium">Reset password:</span> sets a new login password for the owner.</li>
+          <li><span className="text-white font-medium">Delete:</span> permanently removes the restaurant and all its data.</li>
+        </ul>
+      </div>
+
       {/* Create Form */}
       {showForm ? (
         <div className="bg-white/5 border border-white/10 rounded-2xl p-6">
@@ -316,23 +319,7 @@ export default function SuperAdminClient({ restaurants, plans }: Props) {
               {errors.tableCount && <p className="text-red-400 text-xs">{errors.tableCount.message}</p>}
             </div>
             <div className="space-y-1">
-              <label className="text-sm text-gray-300">Package (sets plan, features &amp; default expiry)</label>
-              <select {...register("packageId")} onChange={(e) => { register("packageId").onChange(e); applyPackage(e.target.value); }} className={inputCls}>
-                {PACKAGES.map((p) => (
-                  <option key={p.id} value={p.id}>{p.name} — {p.priceLine}</option>
-                ))}
-              </select>
-              {packageId && (() => {
-                const pkg = PACKAGES.find((p) => p.id === packageId);
-                return pkg ? (
-                  <p className="text-xs text-gray-400">
-                    Plan {pkg.plan} · {pkg.defaultDays} days · {pkg.tagline}
-                  </p>
-                ) : null;
-              })()}
-            </div>
-            <div className="space-y-1">
-              <label className="text-sm text-gray-300">Billing plan (overrides package)</label>
+              <label className="text-sm text-gray-300">Plan</label>
               <select {...register("plan")} className={inputCls} disabled={selectablePlans.length === 0}>
                 {selectablePlans.length === 0 && <option value="">No plans yet — create one in Plans &amp; Pricing</option>}
                 {selectablePlans.map((plan) => (
@@ -345,7 +332,7 @@ export default function SuperAdminClient({ restaurants, plans }: Props) {
             </div>
             <div className="space-y-1">
               <label className="text-sm text-gray-300">Subscription length (days, optional)</label>
-              <input type="number" min={1} max={3650} {...register("durationDays")} placeholder={`auto (${(() => { const p = PACKAGES.find((x) => x.id === packageId); return p ? p.defaultDays : 365; })()} days)`} className={inputCls} />
+              <input type="number" min={1} max={3650} {...register("durationDays")} placeholder="auto (365 days)" className={inputCls} />
               {errors.durationDays && <p className="text-red-400 text-xs">{errors.durationDays.message}</p>}
             </div>
             <div className="space-y-1">
@@ -378,7 +365,7 @@ export default function SuperAdminClient({ restaurants, plans }: Props) {
                 {isSubmitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
                 Create Restaurant
               </button>
-              <button type="button" onClick={() => { setShowForm(false); reset({ tableCount: 0, plan: defaultFormPlan, packageId: "restaurant_full", starNumber: null }); }}
+              <button type="button" onClick={() => { setShowForm(false); reset({ tableCount: 0, plan: defaultPlanId, starNumber: null }); }}
                 className="px-6 py-2.5 border border-white/20 text-gray-300 rounded-lg text-sm hover:border-white/40 transition-colors">
                 Cancel
               </button>
@@ -518,11 +505,11 @@ export default function SuperAdminClient({ restaurants, plans }: Props) {
                     <span className="flex items-center gap-1"><Users className="w-3 h-3" /> {r._count.users} users</span>
                     {r._count.orders !== undefined && <span className="flex items-center gap-1">{r._count.orders} orders</span>}
                     {r.bookingsEnabled && <span className="flex items-center gap-1"><CalendarCheck className="w-3 h-3" /> Bookings on</span>}
-                    {r.plan === "SILVER" || r.plan === "BRONZE" ? (
+                    {!r.neverExpires && (
                       <span className={`flex items-center gap-1 ${r.autoOff ? "text-amber-300/80" : "text-gray-500"}`}>
                         <Clock3 className="w-3 h-3" /> auto-off {r.autoOff ? "on" : "off"}
                       </span>
-                    ) : null}
+                    )}
                     {r.phone && <span>📞 {r.phone}</span>}
                   </div>
                 </div>
