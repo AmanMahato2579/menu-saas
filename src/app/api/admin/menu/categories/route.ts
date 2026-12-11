@@ -9,13 +9,13 @@ const categorySchema = z.object({
   isActive: z.boolean().default(true),
 });
 
-async function getRestaurantId(req: Request): Promise<string | null> {
+async function getRestaurantId(): Promise<string | null> {
   const session = await auth();
   return (session?.user as { restaurantId?: string | null })?.restaurantId ?? null;
 }
 
-export async function GET(req: Request) {
-  const restaurantId = await getRestaurantId(req);
+export async function GET(_req: Request) {
+  const restaurantId = await getRestaurantId();
   if (!restaurantId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const categories = await prisma.category.findMany({
@@ -26,7 +26,7 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
-  const restaurantId = await getRestaurantId(req);
+  const restaurantId = await getRestaurantId();
   if (!restaurantId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const body = await req.json();

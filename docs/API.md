@@ -1,0 +1,33 @@
+﻿# API Notes
+
+This app uses Next.js Route Handlers under `src/app/api`. It is not a separate OpenAPI-documented service yet; this document summarizes the main endpoints and security expectations.
+
+## Auth
+- `GET/POST /api/auth/*` - NextAuth handlers.
+
+## Health / ops
+- `GET /api/health` - DB connectivity check. Returns 200 `{status:"ok"}` or 503 `{status:"error"}` (no internal error details).
+- `GET /api/cron/daily-reset` - daily reset job. Authorized only via Vercel cron header or `Authorization: Bearer <CRON_SECRET>`.
+
+## Public/customer endpoints
+- `POST /api/customer/tables/[tableToken]/session` - start/resume active table session (rate limited, validates table/token/restaurant).
+- `POST /api/customer/orders` - place order. Requires `restaurantId`, `tableSessionId`, `tableToken`, `customerToken`, items; validates token-session-table ownership and plan/order availability; rate limited.
+- `GET /api/customer/sessions/[sessionId]/orders?token=...` - list orders for active session; requires table token (anti-IDOR) and rate limited.
+- `POST /api/customer/sessions/[sessionId]/assist` - call waiter; requires `{token}` body matching table session; rate limited.
+- `GET /api/customer/bookings/availability?token|slug&serviceId&date` - slot availability; rate limited.
+- `POST /api/customer/bookings` - table-context booking create; validates table/session ownership.
+- `GET /api/customer/bookings?token&phone` - booking lookup; rate limited.
+- `POST/GET /api/customer/bookings/public` - slug-based public booking create/lookup; rate limited.
+
+## Admin endpoints (`/api/admin/*`)
+Require authenticated restaurant-admin session; proxy also enforces same-origin for unsafe methods.
+Includes menu/categories/items/variants, tables, sessions, orders/order-items, offers, bookings, settings, upload, notifications.
+
+## Super-admin endpoints (`/api/super-admin/*`)
+Require authenticated super-admin session. Includes restaurants, plans, settings, activity, password reset.
+
+## Error contract
+Hardened routes use `src/lib/api.ts`:
+- validation errors: `400 { error: "Invalid request", issues: [...] }`
+- auth/permission/not-found/conflict/rate-limit: appropriate 4xx with safe `error` message
+- unexpected errors: `500 { error: "Internal server error", requestId }` and structured server log with request context.
