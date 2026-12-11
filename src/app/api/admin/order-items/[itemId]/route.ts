@@ -49,7 +49,7 @@ export async function PATCH(
 
 // Item deletion is intentionally not exposed: removing food goes through the
 // status lifecycle (CANCEL) so an audit trail is preserved in the bill.
-export async function DELETE(_req: Request) {
+export async function DELETE() {
   const session = await auth();
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });

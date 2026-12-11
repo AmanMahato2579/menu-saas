@@ -36,7 +36,7 @@ export default async function SuperAdminLayout({ children }: { children: React.R
       </header>
       <nav className="border-b border-white/10">
         <div className="max-w-7xl mx-auto px-6 flex items-center gap-1 overflow-x-auto">
-          {links.map(({ href, label, icon: Icon, match }) => (
+          {links.map(({ href, label, icon: Icon }) => (
             <Link
               key={href}
               href={href}
