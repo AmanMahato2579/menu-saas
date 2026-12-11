@@ -1,5 +1,6 @@
 import { requireSuperAdmin } from "@/lib/auth-guard";
 import { listActivity, actionLabel } from "@/lib/activity";
+import BackButton from "@/components/super-admin/BackButton";
 
 export const metadata = { title: "Activity – Super Admin" };
 export const dynamic = "force-dynamic";
@@ -19,9 +20,12 @@ export default async function ActivityPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold">Audit Trail</h1>
-        <p className="text-gray-400 text-sm mt-1">Important actions performed across the platform.</p>
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold">Audit Trail</h1>
+          <p className="text-gray-400 text-sm mt-1">Important actions performed across the platform.</p>
+        </div>
+        <BackButton fallbackHref="/super-admin" />
       </div>
       <div className="bg-white/5 border border-white/10 rounded-2xl overflow-hidden">
         {activities.length === 0 ? (

@@ -4,6 +4,7 @@ import { listActivity, actionLabel } from "@/lib/activity";
 import Link from "next/link";
 import { Building2, Activity as ActivityIcon, Star as StarIcon, AlertTriangle, BadgeCheck } from "lucide-react";
 import { planStyleVariant } from "@/lib/plan-catalog";
+import { expiredRestaurantsWhere } from "@/lib/super-admin-filters";
 
 export const metadata = { title: "Overview – Super Admin" };
 export const dynamic = "force-dynamic";
@@ -11,18 +12,12 @@ export const dynamic = "force-dynamic";
 async function getOverview() {
   const now = new Date();
 
-  const [restaurantCount, activeCount, starCount, expiredCount, expiringCount, planBreakdown, recentActivity] =
+  const [restaurantCount, activeCount, starCount, expiredCount, expiringCount, planBreakdown, recentActivity, plans] =
     await Promise.all([
       prisma.restaurant.count(),
       prisma.restaurant.count({ where: { isActive: true } }),
       prisma.restaurant.count({ where: { starNumber: { not: null } } }),
-      prisma.restaurant.count({
-        where: {
-          neverExpires: false,
-          isActive: true,
-          subscriptionStatus: { not: "ACTIVE" },
-        },
-      }),
+      prisma.restaurant.count({ where: expiredRestaurantsWhere() }),
       prisma.restaurant.count({
         where: {
           neverExpires: false,
@@ -32,6 +27,7 @@ async function getOverview() {
       }),
       prisma.restaurant.groupBy({ by: ["plan"], _count: true }),
       listActivity({ limit: 8 }),
+      prisma.plan.findMany({ select: { id: true, name: true } }),
     ]);
 
   const expiringSoon = expiringCount > 0
@@ -45,8 +41,9 @@ async function getOverview() {
 
   const expired = expiredCount > 0
     ? await prisma.restaurant.findMany({
-        where: { neverExpires: false, isActive: true, subscriptionStatus: { not: "ACTIVE" } },
-        select: { id: true, name: true, subscriptionStatus: true },
+        where: expiredRestaurantsWhere(),
+        select: { id: true, name: true, subscriptionStatus: true, isActive: true, subscriptionExpiresAt: true, neverExpires: true },
+        orderBy: { createdAt: "asc" },
         take: 10,
       })
     : [];
@@ -59,7 +56,7 @@ async function getOverview() {
       })
     : [];
 
-  return { now, restaurantCount, activeCount, starCount, expiredCount, expiringSoon, expired, starList, planBreakdown, recentActivity };
+  return { now, restaurantCount, activeCount, starCount, expiredCount, expiringSoon, expired, starList, planBreakdown, recentActivity, plans };
 }
 
 function daysUntil(date: Date, now: Date): number {
@@ -71,23 +68,28 @@ export default async function OverviewPage() {
   const o = await getOverview();
 
   const statCards = [
-    { label: "Total restaurants", value: o.restaurantCount, icon: Building2, color: "text-white" },
-    { label: "Active now", value: o.activeCount, icon: Building2, color: "text-green-400" },
-    { label: "Star founding", value: o.starCount, icon: StarIcon, color: "text-purple-300" },
-    { label: "Non-active/expired", value: o.expiredCount, icon: AlertTriangle, color: "text-red-400" },
+    { label: "Total restaurants", value: o.restaurantCount, icon: Building2, color: "text-white", href: "/super-admin/restaurants?filter=all" },
+    { label: "Active now", value: o.activeCount, icon: Building2, color: "text-green-400", href: "/super-admin/restaurants?filter=active" },
+    { label: "Star founding", value: o.starCount, icon: StarIcon, color: "text-purple-300", href: "/super-admin/restaurants?filter=star" },
+    { label: "Non-active/expired", value: o.expiredCount, icon: AlertTriangle, color: "text-red-400", href: "/super-admin/restaurants?filter=expired" },
   ];
 
   return (
     <div className="space-y-8">
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {statCards.map(({ label, value, icon: Icon, color }) => (
-          <div key={label} className="bg-white/5 border border-white/10 rounded-2xl p-5">
+        {statCards.map(({ label, value, icon: Icon, color, href }) => (
+          <Link
+            key={label}
+            href={href}
+            className="bg-white/5 border border-white/10 rounded-2xl p-5 hover:border-purple-500/40 hover:bg-white/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
+          >
             <div className="flex items-center justify-between">
               <p className="text-gray-400 text-sm">{label}</p>
               <Icon className={`w-5 h-5 ${color}`} />
             </div>
             <p className={`text-3xl font-bold mt-2 ${color}`}>{value}</p>
-          </div>
+            <p className="text-xs text-purple-300 mt-1">View restaurants →</p>
+          </Link>
         ))}
       </div>
 
@@ -102,10 +104,16 @@ export default async function OverviewPage() {
           ) : (
             <div className="space-y-2">
               {o.starList.map((star) => (
-                <div key={star.id} className="flex items-center justify-between text-sm">
-                  <span className="text-gray-200">#{star.starNumber} · {star.name}</span>
-                  <span className="text-xs px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-300">Star</span>
-                </div>
+                <Link
+                  key={star.id}
+                  href={`/super-admin/restaurants/${star.id}`}
+                  className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm transition-colors hover:border-purple-500/40 hover:bg-purple-500/10"
+                >
+                  <span className="font-medium text-gray-200 hover:text-white truncate">{star.name}</span>
+                  <span className="text-xs px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-300 shrink-0">
+                    {star.starNumber != null ? `Star #${star.starNumber}` : "Star"}
+                  </span>
+                </Link>
               ))}
             </div>
           )}
@@ -123,7 +131,13 @@ export default async function OverviewPage() {
               {o.expired.map((r) => (
                 <div key={r.id} className="flex items-center justify-between text-sm">
                   <span className="text-gray-200">{r.name}</span>
-                  <span className="text-xs px-2 py-0.5 rounded-full bg-red-500/20 text-red-400">{r.subscriptionStatus}</span>
+                  <span className="text-xs px-2 py-0.5 rounded-full bg-red-500/20 text-red-400">
+                    {!r.isActive
+                      ? "Inactive"
+                      : r.subscriptionStatus && r.subscriptionStatus !== "ACTIVE"
+                        ? r.subscriptionStatus
+                        : "Expired"}
+                  </span>
                 </div>
               ))}
               {o.expiringSoon.map((r) => {
@@ -154,13 +168,17 @@ export default async function OverviewPage() {
         ) : (
           <div className="flex flex-wrap gap-3">
             {o.planBreakdown.map((item) => {
-              const style = planStyleVariant(item.plan);
+              const style = planStyleVariant(item.plan, o.plans.find((p) => p.id === item.plan)?.name);
               return (
-                <div key={item.plan} className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/5 px-4 py-3">
+                <Link
+                  key={item.plan}
+                  href={`/super-admin/restaurants?plan=${encodeURIComponent(item.plan)}`}
+                  className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/5 px-4 py-3 transition-colors hover:border-purple-500/40 hover:bg-purple-500/10"
+                >
                   <span className={`text-xs px-2 py-0.5 rounded-full font-bold ${style.badge}`}>{style.label}</span>
                   <span className="text-lg font-bold">{item._count}</span>
                   <span className="text-xs text-gray-500">restaurants</span>
-                </div>
+                </Link>
               );
             })}
           </div>

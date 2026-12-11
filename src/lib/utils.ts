@@ -19,13 +19,42 @@ export function formatCurrency(amount: number | string | null, currency = "Rs.")
   return `${currency} ${num.toFixed(2).replace(/\.00$/, "")}`;
 }
 
-export function formatDate(date: Date | string): string {
-  return new Date(date).toLocaleDateString("en-US", {
+/**
+ * Fixed locale/timezone so dates render identically on the server and in the
+ * browser. Using `undefined` (browser locale) or the server's timezone causes
+ * React hydration mismatches.
+ */
+export const DATE_LOCALE = "en-US";
+export const DATE_TIME_ZONE = "Asia/Kathmandu";
+
+export function formatDateShort(date: Date | string): string {
+  return new Date(date).toLocaleDateString(DATE_LOCALE, {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    timeZone: DATE_TIME_ZONE,
+  });
+}
+
+export function formatDateTimeShort(date: Date | string): string {
+  return new Date(date).toLocaleString(DATE_LOCALE, {
     year: "numeric",
     month: "short",
     day: "numeric",
     hour: "2-digit",
     minute: "2-digit",
+    timeZone: DATE_TIME_ZONE,
+  });
+}
+
+export function formatDate(date: Date | string): string {
+  return new Date(date).toLocaleDateString(DATE_LOCALE, {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: DATE_TIME_ZONE,
   });
 }
 

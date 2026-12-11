@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { PackageCheck, Table2, CheckCheck, RefreshCw, Bell } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { cn, formatDateTimeShort } from "@/lib/utils";
 import { t } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
 
@@ -25,15 +25,7 @@ interface Props {
 }
 
 function formatDate(dateStr: string) {
-  const date = new Date(dateStr);
-  return date.toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  }) + " · " + date.toLocaleTimeString("en-US", {
-    hour: "numeric",
-    minute: "2-digit",
-  });
+  return formatDateTimeShort(dateStr);
 }
 
 function NotificationIcon({ type }: { type: string }) {

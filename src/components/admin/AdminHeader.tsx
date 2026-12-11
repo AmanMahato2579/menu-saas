@@ -29,12 +29,13 @@ export default function AdminHeader({ user, initialUnreadCount = 0, onMenuClick,
           <h2 className="text-base sm:text-lg font-semibold text-gray-900 truncate">
             {t(language, `Welcome back, ${firstName}!`, `${firstName}जीलाई फेरि स्वागत छ!`)}
           </h2>
-          <p className="hidden sm:block text-sm text-gray-500">
+          <p className="hidden sm:block text-sm text-gray-500" suppressHydrationWarning>
             {new Date().toLocaleDateString("en-US", {
               weekday: "long",
               year: "numeric",
               month: "long",
               day: "numeric",
+              timeZone: "Asia/Kathmandu",
             })}
           </p>
         </div>

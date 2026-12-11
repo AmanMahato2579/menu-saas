@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/components/ui/toast";
-import { Save, Loader2, BadgeCheck, Plus, Trash2, X, HelpCircle } from "lucide-react";
+import { Save, Loader2, BadgeCheck, Plus, Trash2, X } from "lucide-react";
 import { NEW_PLAN_FEATURE_KEYS } from "@/lib/plan-catalog";
 
 interface PlanRow {
@@ -254,10 +254,6 @@ export default function PlanEditorClient({ plans, features, groups }: Props) {
     <div className="space-y-6">
       {/* Plain-language help for every control on this page. */}
       <div className="rounded-2xl border border-purple-500/20 bg-purple-500/5 p-5">
-        <div className="flex items-center gap-2 mb-3">
-          <HelpCircle className="w-5 h-5 text-purple-300" />
-          <h2 className="font-semibold text-white">What each button does (in simple words)</h2>
-        </div>
         <ul className="grid gap-2 text-sm text-gray-300 sm:grid-cols-2">
           <li><span className="text-white font-medium">Create plan:</span> makes a brand-new empty plan. You choose its name, price and features.</li>
           <li><span className="text-white font-medium">Save changes:</span> stores the name, price and features you picked for that plan.</li>

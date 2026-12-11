@@ -42,6 +42,18 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  // Allow phones on the LAN and temporary tunnels (ngrok/localtunnel) to load
+  // dev assets. Without this, Next blocks cross-origin dev requests and pages
+  // opened from a phone never hydrate, so buttons like "Book" do nothing.
+  allowedDevOrigins: [
+    "192.168.*.*",
+    "10.*.*.*",
+    "172.16.*.*",
+    "*.ngrok-free.dev",
+    "*.ngrok-free.app",
+    "*.ngrok.app",
+    "*.loca.lt",
+  ],
   // Required by the GHCR Docker image: the runner stage copies .next/standalone.
   // See node_modules/next/dist/docs/01-app/03-api-reference/05-config/01-next-config-js/output.md
   output: "standalone",

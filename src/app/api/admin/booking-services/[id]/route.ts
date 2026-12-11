@@ -24,6 +24,25 @@ async function getRestaurantId(): Promise<string | null> {
   return (session?.user as { restaurantId?: string | null })?.restaurantId ?? null;
 }
 
+export async function GET(
+  _req: Request,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  const restaurantId = await getRestaurantId();
+  if (!restaurantId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const { id } = await params;
+
+  const service = await prisma.bookableService.findFirst({
+    where: { id, restaurantId },
+    include: {
+      plans: { orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }] },
+      _count: { select: { bookings: true } },
+    },
+  });
+  if (!service) return NextResponse.json({ error: "Service not found" }, { status: 404 });
+  return NextResponse.json(service);
+}
+
 export async function PATCH(
   req: Request,
   { params }: { params: Promise<{ id: string }> }

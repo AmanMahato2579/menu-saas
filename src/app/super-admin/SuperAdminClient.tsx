@@ -9,7 +9,7 @@ import { z } from "zod";
 import { useToast } from "@/components/ui/toast";
 import Link from "next/link";
 import { Plus, Building2, Users, QrCode, CheckCircle, XCircle, Loader2, Trash2, Pencil, CalendarCheck, Star, Clock3, ExternalLink } from "lucide-react";
-import { slugify } from "@/lib/utils";
+import { slugify, formatDateShort } from "@/lib/utils";
 import { planStyleVariant } from "@/lib/plan-catalog";
 import { BRAND_PALETTES } from "@/lib/brand";
 
@@ -64,6 +64,9 @@ interface PlanOption {
 interface Props {
   restaurants: Restaurant[];
   plans: PlanOption[];
+  /** True when the list is narrowed by a stat-card filter on the overview. */
+  filtered?: boolean;
+  emptyState?: { title: string; message: string };
 }
 
 const inputCls = "w-full bg-white/10 border border-white/20 text-white rounded-lg px-3 py-2 text-sm placeholder:text-gray-500 focus:outline-none focus:ring-1 focus:ring-purple-500";
@@ -80,7 +83,7 @@ function subscriptionInfo(r: Restaurant): { label: string; className: string } {
   return { label: r.subscriptionStatus ?? "ACTIVE", className: "bg-white/10 text-gray-300" };
 }
 
-export default function SuperAdminClient({ restaurants, plans }: Props) {
+export default function SuperAdminClient({ restaurants, plans, filtered = false, emptyState }: Props) {
   const router = useRouter();
   const selectablePlans = plans.filter((p) => p.isVisible && p.isActive);
   const defaultPlanId = selectablePlans[0]?.id ?? "";
@@ -269,7 +272,6 @@ export default function SuperAdminClient({ restaurants, plans }: Props) {
     <div className="space-y-6">
       {/* Plain-language help for every button on this page. */}
       <div className="rounded-2xl border border-purple-500/20 bg-purple-500/5 p-5">
-        <h2 className="font-semibold text-white mb-3">What each button does (in simple words)</h2>
         <ul className="grid gap-2 text-sm text-gray-300 sm:grid-cols-2">
           <li><span className="text-white font-medium">Create Restaurant:</span> adds a new restaurant, its owner login and its QR tables.</li>
           <li><span className="text-white font-medium">Edit details:</span> opens the form to change the name, plan, tables and subscription.</li>
@@ -374,7 +376,10 @@ export default function SuperAdminClient({ restaurants, plans }: Props) {
         </div>
       ) : (
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <p className="text-sm text-gray-500">{restaurants.length} restaurant{restaurants.length === 1 ? "" : "s"} on the platform</p>
+          <p className="text-sm text-gray-500">
+            {restaurants.length} restaurant{restaurants.length === 1 ? "" : "s"}
+            {filtered ? " match this filter" : " on the platform"}
+          </p>
           <button onClick={() => setShowForm(true)}
             className="flex items-center gap-2 px-5 py-2.5 bg-purple-500 hover:bg-purple-600 text-white rounded-xl font-medium text-sm transition-colors">
             <Plus className="w-4 h-4" />
@@ -384,6 +389,19 @@ export default function SuperAdminClient({ restaurants, plans }: Props) {
       )}
 
       {/* Restaurants List */}
+      {restaurants.length === 0 ? (
+        <div className="rounded-2xl border border-dashed border-white/15 bg-white/5 px-6 py-14 text-center">
+          <div className="w-12 h-12 mx-auto rounded-xl bg-purple-500/20 flex items-center justify-center">
+            <Building2 className="w-6 h-6 text-purple-300" />
+          </div>
+          <h2 className="mt-4 text-lg font-semibold text-white">
+            {emptyState?.title ?? "No restaurants yet"}
+          </h2>
+          <p className="mt-1 text-sm text-gray-400 max-w-md mx-auto">
+            {emptyState?.message ?? "Create your first restaurant to get started."}
+          </p>
+        </div>
+      ) : (
       <div className="space-y-3">
         {restaurants.map((r) => {
           const planStyle = planStyleVariant(r.plan, r.planName);
@@ -490,7 +508,7 @@ export default function SuperAdminClient({ restaurants, plans }: Props) {
                     <span className={`text-xs px-2 py-0.5 rounded-full ${sub.className}`}>{sub.label}</span>
                   </div>
                   <p className="text-xs text-gray-400">
-                    /{r.slug} · joined {new Date(r.createdAt).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" })}
+                    /{r.slug} · joined {formatDateShort(r.createdAt)}
                   </p>
                   {(r.ownerName || r.ownerEmail) && (
                     <p className="text-xs text-gray-300 truncate">
@@ -553,6 +571,7 @@ export default function SuperAdminClient({ restaurants, plans }: Props) {
           );
         })}
       </div>
+      )}
     </div>
   );
 }

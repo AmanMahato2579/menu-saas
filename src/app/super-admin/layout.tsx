@@ -20,12 +20,16 @@ export default async function SuperAdminLayout({ children }: { children: React.R
       <AuthStateWatcher />
       <header className="border-b border-white/10 bg-white/5 backdrop-blur-sm sticky top-0 z-10">
         <div className="max-w-7xl mx-auto px-6 h-14 flex items-center justify-between">
-          <div className="flex items-center gap-2">
+          <Link
+            href="/super-admin"
+            aria-label="Go to overview"
+            className="flex items-center gap-2 rounded-lg -ml-2 px-2 py-1 hover:bg-white/10 transition-colors"
+          >
             <div className="w-7 h-7 rounded-lg bg-purple-500 flex items-center justify-center">
               <BadgeCheck className="w-4 h-4 text-white" />
             </div>
             <span className="font-bold">MenuQR · Super Admin</span>
-          </div>
+          </Link>
           <form action={async () => { "use server"; await signOut({ redirectTo: "/login" }); }}>
             <button type="submit" className="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-white/20 text-gray-300 text-sm hover:border-red-500/40 hover:text-red-400 transition-colors">
               <LogOut className="w-4 h-4" />

@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useToast } from "@/components/ui/toast";
 import {
-  ArrowLeft,
   Building2,
   CalendarCheck,
   CheckCircle,
@@ -22,6 +21,8 @@ import {
 } from "lucide-react";
 import { FEATURE_CATALOG, planStyleVariant } from "@/lib/plan-catalog";
 import { actionLabel } from "@/lib/activity";
+import { formatDateShort, formatDateTimeShort } from "@/lib/utils";
+import BackButton from "@/components/super-admin/BackButton";
 
 interface RestaurantUser {
   id: string;
@@ -165,10 +166,7 @@ export default function RestaurantDetailClient({ restaurant: r, activity, featur
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-3">
-        <Link href="/super-admin/restaurants" className="flex items-center gap-1.5 text-sm text-gray-400 hover:text-white">
-          <ArrowLeft className="w-4 h-4" /> Restaurants
-        </Link>
-        <span className="text-gray-600">/</span>
+        <BackButton fallbackHref="/super-admin/restaurants" />
         <span className="text-sm text-gray-300">{r.name}</span>
       </div>
 
@@ -191,7 +189,7 @@ export default function RestaurantDetailClient({ restaurant: r, activity, featur
                 <span className={`text-xs px-2 py-0.5 rounded-full ${sub.className}`}>{sub.label}</span>
               </div>
               <p className="text-xs text-gray-400 mt-1">
-                /{r.slug} · joined {new Date(r.createdAt).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" })}
+                /{r.slug} · joined {formatDateShort(r.createdAt)}
               </p>
               {r.description && <p className="text-sm text-gray-300 mt-2 max-w-xl">{r.description}</p>}
             </div>
@@ -338,7 +336,7 @@ export default function RestaurantDetailClient({ restaurant: r, activity, featur
                       <span className="text-gray-200">{actionLabel(a.action)}</span>
                       {a.detail && <span className="text-gray-400"> — {a.detail}</span>}
                       <span className="text-gray-600 text-xs block">
-                        {new Date(a.createdAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}
+                        {formatDateTimeShort(a.createdAt)}
                       </span>
                     </div>
                   </div>
@@ -359,7 +357,7 @@ export default function RestaurantDetailClient({ restaurant: r, activity, featur
               {r.subscriptionExpiresAt && (
                 <div className="flex justify-between gap-3">
                   <span className="text-gray-400">Expires</span>
-                  <span>{new Date(r.subscriptionExpiresAt).toLocaleDateString()}</span>
+                  <span>{formatDateShort(r.subscriptionExpiresAt)}</span>
                 </div>
               )}
               {r.starNote && <p className="text-xs text-gray-500 italic mt-2">Star note: {r.starNote}</p>}

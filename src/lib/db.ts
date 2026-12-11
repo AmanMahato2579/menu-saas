@@ -974,7 +974,9 @@ export async function createBooking(input: {
   return prisma.$transaction(async (tx) => {
     // Serialise capacity checks for this service/day. READ COMMITTED alone lets
     // two concurrent transactions both see the last venue as free and overbook.
-    await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${`booking:${input.serviceId}:${input.bookingDate}`}))`;
+    // $executeRaw, not $queryRaw: pg_advisory_xact_lock returns void and Prisma
+    // cannot deserialize a void column from a raw SELECT.
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`booking:${input.serviceId}:${input.bookingDate}`}))`;
 
     // Capacity clashes only apply to same-day slots. Multi-day memberships are
     // sold per plan and do not consume an hourly venue slot.
