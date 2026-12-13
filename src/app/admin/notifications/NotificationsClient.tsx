@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { PackageCheck, Table2, CheckCheck, RefreshCw, Bell } from "lucide-react";
+import { PackageCheck, Table2, CheckCheck, RefreshCw, Bell, ArrowRightLeft } from "lucide-react";
 import { cn, formatDateTimeShort } from "@/lib/utils";
 import { t } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
@@ -40,6 +40,13 @@ function NotificationIcon({ type }: { type: string }) {
     return (
       <div className="w-10 h-10 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center shrink-0">
         <Table2 className="w-5 h-5" />
+      </div>
+    );
+  }
+  if (type === "TABLE_TRANSFER") {
+    return (
+      <div className="w-10 h-10 rounded-full bg-purple-100 text-purple-600 flex items-center justify-center shrink-0">
+        <ArrowRightLeft className="w-5 h-5" />
       </div>
     );
   }

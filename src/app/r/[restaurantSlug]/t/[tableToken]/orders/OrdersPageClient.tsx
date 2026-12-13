@@ -50,6 +50,7 @@ export default function OrdersPageClient({ restaurant, table, orders: initialOrd
   const [lang, setLang] = useCustomerLanguage(restaurant.id, restaurant.language ?? "EN");
   const router = useRouter();
   const [orders, setOrders] = useState<Order[]>(initialOrders);
+  const [movedTo, setMovedTo] = useState<{ tableNumber: number; redirectPath: string } | null>(null);
   const prevOrdersRef = useRef<Order[]>(initialOrders);
   const baseUrl = `/r/${params.restaurantSlug}/t/${params.tableToken}`;
 
@@ -57,8 +58,16 @@ export default function OrdersPageClient({ restaurant, table, orders: initialOrd
   const visibleOrders = orders.filter((order) => order.status !== "REJECTED");
 
   const refreshOrders = useCallback(async () => {
+    if (movedTo) return;
     try {
       const res = await fetch(`/api/customer/sessions/${tableSession.id}/orders?token=${encodeURIComponent(String(params.tableToken))}`, { cache: "no-store" });
+      if (res.status === 409) {
+        const data = await res.json().catch(() => null);
+        if (data?.code === "SESSION_MOVED" && data.moved?.redirectPath) {
+          setMovedTo(data.moved);
+        }
+        return;
+      }
       if (res.ok) {
         const data = await res.json();
         const previouslyRejected = new Set(
@@ -75,7 +84,7 @@ export default function OrdersPageClient({ restaurant, table, orders: initialOrd
         setOrders(data);
       }
     } catch {}
-  }, [tableSession.id, router, baseUrl, params.tableToken]);
+  }, [tableSession.id, router, baseUrl, params.tableToken, movedTo]);
 
   useEffect(() => {
     const interval = setInterval(refreshOrders, 3000);
@@ -110,6 +119,18 @@ export default function OrdersPageClient({ restaurant, table, orders: initialOrd
       </div>
 
       <div className="max-w-lg mx-auto px-4 pt-4 space-y-4">
+        {movedTo && (
+          <Link
+            href={`${movedTo.redirectPath}/orders`}
+            className="block rounded-2xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm font-semibold text-blue-800 hover:bg-blue-100"
+          >
+            {t(
+              lang,
+              `You were moved to Table ${movedTo.tableNumber}. Tap to continue.`,
+              `तपाईंलाई टेबल ${movedTo.tableNumber} मा सारियो। जारी राख्न थिच्नुहोस्।`
+            )}
+          </Link>
+        )}
         {/* Live summary */}
         {visibleOrders.length > 0 && (
           <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 flex items-center justify-between">

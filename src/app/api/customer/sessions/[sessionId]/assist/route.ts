@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { findSessionByTableToken } from "@/lib/customer-access";
+import { findSessionByTableToken, findMovedSession } from "@/lib/customer-access";
 import { apiError, handleRouteError, readJson } from "@/lib/api";
 import { createNotification } from "@/lib/notifications";
 import { assistanceMessage, assistanceTitle } from "@/lib/i18n";
@@ -29,7 +29,17 @@ export async function POST(
     if (!parsed.ok) return parsed.response;
 
     const session = await findSessionByTableToken(parsed.data.token, sessionId);
-    if (!session) return apiError("Session not found", 404, { requestId });
+    if (!session) {
+      const moved = await findMovedSession(parsed.data.token, sessionId);
+      if (moved) {
+        return apiError(
+          `This session has moved to Table ${moved.tableNumber}.`,
+          409,
+          { requestId, code: "SESSION_MOVED", moved }
+        );
+      }
+      return apiError("Session not found", 404, { requestId });
+    }
     if (session.status !== "ACTIVE") {
       return apiError("This table session has ended.", 410, { requestId });
     }

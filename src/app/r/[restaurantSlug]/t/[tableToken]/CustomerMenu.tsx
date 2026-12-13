@@ -74,6 +74,7 @@ export default function CustomerMenu({ restaurant, table, tableSession, categori
   const [selectedItem, setSelectedItem] = useState<MenuItem | null>(null);
   const [activeCategory, setActiveCategory] = useState<string>(categories[0]?.id ?? "");
   const [sessionEnded, setSessionEnded] = useState(false);
+  const [movedTo, setMovedTo] = useState<{ tableNumber: number; redirectPath: string } | null>(null);
   const [copiedPhone, setCopiedPhone] = useState(false);
   const categoryRefs = useRef<Record<string, HTMLDivElement | null>>({});
 
@@ -84,6 +85,11 @@ export default function CustomerMenu({ restaurant, table, tableSession, categori
       const res = await fetch(`/api/customer/sessions/${tableSession.id}/orders?token=${encodeURIComponent(String(params.tableToken))}`, { cache: "no-store" });
       if (res.status === 404 || res.status === 410) {
         setSessionEnded(true);
+      } else if (res.status === 409) {
+        const data = await res.json().catch(() => null);
+        if (data?.code === "SESSION_MOVED" && data.moved?.redirectPath) {
+          setMovedTo(data.moved);
+        }
       }
     } catch { /* network errors are non-fatal */ }
   }, [tableSession, params.tableToken]);
@@ -179,6 +185,10 @@ export default function CustomerMenu({ restaurant, table, tableSession, categori
         body: JSON.stringify({ token: String(params.tableToken) }),
       });
       if (res.ok) alert(t(lang, "Your server has been notified.", "तपाईंको सूचना कर्मचारीलाई पठाइयो।"));
+      else if (res.status === 409) {
+        const data = await res.json().catch(() => null);
+        if (data?.code === "SESSION_MOVED" && data.moved?.redirectPath) setMovedTo(data.moved);
+      }
     } finally { setCalling(false); }
   };
 
@@ -195,6 +205,30 @@ export default function CustomerMenu({ restaurant, table, tableSession, categori
 
   // Allow browsing the menu before starting an order session. Ordering actions
   // require an active session; we prompt inline instead of blocking menu entry.
+
+  if (movedTo) return (
+    <div data-brand={validBrandColor(restaurant.brandColor)} className="min-h-screen bg-orange-50 flex items-center justify-center p-5">
+      <div className="max-w-sm w-full bg-white rounded-3xl shadow-xl p-7 text-center">
+        <div className="w-16 h-16 rounded-2xl bg-blue-100 flex items-center justify-center mx-auto mb-4">
+          <Receipt className="w-8 h-8 text-blue-500" />
+        </div>
+        <h1 className="text-xl font-bold text-gray-900">{t(lang, "Your table has moved", "तपाईंको टेबल सारियो")}</h1>
+        <p className="text-gray-500 mt-2 text-sm">
+          {t(
+            lang,
+            `You are now at Table ${movedTo.tableNumber}. Your cart and bill are safe — tap below to continue.`,
+            `तपाईं अब टेबल ${movedTo.tableNumber} मा हुनुहुन्छ। तपाईंको कार्ट र बिल सुरक्षित छ — जारी राख्न तल थिच्नुहोस्।`
+          )}
+        </p>
+        <Link
+          href={movedTo.redirectPath}
+          className="mt-5 inline-flex items-center justify-center rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold px-5 py-3"
+        >
+          {t(lang, `Continue at Table ${movedTo.tableNumber}`, `टेबल ${movedTo.tableNumber} मा जारी राख्नुहोस्`)}
+        </Link>
+      </div>
+    </div>
+  );
 
   if (sessionEnded) return (
     <div data-brand={validBrandColor(restaurant.brandColor)} className="min-h-screen bg-orange-50 flex items-center justify-center p-5">

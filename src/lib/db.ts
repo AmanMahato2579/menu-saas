@@ -294,7 +294,13 @@ export async function createOrder(input: CreateOrderInput) {
 
     const session = await tx.tableSession.findFirst({
       where: { id: tableSessionId, restaurantId, status: "ACTIVE" },
-      select: { id: true, applyTax: true, applyServiceCharge: true },
+      select: {
+        id: true,
+        tableId: true,
+        applyTax: true,
+        applyServiceCharge: true,
+        table: { select: { tableNumber: true } },
+      },
     });
     if (!session) throw new Error("Invalid or expired session.");
 
@@ -308,6 +314,8 @@ export async function createOrder(input: CreateOrderInput) {
         orderNumber,
         restaurantId,
         tableSessionId,
+        tableId: session.tableId,
+        tableNumber: session.table.tableNumber,
         customerToken,
         source: "CUSTOMER",
         clientRequestId: clientRequestId?.trim() || null,
@@ -392,6 +400,8 @@ export async function createWaiterOrder(input: WaiterOrderInput) {
         orderNumber,
         restaurantId,
         tableSessionId: session.id,
+        tableId: table.id,
+        tableNumber: table.tableNumber,
         customerToken: "waiter",
         source: "WAITER",
         status: "ACCEPTED",
@@ -651,6 +661,13 @@ export async function getSessionOverview(tableSessionId: string, restaurantId: s
     where: { id: tableSessionId, restaurantId },
     include: {
       table: true,
+      transfers: {
+        orderBy: { createdAt: "asc" },
+        include: {
+          fromTable: { select: { tableNumber: true } },
+          toTable: { select: { tableNumber: true } },
+        },
+      },
       orders: {
         orderBy: { createdAt: "asc" },
         where: { status: { not: "REJECTED" } },

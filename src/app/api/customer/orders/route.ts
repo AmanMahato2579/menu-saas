@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { createOrder } from "@/lib/db";
-import { findSessionByTableToken } from "@/lib/customer-access";
+import { findSessionByTableToken, findMovedSession } from "@/lib/customer-access";
 import { loadOperationalRestaurant, getEffectiveAccess, canOrder } from "@/lib/plans";
 import { apiError, handleRouteError, readJson } from "@/lib/api";
 import { rateLimit, clientIp } from "@/lib/rate-limit";
@@ -50,6 +50,16 @@ export async function POST(req: Request) {
     // A session id is not an authorisation token. Require the table QR token so
     // a guessed/leaked session id cannot be used to place orders on another table.
     const session = await findSessionByTableToken(tableToken, tableSessionId);
+    if (!session) {
+      const moved = await findMovedSession(tableToken, tableSessionId);
+      if (moved) {
+        return apiError(
+          `You have been moved to Table ${moved.tableNumber}. Please continue ordering there.`,
+          409,
+          { requestId, code: "SESSION_MOVED", moved }
+        );
+      }
+    }
     if (!session || session.status !== "ACTIVE" || session.restaurantId !== restaurantId) {
       return apiError("Invalid or expired session. Please scan the QR code again.", 400, { requestId });
     }

@@ -66,6 +66,7 @@ model Restaurant {
   orders                 Order[]
   tables                 Table[]
   tableSessions          TableSession[]
+  tableTransfers         TableTransfer[]
   users                  User[]
   bookableServices       BookableService[]
   bookings               Booking[]
@@ -74,15 +75,17 @@ model Restaurant {
 }
 
 model Table {
-  id            String         @id @default(cuid())
+  id            String          @id @default(cuid())
   restaurantId  String
   tableNumber   Int
-  qrToken       String         @unique @default(cuid())
-  isActive      Boolean        @default(true)
-  createdAt     DateTime       @default(now())
-  updatedAt     DateTime       @updatedAt
-  restaurant    Restaurant     @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  qrToken       String          @unique @default(cuid())
+  isActive      Boolean         @default(true)
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+  restaurant    Restaurant      @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
   tableSessions TableSession[]
+  transfersFrom TableTransfer[] @relation("TransferFrom")
+  transfersTo   TableTransfer[] @relation("TransferTo")
 
   @@unique([restaurantId, tableNumber])
   @@index([restaurantId])
@@ -101,6 +104,7 @@ model TableSession {
   closedAt           DateTime?
   orders             Order[]
   bookings           Booking[]
+  transfers          TableTransfer[]
   restaurant         Restaurant         @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
   table              Table              @relation(fields: [tableId], references: [id], onDelete: Cascade)
 
@@ -109,6 +113,27 @@ model TableSession {
   @@index([status])
   @@index([restaurantId, status])
   @@index([status, startedAt])
+}
+
+model TableTransfer {
+  id            String            @id @default(cuid())
+  restaurantId  String
+  sessionId     String
+  fromTableId   String
+  toTableId     String
+  type          TableTransferType @default(MOVE)
+  movedByUserId String?
+  reason        String?
+  createdAt     DateTime          @default(now())
+  restaurant    Restaurant        @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  session       TableSession      @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  fromTable     Table             @relation("TransferFrom", fields: [fromTableId], references: [id], onDelete: Cascade)
+  toTable       Table             @relation("TransferTo", fields: [toTableId], references: [id], onDelete: Cascade)
+
+  @@index([restaurantId, createdAt])
+  @@index([sessionId])
+  @@index([fromTableId])
+  @@index([toTableId])
 }
 
 model Category {
@@ -175,6 +200,11 @@ model Order {
   orderNumber         Int
   restaurantId        String
   tableSessionId      String
+  /**
+   * Snapshot of the table at the moment the order was placed. Survives table transfers and keeps historical reporting accurate.
+   */
+  tableId             String?
+  tableNumber         Int?
   customerToken       String
   source              OrderSource  @default(CUSTOMER)
   status              OrderStatus  @default(PENDING)
@@ -195,6 +225,7 @@ model Order {
   @@unique([tableSessionId, clientRequestId])
   @@index([restaurantId])
   @@index([tableSessionId])
+  @@index([tableId])
   @@index([status])
   @@index([customerToken])
   @@index([restaurantId, status, statusChangedAt])
@@ -248,26 +279,26 @@ model Notification {
 }
 
 model BookableService {
-  id                  String              @id @default(cuid())
+  id                  String                @id @default(cuid())
   restaurantId        String
   name                String
-  type                BookableServiceType @default(OTHER)
+  type                BookableServiceType   @default(OTHER)
   description         String?
-  price               Decimal             @db.Decimal(10, 2)
+  price               Decimal               @db.Decimal(10, 2)
   imageUrl            String?
-  capacity            Int                 @default(2)
-  venueCount          Int                 @default(1)
-  slotDurationMinutes Int                 @default(60)
-  openingMinutes      Int                 @default(480)
-  closingMinutes      Int                 @default(1380)
+  capacity            Int                   @default(2)
+  venueCount          Int                   @default(1)
+  slotDurationMinutes Int                   @default(60)
+  openingMinutes      Int                   @default(480)
+  closingMinutes      Int                   @default(1380)
   // When false the service is a static/read-only listing: visible to guests
   // but guests cannot request a booking (used by resort-style accounts).
-  isBookable          Boolean             @default(true)
-  isActive            Boolean             @default(true)
-  sortOrder           Int                 @default(0)
-  createdAt           DateTime            @default(now())
-  updatedAt           DateTime            @updatedAt
-  restaurant          Restaurant          @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  isBookable          Boolean               @default(true)
+  isActive            Boolean               @default(true)
+  sortOrder           Int                   @default(0)
+  createdAt           DateTime              @default(now())
+  updatedAt           DateTime              @updatedAt
+  restaurant          Restaurant            @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
   plans               BookableServicePlan[]
   bookings            Booking[]
 
@@ -296,7 +327,7 @@ model BookableServicePlan {
 }
 
 model Booking {
-  id              String          @id @default(cuid())
+  id              String               @id @default(cuid())
   restaurantId    String
   serviceId       String
   tableSessionId  String?
@@ -306,18 +337,18 @@ model Booking {
   bookingDate     String // calendar day "YYYY-MM-DD" in restaurant time
   startMinutes    Int // minutes from midnight when the slot starts
   durationMinutes Int
-  guests          Int             @default(1)
-  status          BookingStatus   @default(PENDING)
+  guests          Int                  @default(1)
+  status          BookingStatus        @default(PENDING)
   // Membership / billing option chosen for this booking (optional).
   planId          String?
   planName        String?
-  amount          Decimal?        @db.Decimal(10, 2)
-  createdAt       DateTime        @default(now())
-  updatedAt       DateTime        @updatedAt
-  restaurant      Restaurant      @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
-  service         BookableService @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  amount          Decimal?             @db.Decimal(10, 2)
+  createdAt       DateTime             @default(now())
+  updatedAt       DateTime             @updatedAt
+  restaurant      Restaurant           @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  service         BookableService      @relation(fields: [serviceId], references: [id], onDelete: Cascade)
   plan            BookableServicePlan? @relation(fields: [planId], references: [id], onDelete: SetNull)
-  tableSession    TableSession?   @relation(fields: [tableSessionId], references: [id], onDelete: SetNull)
+  tableSession    TableSession?        @relation(fields: [tableSessionId], references: [id], onDelete: SetNull)
 
   @@index([restaurantId])
   @@index([serviceId])
@@ -375,12 +406,19 @@ enum TableSessionStatus {
   CLOSED
 }
 
+enum TableTransferType {
+  MOVE
+  SWAP
+  MERGE
+}
+
 enum NotificationType {
   NEW_ORDER
   NEW_TABLE_SESSION
   ASSISTANCE_REQUEST
   ORDER_STATUS
   NEW_BOOKING
+  TABLE_TRANSFER
 }
 
 enum BookableServiceType {
@@ -404,18 +442,18 @@ enum BookingStatus {
 // JSON object such as { "qrTables": 20 }. Future plans (e.g. GOLD) are stored here
 // with isVisible=false until they are ready to be exposed.
 model Plan {
-  id           String    @id
+  id           String   @id
   name         String
   description  String?
-  priceMonthly Decimal?  @db.Decimal(10, 2)
-  priceYearly  Decimal?  @db.Decimal(10, 2)
-  featureKeys  String    @default("[]")
-  limitKeys    String    @default("{}")
-  sortOrder    Int       @default(0)
-  isVisible    Boolean   @default(true)
-  isActive     Boolean   @default(true)
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
+  priceMonthly Decimal? @db.Decimal(10, 2)
+  priceYearly  Decimal? @db.Decimal(10, 2)
+  featureKeys  String   @default("[]")
+  limitKeys    String   @default("{}")
+  sortOrder    Int      @default(0)
+  isVisible    Boolean  @default(true)
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 }
 
 // Lightweight audit trail for important Super Admin actions.

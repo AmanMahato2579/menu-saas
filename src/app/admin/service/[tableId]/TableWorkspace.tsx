@@ -4,13 +4,15 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { t } from "@/lib/i18n";
+import { formatDateTimeShort } from "@/lib/utils";
 import { computeBill, flattenSessionOrders } from "@/lib/session-math";
 import type { BillConfig, SessionOrder } from "@/lib/session-math";
 import ItemActions from "@/components/admin/ItemActions";
 import AddFoodModal from "@/components/admin/AddFoodModal";
 import BillModal from "@/components/admin/BillModal";
+import TransferTableModal from "@/components/admin/TransferTableModal";
 import { Badge } from "@/components/ui/badge";
-import { ChefHat, ChevronLeft, Loader2, Plus, Receipt, User } from "lucide-react";
+import { ArrowRightLeft, ChefHat, ChevronLeft, Loader2, Plus, Receipt, User } from "lucide-react";
 
 interface WorkspaceTable {
   id: string;
@@ -23,6 +25,15 @@ interface SessionMeta {
   status: string;
   applyTax: boolean;
   applyServiceCharge: boolean;
+}
+
+interface SessionTransfer {
+  id: string;
+  type: string;
+  reason: string | null;
+  createdAt: string;
+  fromTable: { tableNumber: number };
+  toTable: { tableNumber: number };
 }
 
 interface WaiterVariant {
@@ -55,7 +66,7 @@ interface WaiterMenuCategory {
 
 interface Props {
   table: WorkspaceTable;
-  initialSession: (SessionMeta & { orders?: SessionOrder[] }) | null;
+  initialSession: (SessionMeta & { orders?: SessionOrder[]; transfers?: SessionTransfer[] }) | null;
   initialOrders: SessionOrder[];
   menu: WaiterMenuCategory[];
   currency: string;
@@ -91,8 +102,10 @@ export default function TableWorkspace({
       : null
   );
   const [orders, setOrders] = useState<SessionOrder[]>(initialOrders);
+  const [transfers, setTransfers] = useState<SessionTransfer[]>(initialSession?.transfers ?? []);
   const [addOpen, setAddOpen] = useState(false);
   const [billOpen, setBillOpen] = useState(false);
+  const [transferOpen, setTransferOpen] = useState(false);
   const [pollFailed, setPollFailed] = useState(false);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
@@ -103,6 +116,7 @@ export default function TableWorkspace({
       if (res.status === 404) {
         setSessionMeta(null);
         setOrders([]);
+        setTransfers([]);
         return;
       }
       if (!res.ok) {
@@ -119,6 +133,7 @@ export default function TableWorkspace({
         applyServiceCharge: data.applyServiceCharge,
       });
       setOrders(data.orders ?? []);
+      setTransfers(data.transfers ?? []);
     } catch {
       setPollFailed(true);
     }
@@ -188,6 +203,7 @@ export default function TableWorkspace({
       applyTax: true,
       applyServiceCharge: true,
     });
+    setTransfers([]);
     setTimeout(loadSession, 0);
   };
 
@@ -237,6 +253,16 @@ export default function TableWorkspace({
               </button>
               {sessionMeta && !isClosed && (
                 <button
+                  onClick={() => setTransferOpen(true)}
+                  className="h-11 px-3 rounded-xl text-sm font-bold text-gray-700 bg-gray-100 hover:bg-gray-200 flex items-center gap-1.5 transition-colors"
+                  title={t(lang, "Move or merge table", "टेबल सार्नुहोस् वा मिलाउनुहोस्")}
+                >
+                  <ArrowRightLeft className="w-4 h-4" />
+                  <span className="hidden sm:inline">{t(lang, "Move", "सार्नु")}</span>
+                </button>
+              )}
+              {sessionMeta && !isClosed && (
+                <button
                   onClick={() => setBillOpen(true)}
                   className="h-11 px-4 rounded-xl text-sm font-bold text-white bg-green-600 hover:bg-green-700 flex items-center gap-1.5 shadow-lg shadow-green-600/30 transition-transform active:scale-95"
                 >
@@ -252,6 +278,33 @@ export default function TableWorkspace({
         {pollFailed && (
           <div className="bg-red-50 border border-red-200 text-red-700 text-xs rounded-xl px-3 py-2">
             Connection lost — retrying…
+          </div>
+        )}
+
+        {transfers.length > 0 && (
+          <div className="bg-white rounded-2xl border border-gray-200 p-4">
+            <p className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2 flex items-center gap-1.5">
+              <ArrowRightLeft className="w-3.5 h-3.5" /> {t(lang, "Table history", "टेबल इतिहास")}
+            </p>
+            <ul className="space-y-1.5">
+              {transfers.map((transfer) => (
+                <li key={transfer.id} className="text-xs text-gray-600 flex flex-wrap items-center gap-x-2">
+                  <span className="font-semibold text-gray-800">
+                    {transfer.type === "MERGE"
+                      ? t(lang, "Bill merged", "बिल मिलाइयो")
+                      : transfer.type === "SWAP"
+                        ? t(lang, "Swapped", "साटियो")
+                        : t(lang, "Moved", "सारियो")}
+                  </span>
+                  <span>
+                    {t(lang, "Table", "टेबल")} {transfer.fromTable.tableNumber} → {t(lang, "Table", "टेबल")}{" "}
+                    {transfer.toTable.tableNumber}
+                  </span>
+                  <span className="text-gray-400">{formatDateTimeShort(transfer.createdAt)}</span>
+                  {transfer.reason && <span className="text-gray-400 italic">· {transfer.reason}</span>}
+                </li>
+              ))}
+            </ul>
           </div>
         )}
 
@@ -373,6 +426,22 @@ export default function TableWorkspace({
           onMutated={() => {
             setSessionMeta(null);
             setOrders([]);
+            router.refresh();
+          }}
+        />
+      )}
+
+      {sessionMeta && (
+        <TransferTableModal
+          open={transferOpen}
+          onClose={() => setTransferOpen(false)}
+          sessionId={sessionMeta.id}
+          currentTableId={table.id}
+          currentTableNumber={table.tableNumber}
+          lang={lang}
+          onDone={(result) => {
+            setTransferOpen(false);
+            router.push(`/admin/service/${result.targetTableId}`);
             router.refresh();
           }}
         />

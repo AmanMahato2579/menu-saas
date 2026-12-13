@@ -90,6 +90,14 @@ export default function CartClient({ restaurant, table, tableSession }: Props) {
 
       if (!res.ok) {
         const err = await res.json();
+        if (res.status === 409 && err?.code === "SESSION_MOVED" && err.moved?.redirectPath) {
+          toast({
+            title: t(lang, `You've been moved to Table ${err.moved.tableNumber}`, `तपाईंलाई टेबल ${err.moved.tableNumber} मा सारिएको छ`),
+            description: t(lang, "Taking you to your new table…", "तपाईंको नयाँ टेबलमा लैजाँदै…"),
+          });
+          router.push(`${err.moved.redirectPath}/cart`);
+          return;
+        }
         toast({ title: t(lang, "Order failed", "अर्डर असफल"), variant: "destructive", description: err.error });
         return;
       }
