@@ -8,7 +8,7 @@ import { t } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
 import MenuItemModal from "@/components/customer/MenuItemModal";
 import { useCustomerLanguage, LanguageToggle } from "@/hooks/use-customer-lang";
-import { ShoppingCart, BellRing, Loader2, AlertCircle, Receipt, ClipboardList, Phone, Copy, Check, CalendarCheck } from "lucide-react";
+import { ShoppingCart, BellRing, Loader2, AlertCircle, Receipt, ClipboardList, Phone, Copy, Check, X, CalendarCheck } from "lucide-react";
 import type { CartItem } from "@/types";
 import { loadCart, saveCart } from "@/lib/customer-storage";
 import { validBrandColor } from "@/lib/brand";
@@ -61,9 +61,11 @@ interface Props {
   categories: Category[];
   /** False for view-only plans (resort / pool house): menu can be browsed but not ordered. */
   orderingEnabled?: boolean;
+  /** Shows a one-time confirmation after a guest submits a booking. */
+  bookingRequested?: boolean;
 }
 
-export default function CustomerMenu({ restaurant, table, tableSession, categories, orderingEnabled = true }: Props) {
+export default function CustomerMenu({ restaurant, table, tableSession, categories, orderingEnabled = true, bookingRequested = false }: Props) {
   const params = useParams();
   const [lang, setLang] = useCustomerLanguage(restaurant.id, restaurant.language ?? "EN");
   const [customerName, setCustomerName] = useState("");
@@ -76,6 +78,7 @@ export default function CustomerMenu({ restaurant, table, tableSession, categori
   const [sessionEnded, setSessionEnded] = useState(false);
   const [movedTo, setMovedTo] = useState<{ tableNumber: number; redirectPath: string } | null>(null);
   const [copiedPhone, setCopiedPhone] = useState(false);
+  const [showBookingNotice, setShowBookingNotice] = useState(bookingRequested);
   const categoryRefs = useRef<Record<string, HTMLDivElement | null>>({});
 
   // Poll for session status — detect when owner ends session mid-browse
@@ -279,6 +282,36 @@ export default function CustomerMenu({ restaurant, table, tableSession, categori
       </div>
 
       <div className="max-w-lg mx-auto">
+
+        {showBookingNotice && (
+          <div className="px-4 pt-4">
+            <div className="rounded-2xl border border-green-200 bg-green-50 p-4 flex items-start gap-3">
+              <div className="w-9 h-9 rounded-xl bg-green-100 text-green-600 flex items-center justify-center shrink-0">
+                <Check className="w-5 h-5" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="font-semibold text-green-800">
+                  {t(lang, "Booking requested!", "बुकिङ अनुरोध भयो!")}
+                </p>
+                <p className="text-sm text-green-700 mt-0.5">
+                  {t(
+                    lang,
+                    "We will call you shortly to confirm your booking.",
+                    "तपाईंको बुकिङ पुष्टि गर्न हामी चाँडै फोन गर्नेछौं।"
+                  )}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowBookingNotice(false)}
+                className="text-green-600/70 hover:text-green-800 shrink-0"
+                aria-label={t(lang, "Dismiss", "बन्द गर्नुहोस्")}
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        )}
 
         {!orderingEnabled && (
           <div className="px-4 pt-4">

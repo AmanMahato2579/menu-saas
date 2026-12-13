@@ -6,6 +6,7 @@ import type { Metadata } from "next";
 
 interface Props {
   params: Promise<{ restaurantSlug: string; tableToken: string }>;
+  searchParams: Promise<{ booked?: string }>;
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -19,8 +20,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export const dynamic = "force-dynamic";
 
-export default async function MenuPage({ params }: Props) {
+export default async function MenuPage({ params, searchParams }: Props) {
   const { restaurantSlug, tableToken } = await params;
+  const { booked } = await searchParams;
 
   // 1. Find restaurant
   const restaurant = await getRestaurantBySlug(restaurantSlug);
@@ -73,6 +75,7 @@ export default async function MenuPage({ params }: Props) {
       tableSession={session ? JSON.parse(JSON.stringify(session)) : null}
       categories={JSON.parse(JSON.stringify(categories))}
       orderingEnabled={orderingEnabled}
+      bookingRequested={booked === "1"}
     />
   );
 }

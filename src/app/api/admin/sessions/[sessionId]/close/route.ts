@@ -1,6 +1,6 @@
 import { auth } from "@/lib/auth";
-import { prisma } from "@/lib/prisma";
 import { NextResponse } from "next/server";
+import { closeSessionWithPayment } from "@/lib/db";
 
 export async function POST(
   req: Request,
@@ -12,28 +12,8 @@ export async function POST(
 
   const { sessionId } = await params;
 
-  const tableSession = await prisma.tableSession.findFirst({
-    where: { id: sessionId, restaurantId },
-  });
-
-  if (!tableSession) {
-    return NextResponse.json({ error: "Session not found" }, { status: 404 });
-  }
-
-  // Update table session to CLOSED
-  await prisma.tableSession.update({
-    where: { id: sessionId },
-    data: { status: "CLOSED", closedAt: new Date() },
-  });
-
-  // Automatically mark any remaining running orders in this session as COMPLETED
-  await prisma.order.updateMany({
-    where: {
-      tableSessionId: sessionId,
-      status: { notIn: ["COMPLETED", "REJECTED"] },
-    },
-    data: { status: "COMPLETED", statusChangedAt: new Date() },
-  });
+  const result = await closeSessionWithPayment(sessionId, restaurantId);
+  if (!result.ok) return NextResponse.json({ error: result.error }, { status: 404 });
 
   return NextResponse.json({ success: true });
 }

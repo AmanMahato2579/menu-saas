@@ -17,6 +17,7 @@ import {
   Bell,
   HandPlatter,
   CalendarCheck,
+  Wallet,
 } from "lucide-react";
 import InstallPWA from "./InstallPWA";
 
@@ -37,6 +38,7 @@ export default function AdminSidebar({ user, open = false, onNavigate, language 
     { href: "/admin", label: t(language, "Dashboard", "ड्यासबोर्ड"), icon: LayoutDashboard, exact: true },
     { href: "/admin/service", label: t(language, "Take Order", "अर्डर लिनुहोस्"), icon: HandPlatter },
     { href: "/admin/orders", label: t(language, "Orders", "अर्डरहरू"), icon: ClipboardList },
+    { href: "/admin/revenue", label: t(language, "Revenue", "आय"), icon: Wallet },
     { href: "/admin/menu", label: t(language, "Menu", "मेनु"), icon: UtensilsCrossed },
     { href: "/admin/tables", label: t(language, "Tables", "टेबलहरू"), icon: QrCode },
     ...(bookingsEnabled

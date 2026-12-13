@@ -2,12 +2,12 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { t, orderStatusLabel } from "@/lib/i18n";
 import { useToast } from "@/components/ui/toast";
 import { useCustomerLanguage, LanguageToggle } from "@/hooks/use-customer-lang";
 import { minutesToLabel, timeOptions } from "@/lib/booking-time";
-import { ArrowLeft, BedDouble, Waves, Gamepad2, Mountain, Package, Loader2, CalendarDays, Users, Phone, StickyNote, CheckCircle2, History, Info, BadgeCheck } from "lucide-react";
+import { ArrowLeft, BedDouble, Waves, Gamepad2, Mountain, Package, Loader2, CalendarDays, Users, Phone, StickyNote, History, Info, BadgeCheck } from "lucide-react";
 
 interface Restaurant {
   id: string;
@@ -90,6 +90,7 @@ function timeLabel(minutes: number): string {
 
 export default function BookClient({ restaurant, tableToken = "", sessionId = null, services, enabled, publicMode = false, readOnly = false }: Props) {
   const params = useParams();
+  const router = useRouter();
   const { toast } = useToast();
   const [lang, setLang] = useCustomerLanguage(restaurant.id, restaurant.language ?? "EN");
   const baseUrl = publicMode ? `/r/${params.restaurantSlug}` : `/r/${params.restaurantSlug}/t/${params.tableToken}`;
@@ -112,7 +113,6 @@ export default function BookClient({ restaurant, tableToken = "", sessionId = nu
   const [phone, setPhone] = React.useState("");
   const [note, setNote] = React.useState("");
   const [submitting, setSubmitting] = React.useState(false);
-  const [created, setCreated] = React.useState<string | null>(null);
 
   const [myBookings, setMyBookings] = React.useState<MyBooking[]>([]);
   const [phoneShown, setPhoneShown] = React.useState("");
@@ -292,9 +292,18 @@ export default function BookClient({ restaurant, tableToken = "", sessionId = nu
             }),
       });
       if (res.ok) {
-        const body = await res.json();
-        setCreated(body.id);
-        toast({ title: t(lang, "Booking requested!", "बुकिङ अनुरोध भयो!"), variant: "success", description: t(lang, "The restaurant will confirm shortly.", "रेस्टुरेन्टले चाँडै पुष्टि गर्नेछ।") });
+        toast({
+          title: t(lang, "Booking requested!", "बुकिङ अनुरोध भयो!"),
+          variant: "success",
+          description: t(
+            lang,
+            "We will call you shortly to confirm your booking.",
+            "तपाईंको बुकिङ पुष्टि गर्न हामी चाँडै फोन गर्नेछौं।"
+          ),
+        });
+        // Send the guest back to the menu with a persistent confirmation
+        // banner; the toast lives in the root layout and shows immediately.
+        router.push(`${baseUrl}?booked=1`);
       } else {
         const err = await res.json().catch(() => ({}));
         const conflict = res.status === 409;
@@ -370,19 +379,6 @@ export default function BookClient({ restaurant, tableToken = "", sessionId = nu
       </header>
 
       <main className="max-w-lg mx-auto px-4 pt-5 space-y-6">
-        {/* Confirmation banner */}
-        {created && (
-          <div className="bg-green-50 border border-green-200 rounded-2xl p-4 flex items-start gap-3">
-            <CheckCircle2 className="w-6 h-6 text-green-600 shrink-0 mt-0.5" />
-            <div>
-              <p className="font-semibold text-green-800">{t(lang, "Booking requested!", "बुकिङ अनुरोध भयो!")}</p>
-              <p className="text-sm text-green-700 mt-0.5">
-                #{created.slice(-6).toUpperCase()} · {t(lang, "Pending confirmation. Pay at the counter.", "पुष्टि हुन बाँकी। काउन्टरमा भुक्तानी गर्नुहोस्।")}
-              </p>
-            </div>
-          </div>
-        )}
-
         {/* Read-only / information-only notice */}
         {readOnly && (
           <div className="rounded-2xl border border-teal-200 bg-teal-50 p-4 flex items-start gap-3">

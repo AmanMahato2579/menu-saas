@@ -217,7 +217,7 @@ export default function BookingsClient({ initialDate, initialBookings, language 
                       className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-100 text-blue-600 hover:bg-blue-200 text-xs font-medium"
                     >
                       {updatingId === b.id ? <Loader2 className="w-3 h-3 animate-spin" /> : <CheckCheck className="w-3.5 h-3.5" />}
-                      {t(language, "Mark completed", "सम्पन्न चिन्ह लगाउनुहोस्")}
+                      {t(language, "Mark paid", "भुक्तानी भयो")}
                     </button>
                   )}
                   {(b.status === "PENDING" || b.status === "ACCEPTED") && (

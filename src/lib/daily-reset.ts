@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { startOfBusinessDay, ORDER_HISTORY_RETENTION_HOURS } from "@/lib/db";
+import { startOfBusinessDay, ORDER_HISTORY_RETENTION_HOURS, closeSessionWithPayment } from "@/lib/db";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -32,10 +32,17 @@ export async function runDailyReset(): Promise<DailyResetResult> {
     prisma.tableSession.count({ where: { status: "ACTIVE", startedAt: { lt: businessDayStart } } }),
   ]);
 
-  const staleSessions = await prisma.tableSession.updateMany({
+  const staleSessions = await prisma.tableSession.findMany({
     where: { status: "ACTIVE", startedAt: { lt: businessDayStart } },
-    data: { status: "CLOSED", closedAt: new Date() },
+    select: { id: true, restaurantId: true },
   });
+  let staleSessionsClosed = 0;
+  // Closing a stale session is still a checkout: write its payment so revenue
+  // is not lost when the nightly reset closes a table the staff forgot.
+  for (const stale of staleSessions) {
+    const result = await closeSessionWithPayment(stale.id, stale.restaurantId);
+    if (result.ok) staleSessionsClosed += 1;
+  }
 
   const orders = await prisma.order.deleteMany({
     where: { status: { in: ["COMPLETED", "REJECTED"] }, statusChangedAt: { lt: retentionCutoff } },
@@ -62,11 +69,11 @@ export async function runDailyReset(): Promise<DailyResetResult> {
   }
 
   console.log(
-    `[daily-reset] staleSessions=${staleSessionCount} closed=${staleSessions.count} orders=${orders.count} notifications=${notifications.count} bookings=${bookings.count}`
+    `[daily-reset] staleSessions=${staleSessionCount} closed=${staleSessionsClosed} orders=${orders.count} notifications=${notifications.count} bookings=${bookings.count}`
   );
 
   return {
-    staleSessionsClosed: staleSessions.count,
+    staleSessionsClosed,
     oldSessionsDeleted,
     ordersDeleted: orders.count,
     notificationsDeleted: notifications.count,

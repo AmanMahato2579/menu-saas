@@ -70,6 +70,7 @@ model Restaurant {
   users                  User[]
   bookableServices       BookableService[]
   bookings               Booking[]
+  payments               Payment[]
 
   @@index([slug])
 }
@@ -105,6 +106,7 @@ model TableSession {
   orders             Order[]
   bookings           Booking[]
   transfers          TableTransfer[]
+  payment            Payment?
   restaurant         Restaurant         @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
   table              Table              @relation(fields: [tableId], references: [id], onDelete: Cascade)
 
@@ -343,12 +345,16 @@ model Booking {
   planId          String?
   planName        String?
   amount          Decimal?             @db.Decimal(10, 2)
+  // Set when the booking is marked completed/paid. Revenue reporting uses this
+  // timestamp so a booking only counts once the money has actually been taken.
+  paidAt          DateTime?
   createdAt       DateTime             @default(now())
   updatedAt       DateTime             @updatedAt
   restaurant      Restaurant           @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
   service         BookableService      @relation(fields: [serviceId], references: [id], onDelete: Cascade)
   plan            BookableServicePlan? @relation(fields: [planId], references: [id], onDelete: SetNull)
   tableSession    TableSession?        @relation(fields: [tableSessionId], references: [id], onDelete: SetNull)
+  payment         Payment?
 
   @@index([restaurantId])
   @@index([serviceId])
@@ -435,6 +441,43 @@ enum BookingStatus {
   REJECTED
   COMPLETED
   CANCELLED
+}
+
+enum PaymentType {
+  ORDER
+  BOOKING
+}
+
+enum PaymentMethod {
+  CASH
+  CARD
+  ONLINE
+  OTHER
+}
+
+// Money actually collected. A row is written when a table session is checked
+// out (ORDER) or when a booking is marked completed/paid (BOOKING). Revenue
+// reports read from this ledger rather than from mutable order rows, so a paid
+// session keeps contributing even after order history is cleaned up.
+model Payment {
+  id             String        @id @default(cuid())
+  restaurantId   String
+  type           PaymentType
+  // Exactly one of these is set, matching `type`.
+  tableSessionId String?       @unique
+  bookingId      String?       @unique
+  amount         Decimal       @db.Decimal(10, 2)
+  method         PaymentMethod @default(CASH)
+  // Free-form note (used by the demo seed to keep reruns idempotent).
+  note           String?
+  paidAt         DateTime      @default(now())
+  createdAt      DateTime      @default(now())
+  restaurant     Restaurant    @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  tableSession   TableSession? @relation(fields: [tableSessionId], references: [id], onDelete: SetNull)
+  booking        Booking?      @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+
+  @@index([restaurantId, paidAt])
+  @@index([restaurantId, type, paidAt])
 }
 
 // Editable plan catalog. featureKeys is a JSON array (or ["ALL_CURRENT_FEATURES"]

@@ -5,11 +5,11 @@ import type { Metadata } from "next";
 import { formatCurrency } from "@/lib/utils";
 import { loadOperationalRestaurant, getEffectiveAccess, canOrder, canBook } from "@/lib/plans";
 import { t } from "@/lib/i18n";
-import { QrCode, Utensils, Languages, CalendarCheck } from "lucide-react";
+import { QrCode, Utensils, Languages, CalendarCheck, CheckCircle2 } from "lucide-react";
 
 interface Props {
   params: Promise<{ restaurantSlug: string }>;
-  searchParams: Promise<{ lang?: string }>;
+  searchParams: Promise<{ lang?: string; booked?: string }>;
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -35,7 +35,7 @@ function foodTypeBadge(type: string | null | undefined) {
 
 export default async function SlugMenuPage({ params, searchParams }: Props) {
   const { restaurantSlug } = await params;
-  const { lang: langParam } = await searchParams;
+  const { lang: langParam, booked } = await searchParams;
   const lang = langParam === "NEP" ? "NEP" : "EN";
   const toggleHref = lang === "NEP" ? `/r/${restaurantSlug}` : `/r/${restaurantSlug}?lang=NEP`;
 
@@ -97,6 +97,24 @@ export default async function SlugMenuPage({ params, searchParams }: Props) {
             {lang === "EN" ? "नेपाली" : "English"}
           </Link>
         </div>
+
+        {booked === "1" && (
+          <div className="mt-3 rounded-2xl border border-green-200 bg-green-50 p-4 flex items-start gap-3">
+            <CheckCircle2 className="w-5 h-5 text-green-600 shrink-0 mt-0.5" />
+            <div>
+              <p className="font-semibold text-green-800">
+                {t(lang, "Booking requested!", "बुकिङ अनुरोध भयो!")}
+              </p>
+              <p className="text-sm text-green-700 mt-0.5">
+                {t(
+                  lang,
+                  "We will call you shortly to confirm your booking.",
+                  "तपाईंको बुकिङ पुष्टि गर्न हामी चाँडै फोन गर्नेछौं।"
+                )}
+              </p>
+            </div>
+          </div>
+        )}
 
         {/* Ordering notice */}
         {orderingEnabled ? (

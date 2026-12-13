@@ -752,6 +752,70 @@ export async function getSessionBill(tableSessionId: string, restaurantId: strin
   return { orders, subtotal: roundedSubtotal, taxAmount, serviceChargeAmount, total: roundMoneyNumber(roundedSubtotal + taxAmount + serviceChargeAmount) };
 }
 
+/**
+ * Close one table session and write its payment to the revenue ledger.
+ *
+ * The bill is snapshotted before orders are auto-completed, and the payment is
+ * upserted so repeating a checkout cannot double-count revenue.
+ */
+export async function closeSessionWithPayment(sessionId: string, restaurantId: string) {
+  const existing = await prisma.tableSession.findFirst({
+    where: { id: sessionId, restaurantId },
+    select: { id: true, status: true, closedAt: true },
+  });
+  if (!existing) return { ok: false as const, error: "Session not found" };
+
+  const bill = await getSessionBill(sessionId, restaurantId);
+  const closedAt = existing.closedAt ?? new Date();
+
+  await prisma.$transaction(async (tx) => {
+    await tx.tableSession.update({
+      where: { id: sessionId },
+      data: { status: "CLOSED", closedAt },
+    });
+
+    // Automatically mark any remaining running orders in this session as COMPLETED.
+    await tx.order.updateMany({
+      where: {
+        tableSessionId: sessionId,
+        status: { notIn: ["COMPLETED", "REJECTED"] },
+      },
+      data: { status: "COMPLETED", statusChangedAt: closedAt },
+    });
+
+    if (bill.total > 0) {
+      await tx.payment.upsert({
+        where: { tableSessionId: sessionId },
+        update: {},
+        create: {
+          restaurantId,
+          type: "ORDER",
+          tableSessionId: sessionId,
+          amount: bill.total,
+          paidAt: closedAt,
+        },
+      });
+    }
+  });
+
+  return { ok: true as const, total: bill.total };
+}
+
+/** Close every active session on a table, recording one payment per session. */
+export async function closeTableSessionsWithPayment(tableId: string, restaurantId: string) {
+  const activeSessions = await prisma.tableSession.findMany({
+    where: { tableId, restaurantId, status: "ACTIVE" },
+    select: { id: true },
+  });
+
+  let total = 0;
+  for (const session of activeSessions) {
+    const result = await closeSessionWithPayment(session.id, restaurantId);
+    if (result.ok) total += result.total;
+  }
+  return { closed: activeSessions.length, total: roundMoneyNumber(total) };
+}
+
 // ─── Admin queries ────────────────────────────────────────────────────────────
 
 /** Server-side physical cleanup of expired history rows (COMPLETED/REJECTED). */
@@ -797,9 +861,17 @@ export async function getDashboardStats(restaurantId: string) {
   });
 
   const servedToday = itemsToday.filter((i) => i.status === "SERVED").length;
-  const todaySales = itemsToday
+  const itemSalesToday = itemsToday
     .filter((i) => i.status !== "CANCELLED")
     .reduce((sum, i) => sum + Number(i.subtotal), 0);
+
+  // Booking payments are collected separately from table orders (rooms, pool,
+  // memberships). Completed/paid bookings count towards today's revenue too.
+  const bookingPaymentsToday = await prisma.payment.aggregate({
+    where: { restaurantId, type: "BOOKING", paidAt: { gte: today } },
+    _sum: { amount: true },
+  });
+  const todaySales = itemSalesToday + Number(bookingPaymentsToday._sum.amount ?? 0);
 
   return {
     todayOrders,
@@ -1167,13 +1239,40 @@ export async function updateBookingStatus(
   };
   const existing = await prisma.booking.findFirst({
     where: { id: bookingId, restaurantId },
-    select: { id: true, status: true },
+    select: { id: true, status: true, amount: true },
   });
   if (!existing) return { ok: false, error: "Booking not found" };
   if (existing.status === status) return { ok: false, error: "Booking is already in that status" };
   if (!allowed[existing.status].includes(status)) {
     return { ok: false, error: "Cannot move a booking to that status" };
   }
+
+  if (status === "COMPLETED") {
+    const paidAt = new Date();
+    await prisma.$transaction(async (tx) => {
+      await tx.booking.update({
+        where: { id: bookingId },
+        data: { status, paidAt },
+      });
+      // A completed booking represents money collected at the counter; only
+      // bookings with a priced plan/service contribute to revenue.
+      if (existing.amount != null && Number(existing.amount) > 0) {
+        await tx.payment.upsert({
+          where: { bookingId },
+          update: {},
+          create: {
+            restaurantId,
+            type: "BOOKING",
+            bookingId,
+            amount: existing.amount,
+            paidAt,
+          },
+        });
+      }
+    });
+    return { ok: true };
+  }
+
   await prisma.booking.update({ where: { id: bookingId }, data: { status } });
   return { ok: true };
 }
