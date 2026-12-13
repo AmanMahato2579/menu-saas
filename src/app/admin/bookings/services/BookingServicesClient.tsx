@@ -8,7 +8,7 @@ import { useToast } from "@/components/ui/toast";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Loader2, Plus, Pencil, Trash2, X, CalendarCheck, ChevronRight } from "lucide-react";
-import { formatPrice, SERVICE_TYPES, typeIcon, typeLabel } from "./service-utils";
+import { formatPrice, minutesLabel, timeValueToMinutes, SERVICE_TYPES, typeIcon, typeLabel } from "./service-utils";
 
 interface BookableServicePlan {
   id: string;
@@ -62,6 +62,16 @@ export default function BookingServicesClient({ initialServices, language = "EN"
   const submit = async (form: HTMLFormElement) => {
     setSaving(true);
     const body = Object.fromEntries(new FormData(form).entries());
+    const openingMinutes = timeValueToMinutes(String(body.openingTime ?? ""));
+    const closingMinutes = timeValueToMinutes(String(body.closingTime ?? ""));
+    if (closingMinutes <= openingMinutes) {
+      setSaving(false);
+      toast({
+        title: t(language, "Closing time must be after opening time", "बन्द हुने समय खुल्ने समयपछि हुनुपर्छ"),
+        variant: "destructive",
+      });
+      return;
+    }
     const payload = {
       name: String(body.name),
       type: String(body.type),
@@ -71,8 +81,8 @@ export default function BookingServicesClient({ initialServices, language = "EN"
       capacity: Number(body.capacity),
       venueCount: Number(body.venueCount),
       slotDurationMinutes: Number(body.slotDuration) * 60,
-      openingMinutes: Number(body.openingHour) * 60,
-      closingMinutes: Number(body.closingHour) * 60,
+      openingMinutes,
+      closingMinutes,
       isBookable: body.isBookable === "on",
     };
     try {
@@ -146,20 +156,23 @@ export default function BookingServicesClient({ initialServices, language = "EN"
         <Input name="capacity" type="number" min="1" max="500" defaultValue={2} />
       </div>
       <div className="space-y-1.5">
-        <label className="text-xs font-medium text-gray-500">{t(language, "How many available at once", "एकै पटक कति उपलब्ध")}</label>
+        <label className="text-xs font-medium text-gray-500">{t(language, "Concurrent bookings allowed", "एकै समयमा कति बुकिङ")}</label>
         <Input name="venueCount" type="number" min="1" max="100" defaultValue={1} />
+        <p className="text-[11px] text-gray-400">
+          {t(language, "1 = a booked time slot is blocked for everyone.", "१ = बुक भएपछि त्यो समय सबैका लागि बन्द हुन्छ।")}
+        </p>
       </div>
       <div className="space-y-1.5">
         <label className="text-xs font-medium text-gray-500">{t(language, "Duration (hours) *", "अवधि (घण्टा) *")}</label>
         <Input name="slotDuration" type="number" min="1" max="24" defaultValue={1} required />
       </div>
       <div className="space-y-1.5">
-        <label className="text-xs font-medium text-gray-500">{t(language, "Opening hour (0–24)", "खुल्ने समय (०-२४)")}</label>
-        <Input name="openingHour" type="number" min="0" max="23" defaultValue={8} />
+        <label className="text-xs font-medium text-gray-500">{t(language, "Available from", "उपलब्ध सुरु")}</label>
+        <Input name="openingTime" type="time" step={900} defaultValue={minutesLabel(480)} />
       </div>
       <div className="space-y-1.5">
-        <label className="text-xs font-medium text-gray-500">{t(language, "Closing hour (0–24)", "बन्द हुने समय (०-२४)")}</label>
-        <Input name="closingHour" type="number" min="1" max="24" defaultValue={23} />
+        <label className="text-xs font-medium text-gray-500">{t(language, "Available until", "उपलब्ध अन्त्य")}</label>
+        <Input name="closingTime" type="time" step={900} defaultValue={minutesLabel(1380)} />
       </div>
       <div className="space-y-1.5">
         <label className="text-xs font-medium text-gray-500">{t(language, "Image URL (optional)", "छवि लिंक (वैकल्पिक)")}</label>
@@ -261,7 +274,7 @@ export default function BookingServicesClient({ initialServices, language = "EN"
                       <p className="text-sm text-gray-500 mt-0.5">
                         <span className="font-semibold text-gray-700">Rs. {formatPrice(s.price).toFixed(2)}</span>
                         {" · "}
-                        {s.capacity} {t(language, "guests", "जना")} · {s.venueCount} {t(language, "available", "उपलब्ध")} · {Math.round(s.slotDurationMinutes / 60)}h slot
+                        {s.capacity} {t(language, "guests", "जना")} · {s.venueCount} {t(language, "at a time", "एकै समयमा")} · {Math.round(s.slotDurationMinutes / 60)}h slot
                         {planCount > 0 && <> · {planCount} {t(language, "plans", "योजना")}</>}
                         {(s._count?.bookings ?? 0) > 0 && <> · {s._count!.bookings} {t(language, "bookings", "बुकिङ")}</>}
                       </p>

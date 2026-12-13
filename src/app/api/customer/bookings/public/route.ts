@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { createBooking, getBookableSlots, getCustomerBookings } from "@/lib/db";
+import { createBooking, checkBookingTimeAvailable, getCustomerBookings } from "@/lib/db";
 import { getEffectiveAccess, canBook } from "@/lib/plans";
 import { apiError, handleRouteError, readJson } from "@/lib/api";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
@@ -56,13 +56,20 @@ export async function POST(req: Request) {
     });
     if (!service) return apiError("Service not found", 404, { requestId });
 
-    // Re-check same-day availability before insert to give a friendly error.
+    // Re-check the requested range before insert so guests get a friendly,
+    // specific message when a custom time falls outside the bookable hours or
+    // overlaps fully-booked venues.
     // Multi-day membership plans do not consume an hourly slot.
     if (durationMinutes <= 1440) {
-      const slots = await getBookableSlots(serviceId, restaurant.id, bookingDate);
-      const matches = slots.some((s) => s.startMinutes === startMinutes && s.endMinutes - s.startMinutes >= durationMinutes);
-      if (!matches) {
-        return apiError("That slot is no longer available", 409, { requestId });
+      const timeCheck = await checkBookingTimeAvailable({
+        restaurantId: restaurant.id,
+        serviceId,
+        bookingDate,
+        startMinutes,
+        durationMinutes,
+      });
+      if (!timeCheck.ok) {
+        return apiError(timeCheck.error, 409, { requestId });
       }
     }
 

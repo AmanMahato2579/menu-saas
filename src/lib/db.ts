@@ -1,6 +1,7 @@
 ﻿import { prisma } from "@/lib/prisma";
 import { Prisma, OrderStatus, OrderItemStatus, BookingStatus } from "@prisma/client";
 import { createNotification } from "@/lib/notifications";
+import { minutesToLabel } from "@/lib/booking-time";
 import {
   newOrderMessage,
   newOrderTitle,
@@ -804,12 +805,6 @@ export interface BookableSlot {
   endLabel: string;
 }
 
-function minutesLabel(minutes: number): string {
-  const h = String(Math.floor(minutes / 60)).padStart(2, "0");
-  const m = String(minutes % 60).padStart(2, "0");
-  return `${h}:${m}`;
-}
-
 function dateToUtcMinutes(bookingDate: string, minutes: number): number {
   const [year, month, day] = bookingDate.split("-").map(Number);
   return Date.UTC(year, month - 1, day) + minutes * 60_000;
@@ -908,8 +903,8 @@ export async function getBookableSlots(
       free.push({
         startMinutes: start,
         endMinutes: end,
-        startLabel: minutesLabel(start),
-        endLabel: minutesLabel(end),
+        startLabel: minutesToLabel(start),
+        endLabel: minutesToLabel(end),
       });
     }
   }
@@ -918,6 +913,84 @@ export async function getBookableSlots(
 
 function sliceInsideDay(startMs: number, endMs: number, dayStartMs: number, dayEndMs: number): boolean {
   return startMs < dayEndMs && endMs > dayStartMs;
+}
+
+/**
+ * Check a customer-picked start/end range against the service's bookable hours
+ * and remaining venue capacity. The customer form accepts any custom times, so
+ * this is the single place that decides whether that range is actually bookable
+ * and returns a calm, user-facing message when it is not.
+ */
+export async function checkBookingTimeAvailable(input: {
+  restaurantId: string;
+  serviceId: string;
+  bookingDate: string;
+  startMinutes: number;
+  durationMinutes: number;
+}): Promise<{ ok: true } | { ok: false; error: string }> {
+  const service = await prisma.bookableService.findFirst({
+    where: { id: input.serviceId, restaurantId: input.restaurantId, isActive: true },
+    select: {
+      isBookable: true,
+      openingMinutes: true,
+      closingMinutes: true,
+      venueCount: true,
+    },
+  });
+  if (!service) return { ok: false, error: "This service is not available for booking." };
+  if (!service.isBookable) {
+    return { ok: false, error: "This service is information-only and cannot be booked online." };
+  }
+
+  const openLabel = minutesToLabel(service.openingMinutes);
+  const closeLabel = minutesToLabel(service.closingMinutes);
+  const endMinutes = input.startMinutes + input.durationMinutes;
+
+  if (
+    !Number.isFinite(input.startMinutes) ||
+    !Number.isFinite(endMinutes) ||
+    input.durationMinutes <= 0 ||
+    (input.durationMinutes < 1440 &&
+      (input.startMinutes < service.openingMinutes || endMinutes > service.closingMinutes))
+  ) {
+    return {
+      ok: false,
+      error: `That time slot is not available. Please choose a custom time within the available slots (${openLabel}–${closeLabel}).`,
+    };
+  }
+
+  // Pull bookings around the target day to catch overnight overlaps.
+  const [y, m, d] = input.bookingDate.split("-").map(Number);
+  const prevDay = `${new Date(Date.UTC(y, m - 1, d - 1)).toISOString().slice(0, 10)}`;
+  const nextDay = `${new Date(Date.UTC(y, m - 1, d + 1)).toISOString().slice(0, 10)}`;
+  const existing = await prisma.booking.findMany({
+    where: {
+      serviceId: input.serviceId,
+      status: { in: ["PENDING", "ACCEPTED"] },
+      bookingDate: { in: [input.bookingDate, prevDay, nextDay] },
+      // Multi-day memberships do not consume an hourly venue slot.
+      durationMinutes: { lte: 1440 },
+    },
+    select: { bookingDate: true, startMinutes: true, durationMinutes: true },
+  });
+
+  const rangeStart = dateToUtcMinutes(input.bookingDate, input.startMinutes);
+  const rangeEnd = rangeStart + input.durationMinutes * 60_000;
+  const clashes = existing.filter((b) => {
+    const bs = dateToUtcMinutes(b.bookingDate, b.startMinutes);
+    const be = bs + b.durationMinutes * 60_000;
+    return bs < rangeEnd && be > rangeStart;
+  }).length;
+
+  if (clashes >= service.venueCount) {
+    return {
+      ok: false,
+      error:
+        "That time slot is already taken. Please choose another custom time within the available slots.",
+    };
+  }
+
+  return { ok: true };
 }
 
 /** Create a booking with race-safe capacity check inside a transaction. */
@@ -970,6 +1043,18 @@ export async function createBooking(input: {
   if (durationMinutes <= 1440 && input.startMinutes + durationMinutes > 1440) {
     return { ok: false, error: "Invalid slot" };
   }
+  // Custom start/end times must fall inside the service's bookable hours.
+  // A full-day membership is exempt because it intentionally spans the day.
+  if (
+    durationMinutes < 1440 &&
+    (input.startMinutes < service.openingMinutes ||
+      input.startMinutes + durationMinutes > service.closingMinutes)
+  ) {
+    return {
+      ok: false,
+      error: `That time slot is not available. Please choose a custom time within the available slots (${minutesToLabel(service.openingMinutes)}–${minutesToLabel(service.closingMinutes)}).`,
+    };
+  }
 
   return prisma.$transaction(async (tx) => {
     // Serialise capacity checks for this service/day. READ COMMITTED alone lets
@@ -1002,7 +1087,11 @@ export async function createBooking(input: {
         return bs < ce && be > cs;
       }).length;
       if (clashes >= service.venueCount) {
-        return { ok: false as const, error: "No slots left at this time" };
+        return {
+          ok: false as const,
+          error:
+            "That time slot is already taken. Please choose another custom time within the available slots.",
+        };
       }
     }
 

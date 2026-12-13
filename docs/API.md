@@ -14,10 +14,13 @@ This app uses Next.js Route Handlers under `src/app/api`. It is not a separate O
 - `POST /api/customer/orders` - place order. Requires `restaurantId`, `tableSessionId`, `tableToken`, `customerToken`, items; validates token-session-table ownership and plan/order availability; rate limited.
 - `GET /api/customer/sessions/[sessionId]/orders?token=...` - list orders for active session; requires table token (anti-IDOR) and rate limited.
 - `POST /api/customer/sessions/[sessionId]/assist` - call waiter; requires `{token}` body matching table session; rate limited.
-- `GET /api/customer/bookings/availability?token|slug&serviceId&date` - slot availability; rate limited.
-- `POST /api/customer/bookings` - table-context booking create; validates table/session ownership.
+- `GET /api/customer/bookings/availability?token|slug&serviceId&date` - available preset slots for a day; rate limited.
+- `POST /api/customer/bookings` - table-context booking create; accepts a custom `startMinutes` + `durationMinutes` inside the service's bookable hours; validates table/session ownership.
 - `GET /api/customer/bookings?token&phone` - booking lookup; rate limited.
-- `POST/GET /api/customer/bookings/public` - slug-based public booking create/lookup; rate limited.
+- `POST/GET /api/customer/bookings/public` - slug-based public booking create/lookup; same custom-time validation; rate limited.
+
+Bookable hours are stored on `BookableService` as `openingMinutes` / `closingMinutes` and are edited by restaurant admins at
+`/admin/bookings/services/[serviceId]` through `PATCH /api/admin/booking-services/[id]`.
 
 ## Admin endpoints (`/api/admin/*`)
 Require authenticated restaurant-admin session; proxy also enforces same-origin for unsafe methods.

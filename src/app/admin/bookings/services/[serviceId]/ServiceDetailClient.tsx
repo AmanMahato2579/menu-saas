@@ -21,7 +21,7 @@ import {
   Plus,
   Info,
 } from "lucide-react";
-import { formatPlanDuration, formatPrice, minutesLabel, planUnitToMinutes, SERVICE_TYPES, typeIcon, typeLabel } from "../service-utils";
+import { formatPlanDuration, formatPrice, minutesLabel, planUnitToMinutes, timeValueToMinutes, SERVICE_TYPES, typeIcon, typeLabel } from "../service-utils";
 
 interface BookableServicePlan {
   id: string;
@@ -89,6 +89,8 @@ export default function ServiceDetailClient({ service: initialService, recentBoo
   const [saving, setSaving] = React.useState(false);
   const [deletingService, setDeletingService] = React.useState(false);
   const [busyPlanId, setBusyPlanId] = React.useState<string | null>(null);
+  const [editingHours, setEditingHours] = React.useState(false);
+  const [savingHours, setSavingHours] = React.useState(false);
 
   const tr = (en: string, nep: string) => t(language, en, nep);
   const currency = restaurant.currency;
@@ -105,6 +107,16 @@ export default function ServiceDetailClient({ service: initialService, recentBoo
   const saveDetails = async (form: HTMLFormElement) => {
     setSaving(true);
     const body = Object.fromEntries(new FormData(form).entries());
+    const openingMinutes = timeValueToMinutes(String(body.openingTime ?? ""));
+    const closingMinutes = timeValueToMinutes(String(body.closingTime ?? ""));
+    if (closingMinutes <= openingMinutes) {
+      setSaving(false);
+      toast({
+        title: tr("Closing time must be after opening time", "बन्द हुने समय खुल्ने समयपछि हुनुपर्छ"),
+        variant: "destructive",
+      });
+      return;
+    }
     const payload = {
       name: String(body.name),
       type: String(body.type),
@@ -114,8 +126,8 @@ export default function ServiceDetailClient({ service: initialService, recentBoo
       capacity: Number(body.capacity),
       venueCount: Number(body.venueCount),
       slotDurationMinutes: Number(body.slotDuration) * 60,
-      openingMinutes: Number(body.openingHour) * 60,
-      closingMinutes: Number(body.closingHour) * 60,
+      openingMinutes,
+      closingMinutes,
       isBookable: body.isBookable === "on",
       isActive: body.isActive === "on",
     };
@@ -139,6 +151,52 @@ export default function ServiceDetailClient({ service: initialService, recentBoo
       toast({ title: tr("Something went wrong", "केही गलत भयो"), variant: "destructive" });
     } finally {
       setSaving(false);
+    }
+  };
+
+  const saveHours = async (form: HTMLFormElement) => {
+    const body = Object.fromEntries(new FormData(form).entries());
+    const openingMinutes = timeValueToMinutes(String(body.openingTime ?? ""));
+    const closingMinutes = timeValueToMinutes(String(body.closingTime ?? ""));
+    if (closingMinutes <= openingMinutes) {
+      toast({
+        title: tr("Closing time must be after opening time", "बन्द हुने समय खुल्ने समयपछि हुनुपर्छ"),
+        variant: "destructive",
+      });
+      return;
+    }
+    setSavingHours(true);
+    try {
+      const res = await fetch(`/api/admin/booking-services/${service.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ openingMinutes, closingMinutes }),
+      });
+      if (res.ok) {
+        const updated = await res.json();
+        setService((prev) => ({ ...prev, ...updated }));
+        setEditingHours(false);
+        toast({
+          title: tr("Available hours updated", "उपलब्ध समय अद्यावधिक भयो"),
+          description: tr(
+            "Guests now see slots inside these hours.",
+            "ग्राहकहरूले अब यी समयभित्रका स्लट देख्नेछन्।"
+          ),
+          variant: "success",
+        });
+        router.refresh();
+      } else {
+        const err = await res.json();
+        toast({
+          title: tr("Could not update hours", "समय अद्यावधिक गर्न सकिएन"),
+          variant: "destructive",
+          description: typeof err.error === "string" ? err.error : tr("Invalid data", "अमान्य डेटा"),
+        });
+      }
+    } catch {
+      toast({ title: tr("Something went wrong", "केही गलत भयो"), variant: "destructive" });
+    } finally {
+      setSavingHours(false);
     }
   };
 
@@ -257,20 +315,23 @@ export default function ServiceDetailClient({ service: initialService, recentBoo
         <Input name="capacity" type="number" min="1" max="500" defaultValue={service.capacity} />
       </div>
       <div className="space-y-1.5">
-        <label className="text-xs font-medium text-gray-500">{tr("How many available at once", "एकै पटक कति उपलब्ध")}</label>
+        <label className="text-xs font-medium text-gray-500">{tr("Concurrent bookings allowed", "एकै समयमा कति बुकिङ")}</label>
         <Input name="venueCount" type="number" min="1" max="100" defaultValue={service.venueCount} />
+        <p className="text-[11px] text-gray-400">
+          {tr("1 = a booked time slot is blocked for everyone.", "१ = बुक भएपछि त्यो समय सबैका लागि बन्द हुन्छ।")}
+        </p>
       </div>
       <div className="space-y-1.5">
         <label className="text-xs font-medium text-gray-500">{tr("Duration (hours) *", "अवधि (घण्टा) *")}</label>
         <Input name="slotDuration" type="number" min="1" max="24" defaultValue={Math.round(service.slotDurationMinutes / 60)} required />
       </div>
       <div className="space-y-1.5">
-        <label className="text-xs font-medium text-gray-500">{tr("Opening hour (0–24)", "खुल्ने समय (०-२४)")}</label>
-        <Input name="openingHour" type="number" min="0" max="23" defaultValue={Math.floor(service.openingMinutes / 60)} />
+        <label className="text-xs font-medium text-gray-500">{tr("Available from", "उपलब्ध सुरु")}</label>
+        <Input name="openingTime" type="time" step={900} defaultValue={minutesLabel(service.openingMinutes)} required />
       </div>
       <div className="space-y-1.5">
-        <label className="text-xs font-medium text-gray-500">{tr("Closing hour (0–24)", "बन्द हुने समय (०-२४)")}</label>
-        <Input name="closingHour" type="number" min="1" max="24" defaultValue={Math.ceil(service.closingMinutes / 60)} />
+        <label className="text-xs font-medium text-gray-500">{tr("Available until", "उपलब्ध अन्त्य")}</label>
+        <Input name="closingTime" type="time" step={900} defaultValue={minutesLabel(service.closingMinutes)} required />
       </div>
       <div className="space-y-1.5">
         <label className="text-xs font-medium text-gray-500">{tr("Image URL (optional)", "छवि लिंक (वैकल्पिक)")}</label>
@@ -390,8 +451,13 @@ export default function ServiceDetailClient({ service: initialService, recentBoo
                 <p className="text-sm font-semibold text-gray-900 mt-0.5 flex items-center gap-1.5"><Users className="w-3.5 h-3.5 text-gray-400" /> {service.capacity} {tr("guests", "जना")}</p>
               </div>
               <div className="rounded-xl bg-gray-50 p-3">
-                <p className="text-[11px] uppercase tracking-wide text-gray-400">{tr("Available at once", "एकै पटक उपलब्ध")}</p>
-                <p className="text-sm font-semibold text-gray-900 mt-0.5">{service.venueCount}</p>
+                <p className="text-[11px] uppercase tracking-wide text-gray-400">{tr("Concurrent bookings", "एकै समयमा बुकिङ")}</p>
+                <p className="text-sm font-semibold text-gray-900 mt-0.5">
+                  {service.venueCount}
+                  {service.venueCount === 1 && (
+                    <span className="ml-1 text-[11px] font-medium text-green-600">{tr("exclusive", "एकल")}</span>
+                  )}
+                </p>
               </div>
               <div className="rounded-xl bg-gray-50 p-3">
                 <p className="text-[11px] uppercase tracking-wide text-gray-400">{tr("Slot duration", "स्लट अवधि")}</p>
@@ -409,6 +475,17 @@ export default function ServiceDetailClient({ service: initialService, recentBoo
             {service.description && (
               <p className="text-sm text-gray-600 mt-4 whitespace-pre-line">{service.description}</p>
             )}
+            {service.venueCount > 1 && (
+              <div className="mt-4 rounded-xl bg-amber-50 border border-amber-200 p-3 text-xs text-amber-800 flex items-start gap-2">
+                <Info className="w-4 h-4 shrink-0 mt-0.5" />
+                <span>
+                  {tr(
+                    `Guests can book the same time slot up to ${service.venueCount} times at once. Set "Concurrent bookings allowed" to 1 if a booked slot should be blocked for everyone.`,
+                    `ग्राहकहरूले एउटै समयमा ${service.venueCount} पटकसम्म बुक गर्न सक्छन्। बुक भएपछि त्यो समय सबैका लागि बन्द गर्न "एकै समयमा कति बुकिङ" १ राख्नुहोस्।`
+                  )}
+                </span>
+              </div>
+            )}
             {service.isBookable ? (
               <div className="mt-4 rounded-xl bg-green-50 border border-green-200 p-3 text-xs text-green-800 flex items-start gap-2">
                 <CalendarCheck className="w-4 h-4 shrink-0 mt-0.5" />
@@ -421,6 +498,81 @@ export default function ServiceDetailClient({ service: initialService, recentBoo
               </div>
             )}
           </>
+        )}
+      </div>
+
+      {/* Available booking hours */}
+      <div className="bg-white rounded-2xl border border-gray-200 p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-sm font-semibold text-gray-800 flex items-center gap-2">
+              <Clock className="w-4 h-4 text-orange-500" /> {tr("Available booking hours", "उपलब्ध बुकिङ समय")}
+            </h2>
+            <p className="text-xs text-gray-500 mt-1">
+              {tr(
+                "The time slots guests see are generated from these hours and the slot duration. Booked slots disappear automatically — these hours stay the same.",
+                "ग्राहकले देख्ने समय स्लट यी समय र स्लट अवधिबाट बन्छन्। बुक भएका स्लट आफै हट्छन् — यी समय भने यथावत् रहन्छन्।"
+              )}
+            </p>
+          </div>
+          {!editingHours && (
+            <button
+              type="button"
+              onClick={() => setEditingHours(true)}
+              className="flex items-center gap-1.5 px-3 py-2 rounded-lg border border-gray-200 text-sm font-medium text-gray-600 hover:bg-gray-50"
+            >
+              <Pencil className="w-4 h-4" /> {tr("Change hours", "समय परिवर्तन")}
+            </button>
+          )}
+        </div>
+
+        {editingHours ? (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              saveHours(e.currentTarget);
+            }}
+            className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-4"
+          >
+            <div className="space-y-1.5">
+              <label className="text-xs font-medium text-gray-500">{tr("Available from", "उपलब्ध सुरु")}</label>
+              <Input name="openingTime" type="time" step={900} defaultValue={minutesLabel(service.openingMinutes)} required />
+            </div>
+            <div className="space-y-1.5">
+              <label className="text-xs font-medium text-gray-500">{tr("Available until", "उपलब्ध अन्त्य")}</label>
+              <Input name="closingTime" type="time" step={900} defaultValue={minutesLabel(service.closingMinutes)} required />
+            </div>
+            <div className="sm:col-span-2 flex gap-2">
+              <button
+                type="submit"
+                disabled={savingHours}
+                className="flex items-center gap-2 px-4 py-2 bg-orange-500 hover:bg-orange-600 text-white rounded-lg text-sm font-medium disabled:opacity-50"
+              >
+                {savingHours ? <Loader2 className="w-4 h-4 animate-spin" /> : <Clock className="w-4 h-4" />}
+                {tr("Save hours", "समय सुरक्षित गर्नुहोस्")}
+              </button>
+              <button
+                type="button"
+                onClick={() => setEditingHours(false)}
+                className="px-4 py-2 rounded-lg border border-gray-200 text-gray-600 text-sm"
+              >
+                {tr("Cancel", "रद्द गर्नुहोस्")}
+              </button>
+            </div>
+          </form>
+        ) : (
+          <div className="mt-4 flex flex-wrap items-center gap-3">
+            <div className="rounded-xl bg-orange-50 border border-orange-100 px-4 py-3">
+              <p className="text-[11px] uppercase tracking-wide text-orange-500">{tr("Open for bookings", "बुकिङका लागि खुला")}</p>
+              <p className="text-lg font-bold text-gray-900">
+                {minutesLabel(service.openingMinutes)} <span className="text-gray-400">–</span> {minutesLabel(service.closingMinutes)}
+              </p>
+            </div>
+            <div className="rounded-xl bg-gray-50 px-4 py-3">
+              <p className="text-[11px] uppercase tracking-wide text-gray-400">{tr("Each slot", "प्रत्येक स्लट")}</p>
+              <p className="text-lg font-bold text-gray-900">{Math.round(service.slotDurationMinutes / 60)}h</p>
+            </div>
+          </div>
         )}
       </div>
 

@@ -36,6 +36,12 @@ export function minutesLabel(minutes: number): string {
   return `${h}:${m}`;
 }
 
+/** "09:30" from an `<input type="time">` value to minutes after midnight. */
+export function timeValueToMinutes(value: string): number {
+  const [h, m] = value.split(":").map((part) => Number(part));
+  return Math.max(0, Math.min(1440, (h || 0) * 60 + (m || 0)));
+}
+
 export function formatPlanDuration(minutes: number): string {
   if (minutes >= 43200 && minutes % 43200 === 0) return `${minutes / 43200} month${minutes === 43200 ? "" : "s"}`;
   if (minutes >= 1440) return `${Math.round(minutes / 1440)} day${minutes === 1440 ? "" : "s"}`;

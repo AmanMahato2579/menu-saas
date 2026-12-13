@@ -175,7 +175,8 @@ async function main() {
         description: "Private rooftop table for up to 4 guests",
         price: 500,
         capacity: 4,
-        venueCount: 2,
+        // One rooftop table: a booked time slot must be blocked for everyone.
+        venueCount: 1,
         slotDurationMinutes: 60,
         openingMinutes: 600,
         closingMinutes: 1380,

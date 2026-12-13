@@ -6,6 +6,7 @@ import { useParams } from "next/navigation";
 import { t, orderStatusLabel } from "@/lib/i18n";
 import { useToast } from "@/components/ui/toast";
 import { useCustomerLanguage, LanguageToggle } from "@/hooks/use-customer-lang";
+import { minutesToLabel, timeOptions } from "@/lib/booking-time";
 import { ArrowLeft, BedDouble, Waves, Gamepad2, Mountain, Package, Loader2, CalendarDays, Users, Phone, StickyNote, CheckCircle2, History, Info, BadgeCheck } from "lucide-react";
 
 interface Restaurant {
@@ -84,9 +85,7 @@ function typeIcon(type: string) {
 }
 
 function timeLabel(minutes: number): string {
-  const h = String(Math.floor(minutes / 60)).padStart(2, "0");
-  const m = String(minutes % 60).padStart(2, "0");
-  return `${h}:${m}`;
+  return minutesToLabel(minutes);
 }
 
 export default function BookClient({ restaurant, tableToken = "", sessionId = null, services, enabled, publicMode = false, readOnly = false }: Props) {
@@ -106,6 +105,8 @@ export default function BookClient({ restaurant, tableToken = "", sessionId = nu
   const [slots, setSlots] = React.useState<Slot[]>([]);
   const [slotsLoading, setSlotsLoading] = React.useState(false);
   const [chosenSlot, setChosenSlot] = React.useState<Slot | null>(null);
+  const [startMinutes, setStartMinutes] = React.useState<number | null>(null);
+  const [endMinutes, setEndMinutes] = React.useState<number | null>(null);
   const [guests, setGuests] = React.useState(2);
   const [name, setName] = React.useState("");
   const [phone, setPhone] = React.useState("");
@@ -127,6 +128,41 @@ export default function BookClient({ restaurant, tableToken = "", sessionId = nu
   const serviceReadOnly = readOnly || (selected ? !selected.isBookable : false);
   const currentPrice = chosenPlan ? Number(chosenPlan.price) : Number(selected?.price ?? 0);
   const planDays = chosenPlan ? Math.round(chosenPlan.durationMinutes / 1440) : 0;
+
+  const isRoom = selected?.type === "ROOM";
+  const openingMinutes = selected?.openingMinutes ?? 0;
+  const closingMinutes = selected?.closingMinutes ?? 1440;
+  // Plans shorter than a day have a fixed duration, so the end time follows the
+  // start time instead of being picked freely.
+  const fixedPlanDuration = chosenPlan && chosenPlan.durationMinutes < 1440 ? chosenPlan.durationMinutes : null;
+
+  const startOptions = React.useMemo(
+    () => timeOptions(openingMinutes, Math.max(openingMinutes, closingMinutes - 30), 15),
+    [openingMinutes, closingMinutes]
+  );
+  const endOptions = React.useMemo(() => {
+    if (startMinutes == null) return [];
+    if (fixedPlanDuration) {
+      const fixedEnd = startMinutes + fixedPlanDuration;
+      return fixedEnd <= closingMinutes ? [fixedEnd] : [];
+    }
+    return timeOptions(startMinutes + 30, closingMinutes, 15);
+  }, [startMinutes, fixedPlanDuration, closingMinutes]);
+
+  const planFitsHours =
+    fixedPlanDuration == null ||
+    (startMinutes != null && startMinutes + fixedPlanDuration <= closingMinutes);
+
+  const timeSelectionValid = isLongPlan
+    ? true
+    : isRoom
+    ? !!chosenSlot
+    : startMinutes != null &&
+      endMinutes != null &&
+      planFitsHours &&
+      startMinutes >= openingMinutes &&
+      endMinutes <= closingMinutes &&
+      endMinutes - startMinutes >= 30;
 
   const loadSlots = React.useCallback(async (serviceId: string, forDate: string) => {
     setSlotsLoading(true);
@@ -153,6 +189,10 @@ export default function BookClient({ restaurant, tableToken = "", sessionId = nu
     setSelectedPlanId(firstPlan?.id ?? null);
     setGuests(Math.min(2, s.capacity));
     setChosenSlot(null);
+    const duration =
+      firstPlan && firstPlan.durationMinutes < 1440 ? firstPlan.durationMinutes : s.slotDurationMinutes;
+    setStartMinutes(s.openingMinutes);
+    setEndMinutes(Math.min(s.openingMinutes + Math.max(30, duration), s.closingMinutes));
     const longPlan = (firstPlan?.durationMinutes ?? 0) > 1440;
     if (s.isBookable && !readOnly && !longPlan) loadSlots(s.id, date);
     else setSlots([]);
@@ -160,12 +200,65 @@ export default function BookClient({ restaurant, tableToken = "", sessionId = nu
 
   const submitBooking = async () => {
     if (!selected || serviceReadOnly) return;
-    if (!name.trim() || !phone.trim() || (!isLongPlan && !chosenSlot)) {
+
+    let bookingStart: number;
+    let bookingDuration: number;
+
+    if (isLongPlan) {
+      bookingStart = selected.openingMinutes;
+      bookingDuration = chosenPlan!.durationMinutes;
+    } else if (isRoom) {
+      if (!chosenSlot) {
+        toast({ title: t(lang, "Please pick a check-in time", "कृपया चेक-इन समय छान्नुहोस्"), variant: "destructive" });
+        return;
+      }
+      bookingStart = chosenSlot.startMinutes;
+      bookingDuration = chosenPlan?.durationMinutes ?? chosenSlot.endMinutes - chosenSlot.startMinutes;
+    } else {
+      if (startMinutes == null || endMinutes == null) {
+        toast({ title: t(lang, "Choose a start and end time", "सुरु र अन्त्य समय छान्नुहोस्"), variant: "destructive" });
+        return;
+      }
+      if (startMinutes < openingMinutes || endMinutes > closingMinutes) {
+        toast({
+          title: t(lang, "Time slot not available", "यो समय उपलब्ध छैन"),
+          description: t(
+            lang,
+            `Please choose a custom time within the available slots (${minutesToLabel(openingMinutes)}–${minutesToLabel(closingMinutes)}).`,
+            `कृपया उपलब्ध समयभित्रको आफ्नो समय छान्नुहोस् (${minutesToLabel(openingMinutes)}–${minutesToLabel(closingMinutes)})।`
+          ),
+          variant: "destructive",
+        });
+        return;
+      }
+      if (endMinutes - startMinutes < 30) {
+        toast({
+          title: t(lang, "End time must be after start time", "अन्त्य समय सुरु समयपछि हुनुपर्छ"),
+          description: t(lang, "Bookings need at least 30 minutes.", "बुकिङ कम्तीमा ३० मिनेटको हुनुपर्छ।"),
+          variant: "destructive",
+        });
+        return;
+      }
+      if (fixedPlanDuration && startMinutes + fixedPlanDuration > closingMinutes) {
+        toast({
+          title: t(lang, "This plan does not fit at that time", "यो योजना त्यो समयमा अट्दैन"),
+          description: t(
+            lang,
+            `Pick an earlier start time so the ${Math.round(fixedPlanDuration / 60)}h plan ends by ${minutesToLabel(closingMinutes)}.`,
+            `${Math.round(fixedPlanDuration / 60)} घण्टाको योजना ${minutesToLabel(closingMinutes)} भित्र सकिन अगाडिको समय छान्नुहोस्।`
+          ),
+          variant: "destructive",
+        });
+        return;
+      }
+      bookingStart = startMinutes;
+      bookingDuration = endMinutes - startMinutes;
+    }
+
+    if (!name.trim() || !phone.trim()) {
       toast({ title: t(lang, "Fill in name, phone and a time slot", "नाम, फोन र समय छान्नुहोस्"), variant: "destructive" });
       return;
     }
-    const startMinutes = isLongPlan ? selected.openingMinutes : chosenSlot!.startMinutes;
-    const durationMinutes = chosenPlan?.durationMinutes ?? selected.slotDurationMinutes;
     setSubmitting(true);
     try {
       const res = await fetch("/api/customer/bookings" + (publicMode ? "/public" : ""), {
@@ -176,8 +269,8 @@ export default function BookClient({ restaurant, tableToken = "", sessionId = nu
               slug: restaurant.slug,
               serviceId: selected.id,
               bookingDate: date,
-              startMinutes,
-              durationMinutes,
+              startMinutes: bookingStart,
+              durationMinutes: bookingDuration,
               contactName: name.trim(),
               contactPhone: phone.trim(),
               guests,
@@ -188,8 +281,8 @@ export default function BookClient({ restaurant, tableToken = "", sessionId = nu
               token: tableToken,
               serviceId: selected.id,
               bookingDate: date,
-              startMinutes,
-              durationMinutes,
+              startMinutes: bookingStart,
+              durationMinutes: bookingDuration,
               contactName: name.trim(),
               contactPhone: phone.trim(),
               guests,
@@ -203,8 +296,27 @@ export default function BookClient({ restaurant, tableToken = "", sessionId = nu
         setCreated(body.id);
         toast({ title: t(lang, "Booking requested!", "बुकिङ अनुरोध भयो!"), variant: "success", description: t(lang, "The restaurant will confirm shortly.", "रेस्टुरेन्टले चाँडै पुष्टि गर्नेछ।") });
       } else {
-        const err = await res.json();
-        toast({ title: t(lang, "Could not book", "बुक गर्न सकिएन"), variant: "destructive", description: err.error });
+        const err = await res.json().catch(() => ({}));
+        const conflict = res.status === 409;
+        toast({
+          title: conflict
+            ? t(lang, "Time slot not available", "यो समय उपलब्ध छैन")
+            : t(lang, "Could not book", "बुक गर्न सकिएन"),
+          variant: "destructive",
+          description:
+            typeof err.error === "string"
+              ? err.error
+              : t(
+                  lang,
+                  "Please choose another time within the available slots.",
+                  "कृपया उपलब्ध समयभित्र अर्को समय छान्नुहोस्।"
+                ),
+        });
+        // Another guest may have taken this range while the form was open.
+        // Refresh so the stale preset slot disappears from the list.
+        if (conflict) {
+          await loadSlots(selected.id, date);
+        }
       }
     } catch {
       toast({ title: t(lang, "Something went wrong", "केही गलत भयो"), variant: "destructive" });
@@ -330,7 +442,7 @@ export default function BookClient({ restaurant, tableToken = "", sessionId = nu
                           {plans.length > 0
                             ? ` · ${plans.length} ${t(lang, "plans", "योजना")}`
                             : ` · ${Math.round(s.slotDurationMinutes / 60)}h`}
-                          {s.venueCount > 1 && ` · ${s.venueCount} ${t(lang, "available", "उपलब्ध")}`}
+                          {s.venueCount > 1 && ` · ${s.venueCount} ${t(lang, "at a time", "एकै समयमा")}`}
                         </p>
                         {s.description && <p className="text-xs text-gray-400 mt-1 line-clamp-1">{s.description}</p>}
                       </div>
@@ -391,11 +503,18 @@ export default function BookClient({ restaurant, tableToken = "", sessionId = nu
                           type="button"
                           onClick={() => {
                             setSelectedPlanId(p.id);
+                            setChosenSlot(null);
                             if (p.durationMinutes > 1440) {
-                              setChosenSlot(null);
                               setSlots([]);
-                            } else if (selected?.isBookable && !readOnly) {
+                              return;
+                            }
+                            if (selected?.isBookable && !readOnly) {
                               loadSlots(selected.id, date);
+                            }
+                            if (selected) {
+                              const start = startMinutes ?? selected.openingMinutes;
+                              setStartMinutes(start);
+                              setEndMinutes(Math.min(start + p.durationMinutes, selected.closingMinutes));
                             }
                           }}
                           className={`text-left rounded-xl border p-3 transition-colors ${
@@ -429,6 +548,16 @@ export default function BookClient({ restaurant, tableToken = "", sessionId = nu
                     const next = e.target.value;
                     setDate(next);
                     setChosenSlot(null);
+                    if (selected && !isLongPlan) {
+                      const duration =
+                        chosenPlan && chosenPlan.durationMinutes < 1440
+                          ? chosenPlan.durationMinutes
+                          : selected.slotDurationMinutes;
+                      setStartMinutes(selected.openingMinutes);
+                      setEndMinutes(
+                        Math.min(selected.openingMinutes + Math.max(30, duration), selected.closingMinutes)
+                      );
+                    }
                     if (selected?.isBookable && !readOnly && !isLongPlan) {
                       loadSlots(selected.id, next);
                     }
@@ -459,28 +588,121 @@ export default function BookClient({ restaurant, tableToken = "", sessionId = nu
                       )}
                     </div>
                   ) : (
-                    <div className="space-y-1.5">
+                    <div className="space-y-2">
                       <label className="text-xs font-medium text-gray-500">{t(lang, "Available time", "उपलब्ध समय")}</label>
                       {slotsLoading ? (
                         <div className="flex items-center justify-center py-6 text-gray-400"><Loader2 className="w-5 h-5 animate-spin" /></div>
                       ) : slots.length === 0 ? (
-                        <p className="text-sm text-gray-400 bg-gray-50 rounded-lg px-3 py-4 text-center">{t(lang, "No slots free on this date", "यस मितिमा कुनै समय खाली छैन")}</p>
+                        <p className="text-sm text-gray-400 bg-gray-50 rounded-lg px-3 py-4 text-center">
+                          {isRoom
+                            ? t(lang, "No slots free on this date", "यस मितिमा कुनै समय खाली छैन")
+                            : t(
+                                lang,
+                                "No preset slots are free on this date. You can still pick a custom time below.",
+                                "यस मितिमा पूर्वनिर्धारित समय खाली छैन। तल आफ्नो समय छान्न सक्नुहुन्छ।"
+                              )}
+                        </p>
                       ) : (
                         <div className="flex flex-wrap gap-2">
-                          {slots.map((s) => (
-                            <button
-                              key={s.startMinutes}
-                              onClick={() => setChosenSlot(s)}
-                              className={`px-3 py-1.5 rounded-lg text-sm font-medium border transition-colors ${
-                                chosenSlot?.startMinutes === s.startMinutes
-                                  ? "bg-orange-500 text-white border-orange-500"
-                                  : "border-gray-200 text-gray-600 hover:border-orange-300"
-                              }`}
-                            >
-                              {s.startLabel}–{s.endLabel}
-                            </button>
-                          ))}
+                          {slots.map((s) => {
+                            const active = isRoom
+                              ? chosenSlot?.startMinutes === s.startMinutes
+                              : startMinutes === s.startMinutes && endMinutes === s.endMinutes;
+                            return (
+                              <button
+                                key={s.startMinutes}
+                                onClick={() => {
+                                  setChosenSlot(s);
+                                  setStartMinutes(s.startMinutes);
+                                  setEndMinutes(s.endMinutes);
+                                }}
+                                className={`px-3 py-1.5 rounded-lg text-sm font-medium border transition-colors ${
+                                  active
+                                    ? "bg-orange-500 text-white border-orange-500"
+                                    : "border-gray-200 text-gray-600 hover:border-orange-300"
+                                }`}
+                              >
+                                {s.startLabel}–{s.endLabel}
+                              </button>
+                            );
+                          })}
                         </div>
+                      )}
+
+                      {!isRoom && (
+                        <>
+                          <div className="grid grid-cols-2 gap-3 pt-1">
+                            <div className="space-y-1.5">
+                              <label className="text-[11px] font-medium text-gray-500">
+                                {t(lang, "Start time", "सुरु समय")}
+                              </label>
+                              <select
+                                value={startMinutes ?? ""}
+                                onChange={(e) => {
+                                  const next = Number(e.target.value);
+                                  if (!Number.isFinite(next)) return;
+                                  setChosenSlot(null);
+                                  setStartMinutes(next);
+                                  setEndMinutes(() => {
+                                    const duration = fixedPlanDuration ?? 30;
+                                    return Math.min(next + duration, closingMinutes);
+                                  });
+                                }}
+                                className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm"
+                              >
+                                {startMinutes == null && <option value="">--:--</option>}
+                                {startOptions.map((m) => (
+                                  <option key={m} value={m}>{minutesToLabel(m)}</option>
+                                ))}
+                              </select>
+                            </div>
+                            <div className="space-y-1.5">
+                              <label className="text-[11px] font-medium text-gray-500">
+                                {t(lang, "End time", "अन्त्य समय")}
+                              </label>
+                              {fixedPlanDuration ? (
+                                <input
+                                  readOnly
+                                  value={minutesToLabel(
+                                    Math.min((startMinutes ?? openingMinutes) + fixedPlanDuration, closingMinutes)
+                                  )}
+                                  className="w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-600"
+                                />
+                              ) : (
+                                <select
+                                  value={endMinutes ?? ""}
+                                  onChange={(e) => {
+                                    setChosenSlot(null);
+                                    setEndMinutes(Number(e.target.value));
+                                  }}
+                                  className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm"
+                                >
+                                  {endMinutes == null && <option value="">--:--</option>}
+                                  {endOptions.map((m) => (
+                                    <option key={m} value={m}>{minutesToLabel(m)}</option>
+                                  ))}
+                                </select>
+                              )}
+                            </div>
+                          </div>
+                          <p className="text-[11px] text-gray-400">
+                            {t(
+                              lang,
+                              `Pick any custom time between ${minutesToLabel(openingMinutes)} and ${minutesToLabel(closingMinutes)}.`,
+                              `${minutesToLabel(openingMinutes)} र ${minutesToLabel(closingMinutes)} बीच आफ्नो समय छान्नुहोस्।`
+                            )}
+                          </p>
+                          {!planFitsHours && (
+                            <p className="text-xs text-red-500 bg-red-50 border border-red-100 rounded-lg px-3 py-2">
+                              {fixedPlanDuration &&
+                                t(
+                                  lang,
+                                  `This plan needs ${Math.round(fixedPlanDuration / 60)}h. Pick an earlier start time so it ends by ${minutesToLabel(closingMinutes)}.`,
+                                  `यो योजनालाई ${Math.round(fixedPlanDuration / 60)} घण्टा चाहिन्छ। ${minutesToLabel(closingMinutes)} भित्र सकिन अगाडिको समय छान्नुहोस्।`
+                                )}
+                            </p>
+                          )}
+                        </>
                       )}
                     </div>
                   )}
@@ -513,7 +735,7 @@ export default function BookClient({ restaurant, tableToken = "", sessionId = nu
 
                   <button
                     onClick={submitBooking}
-                    disabled={submitting || (!isLongPlan && !chosenSlot)}
+                    disabled={submitting || (!isLongPlan && !timeSelectionValid)}
                     className="w-full bg-orange-500 hover:bg-orange-600 disabled:opacity-50 text-white rounded-xl py-3 font-semibold flex items-center justify-center gap-2"
                   >
                     {submitting ? <Loader2 className="w-5 h-5 animate-spin" /> : <CalendarDays className="w-5 h-5" />}
