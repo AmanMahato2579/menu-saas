@@ -1,0 +1,40 @@
+import { requireRestaurantAdmin } from "@/lib/auth-guard";
+import { prisma } from "@/lib/prisma";
+import { t } from "@/lib/i18n";
+import { getAdminBookableServices } from "@/lib/db";
+import BookingServicesClient from "@/app/admin/bookings/services/BookingServicesClient";
+
+export const metadata = { title: "Services – Bookings Admin" };
+export const dynamic = "force-dynamic";
+
+export default async function BookingOnlyServicesPage() {
+  const user = await requireRestaurantAdmin();
+  const [restaurant, services] = await Promise.all([
+    prisma.restaurant.findUnique({
+      where: { id: user.restaurantId! },
+      select: { language: true },
+    }),
+    getAdminBookableServices(user.restaurantId!),
+  ]);
+  const language = restaurant?.language ?? "EN";
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-bold text-gray-900">{t(language, "Services", "सेवाहरू")}</h1>
+        <p className="text-gray-500 text-sm mt-1">
+          {t(
+            language,
+            "The experiences guests can book — rooms, pools, courts, adventures and more.",
+            "ग्राहकले बुक गर्न सक्ने अनुभवहरू — कोठा, पोखरी, कोर्ट, साहसिक यात्रा र थप।"
+          )}
+        </p>
+      </div>
+      <BookingServicesClient
+        initialServices={JSON.parse(JSON.stringify(services))}
+        language={language}
+        basePath="/bookings-admin"
+      />
+    </div>
+  );
+}

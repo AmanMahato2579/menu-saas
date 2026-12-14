@@ -72,6 +72,8 @@ interface Props {
   publicMode?: boolean;
   /** Resort accounts are display-only: services are shown but cannot be booked. */
   readOnly?: boolean;
+  /** Preselect a service, e.g. when a service-specific QR code is scanned. */
+  initialServiceId?: string | null;
 }
 
 function typeIcon(type: string) {
@@ -88,15 +90,30 @@ function timeLabel(minutes: number): string {
   return minutesToLabel(minutes);
 }
 
-export default function BookClient({ restaurant, tableToken = "", sessionId = null, services, enabled, publicMode = false, readOnly = false }: Props) {
+export default function BookClient({ restaurant, tableToken = "", sessionId = null, services, enabled, publicMode = false, readOnly = false, initialServiceId = null }: Props) {
   const params = useParams();
   const router = useRouter();
   const { toast } = useToast();
   const [lang, setLang] = useCustomerLanguage(restaurant.id, restaurant.language ?? "EN");
   const baseUrl = publicMode ? `/r/${params.restaurantSlug}` : `/r/${params.restaurantSlug}/t/${params.tableToken}`;
 
-  const [selected, setSelected] = React.useState<Service | null>(null);
-  const [selectedPlanId, setSelectedPlanId] = React.useState<string | null>(null);
+  // A service-specific QR code opens /book?service=<id>; start on that service's
+  // form instead of the catalogue. Seeded lazily so no setState-in-effect is
+  // needed for the initial selection.
+  const initialService = React.useMemo(
+    () =>
+      initialServiceId
+        ? services.find((service) => service.id === initialServiceId) ?? null
+        : null,
+    [initialServiceId, services]
+  );
+  const initialPlan = React.useMemo(
+    () => initialService?.plans?.find((plan) => plan.isActive) ?? null,
+    [initialService]
+  );
+
+  const [selected, setSelected] = React.useState<Service | null>(initialService);
+  const [selectedPlanId, setSelectedPlanId] = React.useState<string | null>(initialPlan?.id ?? null);
   const [date, setDate] = React.useState(() => {
     const d = new Date();
     const m = String(d.getMonth() + 1).padStart(2, "0");
@@ -106,9 +123,23 @@ export default function BookClient({ restaurant, tableToken = "", sessionId = nu
   const [slots, setSlots] = React.useState<Slot[]>([]);
   const [slotsLoading, setSlotsLoading] = React.useState(false);
   const [chosenSlot, setChosenSlot] = React.useState<Slot | null>(null);
-  const [startMinutes, setStartMinutes] = React.useState<number | null>(null);
-  const [endMinutes, setEndMinutes] = React.useState<number | null>(null);
-  const [guests, setGuests] = React.useState(2);
+  const [startMinutes, setStartMinutes] = React.useState<number | null>(
+    initialService?.openingMinutes ?? null
+  );
+  const [endMinutes, setEndMinutes] = React.useState<number | null>(() => {
+    if (!initialService) return null;
+    const duration =
+      initialPlan && initialPlan.durationMinutes < 1440
+        ? initialPlan.durationMinutes
+        : initialService.slotDurationMinutes;
+    return Math.min(
+      initialService.openingMinutes + Math.max(30, duration),
+      initialService.closingMinutes
+    );
+  });
+  const [guests, setGuests] = React.useState(
+    initialService ? Math.min(2, initialService.capacity) : 2
+  );
   const [name, setName] = React.useState("");
   const [phone, setPhone] = React.useState("");
   const [note, setNote] = React.useState("");
@@ -197,6 +228,15 @@ export default function BookClient({ restaurant, tableToken = "", sessionId = nu
     if (s.isBookable && !readOnly && !longPlan) loadSlots(s.id, date);
     else setSlots([]);
   };
+
+  // Load availability for a QR-preselected service once, after mount. Deferred
+  // a microtask so the effect never calls setState synchronously.
+  React.useEffect(() => {
+    if (!initialService?.isBookable || readOnly) return;
+    if ((initialPlan?.durationMinutes ?? 0) > 1440) return;
+    void Promise.resolve().then(() => loadSlots(initialService.id, date));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialService?.id]);
 
   const submitBooking = async () => {
     if (!selected || serviceReadOnly) return;

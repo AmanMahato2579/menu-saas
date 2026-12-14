@@ -1,7 +1,8 @@
 "use client";
 
 import type { AdminUser } from "@/types";
-import { Menu } from "lucide-react";
+import Link from "next/link";
+import { ArrowLeft, Menu } from "lucide-react";
 import { t } from "@/lib/i18n";
 import NotificationBell from "./NotificationBell";
 
@@ -10,9 +11,11 @@ interface AdminHeaderProps {
   initialUnreadCount?: number;
   onMenuClick?: () => void;
   language?: string;
+  /** When set, shows a compact "back" shortcut (used by the booking-only workspace). */
+  backHref?: string;
 }
 
-export default function AdminHeader({ user, initialUnreadCount = 0, onMenuClick, language = "EN" }: AdminHeaderProps) {
+export default function AdminHeader({ user, initialUnreadCount = 0, onMenuClick, language = "EN", backHref }: AdminHeaderProps) {
   const displayName = user.name?.trim() || "Admin";
   const firstName = displayName.split(" ")[0];
   return (
@@ -25,6 +28,18 @@ export default function AdminHeader({ user, initialUnreadCount = 0, onMenuClick,
         >
           <Menu className="w-5 h-5 text-gray-600" />
         </button>
+        {backHref && (
+          <Link
+            href={backHref}
+            aria-label={t(language, "Back to dashboard", "ड्यासबोर्डमा फर्कनुहोस्")}
+            className="shrink-0 inline-flex items-center gap-1.5 h-9 px-2 sm:px-3 rounded-lg border border-gray-200 text-sm font-medium text-gray-600 hover:bg-gray-50 hover:text-orange-600 transition-colors"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span className="hidden sm:inline">
+              {t(language, "Back to dashboard", "ड्यासबोर्डमा फर्कनुहोस्")}
+            </span>
+          </Link>
+        )}
         <div className="min-w-0">
           <h2 className="text-base sm:text-lg font-semibold text-gray-900 truncate">
             {t(language, `Welcome back, ${firstName}!`, `${firstName}जीलाई फेरि स्वागत छ!`)}

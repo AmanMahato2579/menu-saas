@@ -166,6 +166,34 @@ export function canBook(access: EffectiveAccess, bookingsEnabled: boolean): bool
   return hasFeature(access, "bookings") && bookingsEnabled;
 }
 
+/**
+ * A "booking-only" account is a restaurant whose plan grants bookings but none
+ * of the dine-in/menu capabilities. These accounts get the dedicated
+ * /bookings-admin workspace instead of the restaurant menu admin.
+ *
+ * The list below is intentionally explicit: adding a new menu/ordering feature
+ * to the catalog does not silently turn a booking-only account back into a
+ * full restaurant account.
+ */
+const MENU_WORKSPACE_FEATURES = [
+  "digital_menu",
+  "menu_management",
+  "qr_tables",
+  "ordering",
+  "table_ordering",
+  "order_management",
+  "kitchen_workflow",
+  "order_history",
+];
+
+export function isBookingOnlyMode(
+  access: EffectiveAccess,
+  bookingsEnabled: boolean
+): boolean {
+  if (!bookingsEnabled || !hasFeature(access, "bookings")) return false;
+  return !MENU_WORKSPACE_FEATURES.some((feature) => hasFeature(access, feature));
+}
+
 /** Effective QR-table ceiling = plan limit (+ customer override). */
 export function effectiveTableLimit(access: EffectiveAccess): number {
   const limit = access.limits["qrTables"];

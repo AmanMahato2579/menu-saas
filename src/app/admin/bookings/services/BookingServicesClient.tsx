@@ -7,7 +7,7 @@ import { t } from "@/lib/i18n";
 import { useToast } from "@/components/ui/toast";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Loader2, Plus, Pencil, Trash2, X, CalendarCheck, ChevronRight } from "lucide-react";
+import { Loader2, Plus, Pencil, Trash2, X, CalendarCheck, ChevronRight, QrCode } from "lucide-react";
 import { formatPrice, minutesLabel, timeValueToMinutes, SERVICE_TYPES, typeIcon, typeLabel } from "./service-utils";
 
 interface BookableServicePlan {
@@ -41,9 +41,11 @@ interface BookableService {
 interface Props {
   initialServices: BookableService[];
   language?: string;
+  /** Root of the booking admin workspace, e.g. /admin/bookings or /bookings-admin. */
+  basePath?: string;
 }
 
-export default function BookingServicesClient({ initialServices, language = "EN" }: Props) {
+export default function BookingServicesClient({ initialServices, language = "EN", basePath = "/admin/bookings" }: Props) {
   const router = useRouter();
   const { toast } = useToast();
   const [services, setServices] = React.useState<BookableService[]>(initialServices);
@@ -195,7 +197,7 @@ export default function BookingServicesClient({ initialServices, language = "EN"
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
-          href="/admin/bookings"
+          href={`${basePath}/bookings`}
           className="text-sm font-medium text-gray-500 hover:text-orange-600"
         >
           ← {t(language, "Back to bookings", "बुकिङहरूमा फर्कनुहोस्")}
@@ -245,7 +247,7 @@ export default function BookingServicesClient({ initialServices, language = "EN"
           {services.map((s) => {
             const canDelete = !s._count || s._count.bookings === 0;
             const planCount = (s.plans ?? []).filter((p) => p.isActive).length;
-            const detailHref = `/admin/bookings/services/${s.id}`;
+            const detailHref = `${basePath}/services/${s.id}`;
             return (
               <div key={s.id} className="bg-white rounded-2xl border border-gray-200 p-5 hover:border-orange-300 hover:shadow-sm transition-all">
                 <div className="flex items-start gap-4">
@@ -286,6 +288,14 @@ export default function BookingServicesClient({ initialServices, language = "EN"
                     <Link href={detailHref} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-gray-200 text-gray-600 hover:bg-gray-50">
                       <Pencil className="w-3.5 h-3.5" /> {t(language, "Edit", "सम्पादन")}
                     </Link>
+                    {basePath.startsWith("/bookings-admin") && (
+                      <Link
+                        href={`${basePath}/bookings?tab=qr&service=${s.id}`}
+                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-gray-200 text-gray-600 hover:bg-gray-50"
+                      >
+                        <QrCode className="w-3.5 h-3.5" /> {t(language, "QR code", "QR कोड")}
+                      </Link>
+                    )}
                     <button onClick={() => toggleActive(s)} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-gray-200 text-gray-600 hover:bg-gray-50">
                       {s.isActive ? t(language, "Hide", "लुकाउनुहोस्") : t(language, "Show", "देखाउनुहोस्")}
                     </button>

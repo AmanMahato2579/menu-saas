@@ -71,6 +71,8 @@ interface Props {
   restaurant: { name: string; slug: string; currency: string };
   language: string;
   initialEdit?: boolean;
+  /** Root of the booking admin workspace, e.g. /admin/bookings or /bookings-admin. */
+  basePath?: string;
 }
 
 const STATUS_STYLES: Record<string, string> = {
@@ -81,7 +83,7 @@ const STATUS_STYLES: Record<string, string> = {
   CANCELLED: "bg-gray-200 text-gray-600",
 };
 
-export default function ServiceDetailClient({ service: initialService, recentBookings, restaurant, language, initialEdit = false }: Props) {
+export default function ServiceDetailClient({ service: initialService, recentBookings, restaurant, language, initialEdit = false, basePath = "/admin/bookings" }: Props) {
   const router = useRouter();
   const { toast } = useToast();
   const [service, setService] = React.useState<BookableService>(initialService);
@@ -225,7 +227,7 @@ export default function ServiceDetailClient({ service: initialService, recentBoo
     setDeletingService(false);
     if (res.ok) {
       toast({ title: tr("Service deleted", "सेवा मेटियो"), variant: "success" });
-      router.push("/admin/bookings/services");
+      router.push(`${basePath}/services`);
       router.refresh();
     } else {
       const err = await res.json();
@@ -356,7 +358,7 @@ export default function ServiceDetailClient({ service: initialService, recentBoo
 
   return (
     <div className="space-y-6 max-w-4xl">
-      <Link href="/admin/bookings/services" className="inline-flex items-center gap-1.5 text-sm font-medium text-gray-500 hover:text-orange-600">
+      <Link href={`${basePath}/services`} className="inline-flex items-center gap-1.5 text-sm font-medium text-gray-500 hover:text-orange-600">
         <ArrowLeft className="w-4 h-4" /> {tr("All services", "सबै सेवाहरू")}
       </Link>
 
@@ -662,7 +664,7 @@ export default function ServiceDetailClient({ service: initialService, recentBoo
           <h2 className="text-sm font-semibold text-gray-800 flex items-center gap-2">
             <CalendarCheck className="w-4 h-4 text-orange-500" /> {tr("Recent bookings", "हालका बुकिङहरू")}
           </h2>
-          <Link href="/admin/bookings" className="text-xs font-medium text-orange-600 hover:underline">
+          <Link href={`${basePath}/bookings`} className="text-xs font-medium text-orange-600 hover:underline">
             {tr("View all bookings", "सबै बुकिङ हेर्नुहोस्")} →
           </Link>
         </div>

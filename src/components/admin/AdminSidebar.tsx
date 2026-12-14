@@ -18,6 +18,8 @@ import {
   HandPlatter,
   CalendarCheck,
   Wallet,
+  Package,
+  Sparkles,
 } from "lucide-react";
 import InstallPWA from "./InstallPWA";
 
@@ -29,24 +31,45 @@ interface AdminSidebarProps {
   onNavigate?: () => void;
   language?: string;
   bookingsEnabled?: boolean;
+  /** Render the dedicated booking-only workspace navigation. */
+  bookingOnly?: boolean;
+  /** Root path for navigation links (used by the /bookings-admin workspace). */
+  basePath?: string;
 }
 
-export default function AdminSidebar({ user, open = false, onNavigate, language = "EN", bookingsEnabled = false }: AdminSidebarProps) {
+export default function AdminSidebar({
+  user,
+  open = false,
+  onNavigate,
+  language = "EN",
+  bookingsEnabled = false,
+  bookingOnly = false,
+  basePath = "/admin",
+}: AdminSidebarProps) {
   const pathname = usePathname();
 
-  const navItems = [
-    { href: "/admin", label: t(language, "Dashboard", "ड्यासबोर्ड"), icon: LayoutDashboard, exact: true },
-    { href: "/admin/service", label: t(language, "Take Order", "अर्डर लिनुहोस्"), icon: HandPlatter },
-    { href: "/admin/orders", label: t(language, "Orders", "अर्डरहरू"), icon: ClipboardList },
-    { href: "/admin/revenue", label: t(language, "Revenue", "आय"), icon: Wallet },
-    { href: "/admin/menu", label: t(language, "Menu", "मेनु"), icon: UtensilsCrossed },
-    { href: "/admin/tables", label: t(language, "Tables", "टेबलहरू"), icon: QrCode },
-    ...(bookingsEnabled
-      ? [{ href: "/admin/bookings", label: t(language, "Bookings", "बुकिङहरू"), icon: CalendarCheck } as const]
-      : []),
-    { href: "/admin/notifications", label: t(language, "Notifications", "सूचनाहरू"), icon: Bell },
-    { href: "/admin/settings", label: t(language, "Settings", "सेटिङहरू"), icon: Settings },
-  ];
+  const navItems = bookingOnly
+    ? [
+        { href: basePath, label: t(language, "Dashboard", "ड्यासबोर्ड"), icon: LayoutDashboard, exact: true },
+        { href: `${basePath}/services`, label: t(language, "Services", "सेवाहरू"), icon: Package },
+        { href: `${basePath}/bookings`, label: t(language, "Bookings & QR", "बुकिङ र QR"), icon: QrCode },
+        { href: `${basePath}/revenue`, label: t(language, "Revenue", "आय"), icon: Wallet },
+        { href: `${basePath}/notifications`, label: t(language, "Notifications", "सूचनाहरू"), icon: Bell },
+        { href: `${basePath}/settings`, label: t(language, "Settings", "सेटिङहरू"), icon: Settings },
+      ]
+    : [
+        { href: "/admin", label: t(language, "Dashboard", "ड्यासबोर्ड"), icon: LayoutDashboard, exact: true },
+        { href: "/admin/service", label: t(language, "Take Order", "अर्डर लिनुहोस्"), icon: HandPlatter },
+        { href: "/admin/orders", label: t(language, "Orders", "अर्डरहरू"), icon: ClipboardList },
+        { href: "/admin/revenue", label: t(language, "Revenue", "आय"), icon: Wallet },
+        { href: "/admin/menu", label: t(language, "Menu", "मेनु"), icon: UtensilsCrossed },
+        { href: "/admin/tables", label: t(language, "Tables", "टेबलहरू"), icon: QrCode },
+        ...(bookingsEnabled
+          ? [{ href: "/admin/bookings", label: t(language, "Bookings", "बुकिङहरू"), icon: CalendarCheck } as const]
+          : []),
+        { href: "/admin/notifications", label: t(language, "Notifications", "सूचनाहरू"), icon: Bell },
+        { href: "/admin/settings", label: t(language, "Settings", "सेटिङहरू"), icon: Settings },
+      ];
 
   return (
     <aside
@@ -59,29 +82,33 @@ export default function AdminSidebar({ user, open = false, onNavigate, language 
     >
       <div className="p-6 border-b border-white/10">
         <Link
-          href="/admin"
+          href={basePath}
           onClick={onNavigate}
           aria-label={t(language, "Go to dashboard", "ड्यासबोर्डमा जानुहोस्")}
           className="flex items-center gap-3 rounded-lg -m-1 p-1 transition-opacity hover:opacity-80"
         >
           <div className="w-9 h-9 rounded-xl bg-orange-500 flex items-center justify-center shadow-lg shrink-0">
-            <ChefHat className="w-5 h-5 text-white" />
+            {bookingOnly ? <Sparkles className="w-5 h-5 text-white" /> : <ChefHat className="w-5 h-5 text-white" />}
           </div>
           <div>
-            <div className="font-bold text-sm leading-tight">MenuQR</div>
-            <div className="text-xs text-white/50 leading-tight">{t(language, "Admin Panel", "एडमिन प्यानल")}</div>
+            <div className="font-bold text-sm leading-tight">
+              {bookingOnly ? t(language, "Bookings", "बुकिङ") : "MenuQR"}
+            </div>
+            <div className="text-xs text-white/50 leading-tight">
+              {bookingOnly ? "Booking Admin" : t(language, "Admin Panel", "एडमिन प्यानल")}
+            </div>
           </div>
         </Link>
       </div>
 
       {user.restaurantName && (
         <div className="px-6 py-3 border-b border-white/10">
-          <p className="text-xs text-white/40 uppercase tracking-wider mb-1">{t(language, "Restaurant", "रेस्टुरेन्ट")}</p>
+          <p className="text-xs text-white/40 uppercase tracking-wider mb-1">{t(language, "Venue", "स्थान")}</p>
           <p className="text-sm font-medium text-white/80 truncate">{user.restaurantName}</p>
         </div>
       )}
 
-      <nav className="flex-1 p-4 space-y-1">
+      <nav className="flex-1 p-4 space-y-1 overflow-y-auto">
         {navItems.map(({ href, label, icon: Icon, exact }) => {
           const isActive = exact ? pathname === href : pathname.startsWith(href);
           return (

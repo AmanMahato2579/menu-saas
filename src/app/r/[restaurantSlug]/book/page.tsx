@@ -7,6 +7,7 @@ import type { Metadata } from "next";
 
 interface Props {
   params: Promise<{ restaurantSlug: string }>;
+  searchParams: Promise<{ service?: string }>;
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -17,8 +18,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export const dynamic = "force-dynamic";
 
-export default async function PublicBookPage({ params }: Props) {
+export default async function PublicBookPage({ params, searchParams }: Props) {
   const { restaurantSlug } = await params;
+  const { service: serviceParam } = await searchParams;
 
   const restaurant = await getRestaurantBySlug(restaurantSlug);
   if (!restaurant) notFound();
@@ -29,6 +31,7 @@ export default async function PublicBookPage({ params }: Props) {
   const enabled = restaurant.bookingsEnabled && planHasBookings;
   // When every service is information-only, show the catalogue in view-only mode.
   const readOnly = enabled && services.length > 0 && services.every((s) => !s.isBookable);
+  const initialServiceId = serviceParam && services.some((s) => s.id === serviceParam) ? serviceParam : null;
 
   return (
     <div data-brand={validBrandColor(restaurant.brandColor)}>
@@ -38,6 +41,7 @@ export default async function PublicBookPage({ params }: Props) {
         enabled={enabled}
         readOnly={readOnly}
         publicMode
+        initialServiceId={initialServiceId}
       />
     </div>
   );

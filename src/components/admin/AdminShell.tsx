@@ -14,10 +14,23 @@ interface AdminShellProps {
   language?: string;
   bookingsEnabled?: boolean;
   brandColor?: string;
+  /** Use the dedicated booking-only navigation and labels. */
+  bookingOnly?: boolean;
+  /** Root path for navigation links (defaults to /admin). */
+  basePath?: string;
   children: React.ReactNode;
 }
 
-export default function AdminShell({ user, initialUnreadCount, language = "EN", bookingsEnabled = false, brandColor = "orange", children }: AdminShellProps) {
+export default function AdminShell({
+  user,
+  initialUnreadCount,
+  language = "EN",
+  bookingsEnabled = false,
+  brandColor = "orange",
+  bookingOnly = false,
+  basePath = "/admin",
+  children,
+}: AdminShellProps) {
   const pathname = usePathname();
   const [openedForPath, setOpenedForPath] = useState<string | null>(null);
   const sidebarOpen = openedForPath === pathname;
@@ -47,7 +60,15 @@ export default function AdminShell({ user, initialUnreadCount, language = "EN", 
         />
       )}
 
-      <AdminSidebar user={user} open={sidebarOpen} onNavigate={closeSidebar} language={language} bookingsEnabled={bookingsEnabled} />
+      <AdminSidebar
+        user={user}
+        open={sidebarOpen}
+        onNavigate={closeSidebar}
+        language={language}
+        bookingsEnabled={bookingsEnabled}
+        bookingOnly={bookingOnly}
+        basePath={basePath}
+      />
 
       <div className="flex-1 flex flex-col overflow-hidden min-w-0">
         <AdminHeader
@@ -55,6 +76,7 @@ export default function AdminShell({ user, initialUnreadCount, language = "EN", 
           initialUnreadCount={initialUnreadCount}
           onMenuClick={toggleSidebar}
           language={language}
+          backHref={bookingOnly && pathname !== basePath ? basePath : undefined}
         />
         <main className="flex-1 overflow-y-auto p-4 md:p-6">
           <PushNotificationPrompt language={language} />

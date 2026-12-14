@@ -17,6 +17,7 @@ export default auth((req) => {
   const isProtectedApi = PROTECTED_API_PREFIXES.some((prefix) => pathname.startsWith(prefix));
   const isAdminRoute = pathname.startsWith("/admin");
   const isSuperAdminRoute = pathname.startsWith("/super-admin");
+  const isBookingAdminRoute = pathname.startsWith("/bookings-admin");
   const isLoginPage = pathname === "/login";
 
   // ── API defence-in-depth ────────────────────────────────────────────────
@@ -56,7 +57,7 @@ export default auth((req) => {
     return NextResponse.redirect(new URL("/admin", nextUrl));
   }
 
-  if ((isAdminRoute || isSuperAdminRoute) && !isLoggedIn) {
+  if ((isAdminRoute || isSuperAdminRoute || isBookingAdminRoute) && !isLoggedIn) {
     return NextResponse.redirect(new URL("/login", nextUrl));
   }
 

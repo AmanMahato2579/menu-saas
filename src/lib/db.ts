@@ -3,6 +3,7 @@ import { Prisma, OrderStatus, OrderItemStatus, BookingStatus } from "@prisma/cli
 import { businessDateOf } from "@/lib/business-date";
 import { createNotification } from "@/lib/notifications";
 import { minutesToLabel } from "@/lib/booking-time";
+import { getEffectiveAccess, isBookingOnlyMode } from "@/lib/plans";
 import {
   newOrderMessage,
   newOrderTitle,
@@ -1109,8 +1110,20 @@ export async function createBooking(input: {
 
   const restaurant = await prisma.restaurant.findUnique({
     where: { id: input.restaurantId },
-    select: { language: true },
+    select: {
+      language: true,
+      bookingsEnabled: true,
+      plan: true,
+      featureOverrides: true,
+      limitOverrides: true,
+      starNumber: true,
+    },
   });
+  const access = restaurant ? await getEffectiveAccess(restaurant) : null;
+  const bookingNotificationLink =
+    restaurant && access && isBookingOnlyMode(access, restaurant.bookingsEnabled)
+      ? "/bookings-admin/bookings"
+      : "/admin/bookings";
 
   let plan = null;
   if (input.planId) {
@@ -1219,7 +1232,7 @@ export async function createBooking(input: {
         input.guests,
         plan?.name
       ),
-      link: "/admin/bookings",
+      link: bookingNotificationLink,
     });
 
     return { ok: true as const, bookingId: booking.id };
