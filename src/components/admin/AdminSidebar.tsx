@@ -58,7 +58,12 @@ export default function AdminSidebar({ user, open = false, onNavigate, language 
       )}
     >
       <div className="p-6 border-b border-white/10">
-        <div className="flex items-center gap-3">
+        <Link
+          href="/admin"
+          onClick={onNavigate}
+          aria-label={t(language, "Go to dashboard", "ड्यासबोर्डमा जानुहोस्")}
+          className="flex items-center gap-3 rounded-lg -m-1 p-1 transition-opacity hover:opacity-80"
+        >
           <div className="w-9 h-9 rounded-xl bg-orange-500 flex items-center justify-center shadow-lg shrink-0">
             <ChefHat className="w-5 h-5 text-white" />
           </div>
@@ -66,7 +71,7 @@ export default function AdminSidebar({ user, open = false, onNavigate, language 
             <div className="font-bold text-sm leading-tight">MenuQR</div>
             <div className="text-xs text-white/50 leading-tight">{t(language, "Admin Panel", "एडमिन प्यानल")}</div>
           </div>
-        </div>
+        </Link>
       </div>
 
       {user.restaurantName && (
