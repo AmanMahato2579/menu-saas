@@ -1,5 +1,6 @@
 import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
+import { businessDateOf } from "../src/lib/business-date";
 
 const prisma = new PrismaClient();
 
@@ -259,6 +260,7 @@ async function seedDemoRevenue(restaurantId: string) {
           bookingId: booking.id,
           amount: entry.amount,
           paidAt,
+          businessDate: businessDateOf(paidAt),
           createdAt: paidAt,
           note: SEED_REVENUE_NOTE,
         },
@@ -322,6 +324,7 @@ async function seedDemoRevenue(restaurantId: string) {
         tableSessionId: session.id,
         amount: entry.amount,
         paidAt,
+        businessDate: businessDateOf(paidAt),
         createdAt: paidAt,
         note: SEED_REVENUE_NOTE,
       },

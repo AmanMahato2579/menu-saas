@@ -1,5 +1,6 @@
 ﻿import { prisma } from "@/lib/prisma";
 import { Prisma, OrderStatus, OrderItemStatus, BookingStatus } from "@prisma/client";
+import { businessDateOf } from "@/lib/business-date";
 import { createNotification } from "@/lib/notifications";
 import { minutesToLabel } from "@/lib/booking-time";
 import {
@@ -793,6 +794,7 @@ export async function closeSessionWithPayment(sessionId: string, restaurantId: s
           tableSessionId: sessionId,
           amount: bill.total,
           paidAt: closedAt,
+          businessDate: businessDateOf(closedAt),
         },
       });
     }
@@ -1266,6 +1268,7 @@ export async function updateBookingStatus(
             bookingId,
             amount: existing.amount,
             paidAt,
+            businessDate: businessDateOf(paidAt),
           },
         });
       }

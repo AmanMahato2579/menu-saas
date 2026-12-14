@@ -471,6 +471,9 @@ model Payment {
   // Free-form note (used by the demo seed to keep reruns idempotent).
   note           String?
   paidAt         DateTime      @default(now())
+  // Asia/Kathmandu calendar day for `paidAt`. Kept in sync by a database
+  // trigger so custom revenue ranges never depend on the server timezone.
+  businessDate   DateTime      @db.Date
   createdAt      DateTime      @default(now())
   restaurant     Restaurant    @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
   tableSession   TableSession? @relation(fields: [tableSessionId], references: [id], onDelete: SetNull)
@@ -478,6 +481,7 @@ model Payment {
 
   @@index([restaurantId, paidAt])
   @@index([restaurantId, type, paidAt])
+  @@index([restaurantId, businessDate])
 }
 
 // Editable plan catalog. featureKeys is a JSON array (or ["ALL_CURRENT_FEATURES"]
