@@ -1219,21 +1219,24 @@ export async function createBooking(input: {
     });
 
     const lang = restaurant?.language ?? "EN";
-    await createNotification({
-      restaurantId: input.restaurantId,
-      type: "NEW_BOOKING",
-      title: newBookingTitle(lang, input.contactName),
-      message: newBookingMessage(
-        lang,
-        service.name,
-        input.bookingDate,
-        input.startMinutes,
-        durationMinutes,
-        input.guests,
-        plan?.name
-      ),
-      link: bookingNotificationLink,
-    });
+    await createNotification(
+      {
+        restaurantId: input.restaurantId,
+        type: "NEW_BOOKING",
+        title: newBookingTitle(lang, input.contactName),
+        message: newBookingMessage(
+          lang,
+          service.name,
+          input.bookingDate,
+          input.startMinutes,
+          durationMinutes,
+          input.guests,
+          plan?.name
+        ),
+        link: bookingNotificationLink,
+      },
+      tx
+    );
 
     return { ok: true as const, bookingId: booking.id };
   });

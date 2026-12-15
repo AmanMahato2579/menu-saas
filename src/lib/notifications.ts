@@ -1,7 +1,9 @@
 import { prisma } from "@/lib/prisma";
-import { NotificationType } from "@prisma/client";
+import { NotificationType, Prisma } from "@prisma/client";
 import { sendPushToRestaurant } from "@/lib/push";
 import { startOfBusinessDay } from "@/lib/db";
+
+type DbClient = Prisma.TransactionClient | typeof prisma;
 
 interface CreateNotificationInput {
   restaurantId: string;
@@ -11,8 +13,8 @@ interface CreateNotificationInput {
   link?: string;
 }
 
-export async function createNotification(input: CreateNotificationInput) {
-  const notification = await prisma.notification.create({
+export async function createNotification(input: CreateNotificationInput, db: DbClient = prisma) {
+  const notification = await db.notification.create({
     data: {
       restaurantId: input.restaurantId,
       type: input.type,
