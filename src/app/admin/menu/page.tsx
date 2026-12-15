@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import MenuPageClient from "./MenuPageClient";
 
-export const metadata = { title: "Menu – MenuQR Admin" };
+export const metadata = { title: "Menu – Qevyra Admin" };
 export const dynamic = "force-dynamic";
 
 export default async function MenuPage() {
@@ -31,8 +31,8 @@ export default async function MenuPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">{t(lang, "Menu", "मेनु")}</h1>
-          <p className="text-gray-500 text-sm mt-1">
+          <h1 className="text-2xl font-bold text-foreground">{t(lang, "Menu", "मेनु")}</h1>
+          <p className="text-muted-foreground text-sm mt-1">
             {t(lang, "Manage your categories and menu items", "आफ्ना कोटीहरू र मेनु वस्तुहरू व्यवस्थापन गर्नुहोस्")}
           </p>
         </div>
@@ -41,7 +41,7 @@ export default async function MenuPage() {
             <Button variant="outline">{t(lang, "Manage Categories", "कोटीहरू व्यवस्थापन गर्नुहोस्")}</Button>
           </Link>
           <Link href="/admin/menu/items/new">
-            <Button className="bg-orange-500 hover:bg-orange-600 text-white">
+            <Button className="bg-primary text-primary-foreground hover:bg-primary/90">
               + {t(lang, "Add Item", "वस्तु थप्नुहोस्")}
             </Button>
           </Link>

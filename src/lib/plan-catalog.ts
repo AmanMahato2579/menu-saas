@@ -74,10 +74,10 @@ export interface PlanStyleVariant {
 
 // A small palette so every custom plan gets a stable, distinct-looking badge.
 const PLAN_BADGE_PALETTE = [
-  "bg-purple-500/20 text-purple-300 border border-purple-500/40",
+  "bg-[#F5F3FF]0/20 text-purple-300 border border-purple-500/40",
   "bg-teal-500/20 text-teal-300 border border-teal-500/40",
   "bg-sky-500/20 text-sky-300 border border-sky-500/40",
-  "bg-amber-500/20 text-amber-300 border border-amber-500/40",
+  "bg-[#FEF3C7]0/20 text-amber-300 border border-amber-500/40",
   "bg-rose-500/20 text-rose-300 border border-rose-500/40",
   "bg-lime-500/20 text-lime-300 border border-lime-500/40",
 ];
@@ -126,13 +126,13 @@ export function describeSubscriptionState(input: {
   daysRemaining?: number | null;
 }): SubscriptionDescriptor {
   const base: Record<SubscriptionKind, { label: string; badge: string }> = {
-    never_expires: { label: "Never expires", badge: "bg-green-500/20 text-green-400 border border-green-500/40" },
-    active: { label: "Active", badge: "bg-green-500/20 text-green-400 border border-green-500/40" },
-    expiring_soon: { label: "Expiring soon", badge: "bg-amber-500/20 text-amber-300 border border-amber-500/40" },
+    never_expires: { label: "Never expires", badge: "bg-[#DCFCE7]0/20 text-green-400 border border-green-500/40" },
+    active: { label: "Active", badge: "bg-[#DCFCE7]0/20 text-green-400 border border-green-500/40" },
+    expiring_soon: { label: "Expiring soon", badge: "bg-[#FEF3C7]0/20 text-amber-300 border border-amber-500/40" },
     expired: { label: "Expired", badge: "bg-red-500/20 text-red-400 border border-red-500/40" },
-    grace: { label: "Expired · auto-off off", badge: "bg-amber-500/20 text-amber-300 border border-amber-500/40" },
+    grace: { label: "Expired · auto-off off", badge: "bg-[#FEF3C7]0/20 text-amber-300 border border-amber-500/40" },
     suspended: { label: "Suspended", badge: "bg-red-500/20 text-red-400 border border-red-500/40" },
-    cancelled: { label: "Cancelled", badge: "bg-gray-500/20 text-gray-400 border border-gray-500/40" },
+    cancelled: { label: "Cancelled", badge: "bg-muted/400/20 text-muted-foreground border border-gray-500/40" },
     inactive: { label: "Inactive", badge: "bg-red-500/20 text-red-400 border border-red-500/40" },
   };
   const entry = base[input.kind] ?? base.active;

@@ -1,75 +1,149 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700&display=swap');
 
 @import "tailwindcss";
 
 @theme {
-  --color-background: hsl(var(--background));
-  --color-foreground: hsl(var(--foreground));
-  --color-card: hsl(var(--card));
-  --color-card-foreground: hsl(var(--card-foreground));
-  --color-popover: hsl(var(--popover));
-  --color-popover-foreground: hsl(var(--popover-foreground));
-  --color-primary: hsl(var(--primary));
-  --color-primary-foreground: hsl(var(--primary-foreground));
-  --color-secondary: hsl(var(--secondary));
-  --color-secondary-foreground: hsl(var(--secondary-foreground));
-  --color-muted: hsl(var(--muted));
-  --color-muted-foreground: hsl(var(--muted-foreground));
-  --color-accent: hsl(var(--accent));
-  --color-accent-foreground: hsl(var(--accent-foreground));
-  --color-destructive: hsl(var(--destructive));
-  --color-destructive-foreground: hsl(var(--destructive-foreground));
-  --color-border: hsl(var(--border));
-  --color-input: hsl(var(--input));
-  --color-ring: hsl(var(--ring));
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-text: var(--primary-text);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: #FFFFFF;
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
+  --font-sans: 'Inter', system-ui, Arial, sans-serif;
+  --font-heading: 'Plus Jakarta Sans', system-ui, Arial, sans-serif;
 }
 
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 222.2 84% 4.9%;
-    --card: 0 0% 100%;
-    --card-foreground: 222.2 84% 4.9%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 222.2 84% 4.9%;
-    --primary: 24 100% 50%;
-    --primary-foreground: 0 0% 100%;
-    --secondary: 210 40% 96.1%;
-    --secondary-foreground: 222.2 47.4% 11.2%;
-    --muted: 210 40% 96.1%;
-    --muted-foreground: 215.4 16.3% 46.9%;
-    --accent: 210 40% 96.1%;
-    --accent-foreground: 222.2 47.4% 11.2%;
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 214.3 31.8% 91.4%;
-    --input: 214.3 31.8% 91.4%;
-    --ring: 24 100% 50%;
-    --radius: 0.5rem;
+    --background: #FFFFFF;
+    --foreground: #12123A;
+    --card: #FFFFFF;
+    --card-foreground: #12123A;
+    --popover: #FFFFFF;
+    --popover-foreground: #12123A;
+    --muted: #F5F3FF;
+    --muted-foreground: #5B5B7B;
+    --accent: #EDE9FE;
+    --accent-foreground: #12123A;
+    --primary: #6D28D9;
+    --primary-foreground: #FFFFFF;
+    --primary-text: #6D28D9; /* violet text and links */
+    --secondary: #F5F3FF;
+    --secondary-foreground: #12123A;
+    --destructive: #DC2626;
+    --success: #15803D;
+    --warning: #B45309;
+    --border: #E4E0F5; /* cards, dividers */
+    --input: #857FA8;  /* form field borders, 3:1 contrast */
+    --placeholder: #6B6B8A;
+    --ring: #7C3AED;
+    --radius: 0.75rem;
+    --brand-gradient: linear-gradient(135deg, #8B3DF0, #3B28D6);
+    --brand-violet: #7C3AED;
+    --brand-violet-deep: #6D28D9;
+    --brand-indigo: #3B28D6;
+    --brand-navy: #12123A;
+    --brand-lavender: #F5F3FF;
   }
 
+  /* OS default dark mode (handoff: respect prefers-color-scheme by default) */
+  @media (prefers-color-scheme: dark) {
+    :root:not(.light) {
+      --background: #0B0B1F;
+      --foreground: #F5F3FF;
+      --card: #14143A;
+      --card-foreground: #F5F3FF;
+      --popover: #14143A;
+      --popover-foreground: #F5F3FF;
+      --muted: #14143A;
+      --muted-foreground: #A5A3C7;
+      --accent: #1E1E4D;
+      --accent-foreground: #F5F3FF;
+      --primary: #7C3AED;
+      --primary-foreground: #FFFFFF;
+      --primary-text: #A78BFA;
+      --secondary: #1E1E4D;
+      --secondary-foreground: #F5F3FF;
+      --destructive: #F87171;
+      --success: #4ADE80;
+      --warning: #FBBF24;
+      --border: #2A2A5C;
+      --input: #6666AD;
+      --placeholder: #8A88AE;
+      --ring: #A78BFA;
+    }
+  }
+
+  /* Manual dark toggle */
   .dark {
-    --background: 222.2 84% 4.9%;
-    --foreground: 210 40% 98%;
-    --card: 222.2 84% 4.9%;
-    --card-foreground: 210 40% 98%;
-    --primary: 24 100% 55%;
-    --primary-foreground: 0 0% 100%;
-    --secondary: 217.2 32.6% 17.5%;
-    --secondary-foreground: 210 40% 98%;
-    --muted: 217.2 32.6% 17.5%;
-    --muted-foreground: 215 20.2% 65.1%;
-    --accent: 217.2 32.6% 17.5%;
-    --accent-foreground: 210 40% 98%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 217.2 32.6% 17.5%;
-    --input: 217.2 32.6% 17.5%;
-    --ring: 24 100% 55%;
+    --background: #0B0B1F;
+    --foreground: #F5F3FF;
+    --card: #14143A;
+    --card-foreground: #F5F3FF;
+    --popover: #14143A;
+    --popover-foreground: #F5F3FF;
+    --muted: #14143A;
+    --muted-foreground: #A5A3C7;
+    --accent: #1E1E4D;
+    --accent-foreground: #F5F3FF;
+    --primary: #7C3AED;
+    --primary-foreground: #FFFFFF;
+    --primary-text: #A78BFA;
+    --secondary: #1E1E4D;
+    --secondary-foreground: #F5F3FF;
+    --destructive: #F87171;
+    --success: #4ADE80;
+    --warning: #FBBF24;
+    --border: #2A2A5C;
+    --input: #6666AD;
+    --placeholder: #8A88AE;
+    --ring: #A78BFA;
+  }
+
+  /* Manual light override (when OS is dark but user picks light) */
+  .light {
+    --background: #FFFFFF;
+    --foreground: #12123A;
+    --card: #FFFFFF;
+    --card-foreground: #12123A;
+    --popover: #FFFFFF;
+    --popover-foreground: #12123A;
+    --muted: #F5F3FF;
+    --muted-foreground: #5B5B7B;
+    --accent: #EDE9FE;
+    --accent-foreground: #12123A;
+    --primary: #6D28D9;
+    --primary-foreground: #FFFFFF;
+    --primary-text: #6D28D9;
+    --secondary: #F5F3FF;
+    --secondary-foreground: #12123A;
+    --destructive: #DC2626;
+    --success: #15803D;
+    --warning: #B45309;
+    --border: #E4E0F5;
+    --input: #857FA8;
+    --placeholder: #6B6B8A;
+    --ring: #7C3AED;
   }
 }
 
@@ -77,55 +151,90 @@
   * {
     @apply border-border;
   }
+  html {
+    scroll-behavior: smooth;
+  }
   body {
-    @apply bg-background text-foreground font-sans;
-    font-family: 'Inter', sans-serif;
+    @apply bg-background text-foreground font-sans antialiased;
+    font-family: 'Inter', system-ui, Arial, sans-serif;
+    line-height: 1.6;
+  }
+  h1, h2, h3, h4, .font-heading {
+    font-family: 'Plus Jakarta Sans', system-ui, Arial, sans-serif;
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+  }
+}
+
+/* ── Motion (handoff: 150/220/360ms, ease-out, opacity/transform/color only) ── */
+:root {
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-fast: 150ms;
+  --dur-base: 220ms;
+  --dur-slow: 360ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
 
 /* ── Scrollbar ── */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-::-webkit-scrollbar-thumb {
-  background: hsl(var(--border));
-  border-radius: 3px;
-}
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
 
-/* Hide scrollbar but keep scrollable (for category nav / filters) */
-.scrollbar-hide {
-  -ms-overflow-style: none;
-  scrollbar-width: none;
-}
-.scrollbar-hide::-webkit-scrollbar {
-  display: none;
-}
+.scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+.scrollbar-hide::-webkit-scrollbar { display: none; }
 
-/* ── Admin Sidebar ── */
+/* ── Admin Sidebar (Qevyra: deep navy, calm) ── */
 .admin-sidebar {
-  background: linear-gradient(180deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+  background: linear-gradient(180deg, #12123A 0%, #1A1A4A 100%);
 }
 
-/* ── Brand theme ───────────────────────────────────────────────────────────
-   Each restaurant picks a palette (Restaurant.brandColor). The palette is
-   applied as a `data-brand` attribute on the app shell; it remaps the design
-   tokens (primary color, focus ring + the full Tailwind orange scale) through
-   inherited CSS custom properties, so the whole admin + customer UI follows
-   the restaurant's brand while the layout stays identical. */
+/* ── Brand gradient utility (logo/hero/one accent per page/final CTA) ── */
+.brand-gradient {
+  background: var(--brand-gradient);
+}
+.brand-gradient-text {
+  background: var(--brand-gradient);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
 
+/* ── Brand theme (restaurant palette) ───────────────────────────────────────
+   Each restaurant picks a palette (Restaurant.brandColor). The palette remaps
+   --primary/--ring and the Tailwind orange scale so existing UI follows the
+   restaurant brand. The Qevyra platform default is violet. */
 .brand-grad {
   background: linear-gradient(
     135deg,
-    color-mix(in oklab, var(--color-primary) 88%, white 0%) 0%,
-    color-mix(in oklab, var(--color-primary) 74%, black 6%) 55%,
-    color-mix(in oklab, var(--color-primary) 58%, white 20%) 100%
+    color-mix(in oklab, var(--color-primary) 90%, white 0%) 0%,
+    color-mix(in oklab, var(--color-primary) 78%, #3B28D6 22%) 100%
   );
 }
 
+[data-brand="violet"] {
+  --color-primary: #7c3aed;
+  --color-ring: #7c3aed;
+  --color-orange-50: #f5f3ff;
+  --color-orange-100: #ede9fe;
+  --color-orange-200: #ddd6fe;
+  --color-orange-300: #c4b5fd;
+  --color-orange-400: #a78bfa;
+  --color-orange-500: #8b5cf6;
+  --color-orange-600: #7c3aed;
+  --color-orange-700: #6d28d9;
+  --color-orange-800: #5b21b6;
+  --color-orange-900: #4c1d95;
+  --color-orange-950: #2e1065;
+}
 [data-brand="orange"] {
   --color-primary: #f97316;
   --color-ring: #f97316;
@@ -142,229 +251,194 @@
   --color-orange-950: #431407;
 }
 [data-brand="amber"] {
-  --color-primary: #f59e0b;
-  --color-ring: #f59e0b;
-  --color-orange-50: #fffbeb;
-  --color-orange-100: #fef3c7;
-  --color-orange-200: #fde68a;
-  --color-orange-300: #fcd34d;
-  --color-orange-400: #fbbf24;
-  --color-orange-500: #f59e0b;
-  --color-orange-600: #d97706;
-  --color-orange-700: #b45309;
-  --color-orange-800: #92400e;
-  --color-orange-900: #78350f;
-  --color-orange-950: #451a03;
+  --color-primary: #f59e0b; --color-ring: #f59e0b;
+  --color-orange-50: #fffbeb; --color-orange-100: #fef3c7; --color-orange-200: #fde68a;
+  --color-orange-300: #fcd34d; --color-orange-400: #fbbf24; --color-orange-500: #f59e0b;
+  --color-orange-600: #d97706; --color-orange-700: #b45309; --color-orange-800: #92400e;
+  --color-orange-900: #78350f; --color-orange-950: #451a03;
 }
 [data-brand="red"] {
-  --color-primary: #ef4444;
-  --color-ring: #ef4444;
-  --color-orange-50: #fef2f2;
-  --color-orange-100: #fee2e2;
-  --color-orange-200: #fecaca;
-  --color-orange-300: #fca5a5;
-  --color-orange-400: #f87171;
-  --color-orange-500: #ef4444;
-  --color-orange-600: #dc2626;
-  --color-orange-700: #b91c1c;
-  --color-orange-800: #991b1b;
-  --color-orange-900: #7f1d1d;
-  --color-orange-950: #450a0a;
+  --color-primary: #ef4444; --color-ring: #ef4444;
+  --color-orange-50: #fef2f2; --color-orange-100: #fee2e2; --color-orange-200: #fecaca;
+  --color-orange-300: #fca5a5; --color-orange-400: #f87171; --color-orange-500: #ef4444;
+  --color-orange-600: #dc2626; --color-orange-700: #b91c1c; --color-orange-800: #991b1b;
+  --color-orange-900: #7f1d1d; --color-orange-950: #450a0a;
 }
 [data-brand="rose"] {
-  --color-primary: #f43f5e;
-  --color-ring: #f43f5e;
-  --color-orange-50: #fff1f2;
-  --color-orange-100: #ffe4e6;
-  --color-orange-200: #fecdd3;
-  --color-orange-300: #fda4af;
-  --color-orange-400: #fb7185;
-  --color-orange-500: #f43f5e;
-  --color-orange-600: #e11d48;
-  --color-orange-700: #be123c;
-  --color-orange-800: #9f1239;
-  --color-orange-900: #881337;
-  --color-orange-950: #4c0519;
+  --color-primary: #f43f5e; --color-ring: #f43f5e;
+  --color-orange-50: #fff1f2; --color-orange-100: #ffe4e6; --color-orange-200: #fecdd3;
+  --color-orange-300: #fda4af; --color-orange-400: #fb7185; --color-orange-500: #f43f5e;
+  --color-orange-600: #e11d48; --color-orange-700: #be123c; --color-orange-800: #9f1239;
+  --color-orange-900: #881337; --color-orange-950: #4c0519;
 }
 [data-brand="pink"] {
-  --color-primary: #ec4899;
-  --color-ring: #ec4899;
-  --color-orange-50: #fdf2f8;
-  --color-orange-100: #fce7f3;
-  --color-orange-200: #fbcfe8;
-  --color-orange-300: #f9a8d4;
-  --color-orange-400: #f472b6;
-  --color-orange-500: #ec4899;
-  --color-orange-600: #db2777;
-  --color-orange-700: #be185d;
-  --color-orange-800: #9d174d;
-  --color-orange-900: #831843;
-  --color-orange-950: #500724;
+  --color-primary: #ec4899; --color-ring: #ec4899;
+  --color-orange-50: #fdf2f8; --color-orange-100: #fce7f3; --color-orange-200: #fbcfe8;
+  --color-orange-300: #f9a8d4; --color-orange-400: #f472b6; --color-orange-500: #ec4899;
+  --color-orange-600: #db2777; --color-orange-700: #be185d; --color-orange-800: #9d174d;
+  --color-orange-900: #831843; --color-orange-950: #500724;
 }
 [data-brand="purple"] {
-  --color-primary: #a855f7;
-  --color-ring: #a855f7;
-  --color-orange-50: #faf5ff;
-  --color-orange-100: #f3e8ff;
-  --color-orange-200: #e9d5ff;
-  --color-orange-300: #d8b4fe;
-  --color-orange-400: #c084fc;
-  --color-orange-500: #a855f7;
-  --color-orange-600: #9333ea;
-  --color-orange-700: #7e22ce;
-  --color-orange-800: #6b21a8;
-  --color-orange-900: #581c87;
-  --color-orange-950: #3b0764;
-}
-[data-brand="violet"] {
-  --color-primary: #8b5cf6;
-  --color-ring: #8b5cf6;
-  --color-orange-50: #f5f3ff;
-  --color-orange-100: #ede9fe;
-  --color-orange-200: #ddd6fe;
-  --color-orange-300: #c4b5fd;
-  --color-orange-400: #a78bfa;
-  --color-orange-500: #8b5cf6;
-  --color-orange-600: #7c3aed;
-  --color-orange-700: #6d28d9;
-  --color-orange-800: #5b21b6;
-  --color-orange-900: #4c1d95;
-  --color-orange-950: #2e1065;
+  --color-primary: #a855f7; --color-ring: #a855f7;
+  --color-orange-50: #faf5ff; --color-orange-100: #f3e8ff; --color-orange-200: #e9d5ff;
+  --color-orange-300: #d8b4fe; --color-orange-400: #c084fc; --color-orange-500: #a855f7;
+  --color-orange-600: #9333ea; --color-orange-700: #7e22ce; --color-orange-800: #6b21a8;
+  --color-orange-900: #581c87; --color-orange-950: #3b0764;
 }
 [data-brand="indigo"] {
-  --color-primary: #6366f1;
-  --color-ring: #6366f1;
-  --color-orange-50: #eef2ff;
-  --color-orange-100: #e0e7ff;
-  --color-orange-200: #c7d2fe;
-  --color-orange-300: #a5b4fc;
-  --color-orange-400: #818cf8;
-  --color-orange-500: #6366f1;
-  --color-orange-600: #4f46e5;
-  --color-orange-700: #4338ca;
-  --color-orange-800: #3730a3;
-  --color-orange-900: #312e81;
-  --color-orange-950: #1e1b4b;
+  --color-primary: #6366f1; --color-ring: #6366f1;
+  --color-orange-50: #eef2ff; --color-orange-100: #e0e7ff; --color-orange-200: #c7d2fe;
+  --color-orange-300: #a5b4fc; --color-orange-400: #818cf8; --color-orange-500: #6366f1;
+  --color-orange-600: #4f46e5; --color-orange-700: #4338ca; --color-orange-800: #3730a3;
+  --color-orange-900: #312e81; --color-orange-950: #1e1b4b;
 }
 [data-brand="blue"] {
-  --color-primary: #3b82f6;
-  --color-ring: #3b82f6;
-  --color-orange-50: #eff6ff;
-  --color-orange-100: #dbeafe;
-  --color-orange-200: #bfdbfe;
-  --color-orange-300: #93c5fd;
-  --color-orange-400: #60a5fa;
-  --color-orange-500: #3b82f6;
-  --color-orange-600: #2563eb;
-  --color-orange-700: #1d4ed8;
-  --color-orange-800: #1e40af;
-  --color-orange-900: #1e3a8a;
-  --color-orange-950: #172554;
+  --color-primary: #3b82f6; --color-ring: #3b82f6;
+  --color-orange-50: #eff6ff; --color-orange-100: #dbeafe; --color-orange-200: #bfdbfe;
+  --color-orange-300: #93c5fd; --color-orange-400: #60a5fa; --color-orange-500: #3b82f6;
+  --color-orange-600: #2563eb; --color-orange-700: #1d4ed8; --color-orange-800: #1e40af;
+  --color-orange-900: #1e3a8a; --color-orange-950: #172554;
 }
 [data-brand="sky"] {
-  --color-primary: #0ea5e9;
-  --color-ring: #0ea5e9;
-  --color-orange-50: #f0f9ff;
-  --color-orange-100: #e0f2fe;
-  --color-orange-200: #bae6fd;
-  --color-orange-300: #7dd3fc;
-  --color-orange-400: #38bdf8;
-  --color-orange-500: #0ea5e9;
-  --color-orange-600: #0284c7;
-  --color-orange-700: #0369a1;
-  --color-orange-800: #075985;
-  --color-orange-900: #0c4a6e;
-  --color-orange-950: #082f49;
+  --color-primary: #0ea5e9; --color-ring: #0ea5e9;
+  --color-orange-50: #f0f9ff; --color-orange-100: #e0f2fe; --color-orange-200: #bae6fd;
+  --color-orange-300: #7dd3fc; --color-orange-400: #38bdf8; --color-orange-500: #0ea5e9;
+  --color-orange-600: #0284c7; --color-orange-700: #0369a1; --color-orange-800: #075985;
+  --color-orange-900: #0c4a6e; --color-orange-950: #082f49;
 }
 [data-brand="teal"] {
-  --color-primary: #14b8a6;
-  --color-ring: #14b8a6;
-  --color-orange-50: #f0fdfa;
-  --color-orange-100: #ccfbf1;
-  --color-orange-200: #99f6e4;
-  --color-orange-300: #5eead4;
-  --color-orange-400: #2dd4bf;
-  --color-orange-500: #14b8a6;
-  --color-orange-600: #0d9488;
-  --color-orange-700: #0f766e;
-  --color-orange-800: #115e59;
-  --color-orange-900: #134e4a;
-  --color-orange-950: #042f2e;
+  --color-primary: #14b8a6; --color-ring: #14b8a6;
+  --color-orange-50: #f0fdfa; --color-orange-100: #ccfbf1; --color-orange-200: #99f6e4;
+  --color-orange-300: #5eead4; --color-orange-400: #2dd4bf; --color-orange-500: #14b8a6;
+  --color-orange-600: #0d9488; --color-orange-700: #0f766e; --color-orange-800: #115e59;
+  --color-orange-900: #134e4a; --color-orange-950: #042f2e;
 }
 [data-brand="emerald"] {
-  --color-primary: #10b981;
-  --color-ring: #10b981;
-  --color-orange-50: #ecfdf5;
-  --color-orange-100: #d1fae5;
-  --color-orange-200: #a7f3d0;
-  --color-orange-300: #6ee7b7;
-  --color-orange-400: #34d399;
-  --color-orange-500: #10b981;
-  --color-orange-600: #059669;
-  --color-orange-700: #047857;
-  --color-orange-800: #065f46;
-  --color-orange-900: #064e3b;
-  --color-orange-950: #022c22;
+  --color-primary: #10b981; --color-ring: #10b981;
+  --color-orange-50: #ecfdf5; --color-orange-100: #d1fae5; --color-orange-200: #a7f3d0;
+  --color-orange-300: #6ee7b7; --color-orange-400: #34d399; --color-orange-500: #10b981;
+  --color-orange-600: #059669; --color-orange-700: #047857; --color-orange-800: #065f46;
+  --color-orange-900: #064e3b; --color-orange-950: #022c22;
 }
 [data-brand="green"] {
-  --color-primary: #22c55e;
-  --color-ring: #22c55e;
-  --color-orange-50: #f0fdf4;
-  --color-orange-100: #dcfce7;
-  --color-orange-200: #bbf7d0;
-  --color-orange-300: #86efac;
-  --color-orange-400: #4ade80;
-  --color-orange-500: #22c55e;
-  --color-orange-600: #16a34a;
-  --color-orange-700: #15803d;
-  --color-orange-800: #166534;
-  --color-orange-900: #14532d;
-  --color-orange-950: #052e16;
+  --color-primary: #22c55e; --color-ring: #22c55e;
+  --color-orange-50: #f0fdf4; --color-orange-100: #dcfce7; --color-orange-200: #bbf7d0;
+  --color-orange-300: #86efac; --color-orange-400: #4ade80; --color-orange-500: #22c55e;
+  --color-orange-600: #16a34a; --color-orange-700: #15803d; --color-orange-800: #166534;
+  --color-orange-900: #14532d; --color-orange-950: #052e16;
 }
 
 /* ── Customer Menu ── */
 .menu-hero-gradient {
   background: linear-gradient(
     135deg,
-    color-mix(in oklab, var(--color-primary) 86%, black 4%) 0%,
-    color-mix(in oklab, var(--color-primary) 72%, black 8%) 50%,
-    color-mix(in oklab, var(--color-primary) 58%, white 18%) 100%
+    color-mix(in oklab, var(--color-primary) 86%, #3B28D6 14%) 0%,
+    color-mix(in oklab, var(--color-primary) 72%, #12123A 28%) 100%
   );
 }
 
 .menu-card-hover {
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  transition: transform var(--dur-base) var(--ease-out), box-shadow var(--dur-base) var(--ease-out);
 }
 @media (hover: hover) {
   .menu-card-hover:hover {
     transform: translateY(-2px);
-    box-shadow: 0 8px 25px rgba(0,0,0,0.12);
+    box-shadow: 0 8px 24px rgba(18, 18, 58, 0.08);
   }
 }
 
-/* ── Status badge colors ── */
-.status-pending { @apply bg-yellow-100 text-yellow-800 border-yellow-200; }
-.status-accepted { @apply bg-blue-100 text-blue-800 border-blue-200; }
-.status-preparing { @apply bg-orange-100 text-orange-800 border-orange-200; }
-.status-ready { @apply bg-green-100 text-green-800 border-green-200; }
-.status-completed { @apply bg-gray-100 text-gray-700 border-gray-200; }
-.status-rejected { @apply bg-red-100 text-red-800 border-red-200; }
+/* ── Status badge colors (handoff spec) ── */
+.status-pending { background: #EDE9FE; color: #4F2FE0; border: 1px solid #DDD6FE; }
+.status-accepted { background: #EDE9FE; color: #4F2FE0; border: 1px solid #DDD6FE; }
+.status-preparing { background: #FEF3C7; color: #B45309; border: 1px solid #FDE68A; }
+.status-ready { background: #DCFCE7; color: #15803D; border: 1px solid #BBF7D0; }
+.status-completed { background: #F1F0F8; color: #5B5B7B; border: 1px solid #E4E0F5; }
+.status-rejected { background: #FEE2E2; color: #DC2626; border: 1px solid #FECACA; }
+.status-cancelled { background: #FEE2E2; color: #DC2626; border: 1px solid #FECACA; }
+.status-new { background: #EDE9FE; color: #4F2FE0; border: 1px solid #DDD6FE; }
+.status-served { background: #DCFCE7; color: #15803D; border: 1px solid #BBF7D0; }
 
 /* ── Sticky bottom cart ── */
 .sticky-cart {
   position: fixed;
-  bottom: 0;
-  left: 0;
-  right: 0;
+  bottom: 0; left: 0; right: 0;
   z-index: 50;
   padding: 1rem;
-  padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
-  background: linear-gradient(0deg, rgba(255,255,255,1) 60%, rgba(255,255,255,0) 100%);
+  background: color-mix(in srgb, var(--background) 94%, transparent);
+  backdrop-filter: blur(12px);
+  border-top: 1px solid var(--border);
 }
 
-/* ── Print styles for QR ── */
-@media print {
-  .no-print { display: none !important; }
-  .print-only { display: block !important; }
-  body { background: white !important; }
+.bottom-nav-safe { padding-bottom: calc(5rem + env(safe-area-inset-bottom)); }
+
+/* ── Utility surfaces ── */
+.surface-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+/* ── Dark-mode legibility for status/accent text ─────────────────────────────
+   Handoff: violet text on dark backgrounds uses #A78BFA (--primary-text).
+   These overrides map status/accent colors to their dark-mode equivalents so
+   no text stays dark-on-dark when the theme is toggled. */
+.dark .text-\[\#12123A\],
+.dark .text-\[\#0B0B1F\] { color: #F5F3FF !important; }
+.dark .text-\[\#6D28D9\],
+.dark .text-\[\#7C3AED\],
+.dark .text-\[\#4F2FE0\] { color: #A78BFA !important; }
+/* text-primary-text is intentionally omitted: it follows the restaurant's
+   chosen palette (see the brand-accent rules at the end of this file). */
+.dark .text-\[\#15803D\] { color: #4ADE80 !important; }
+.dark .text-\[\#B45309\] { color: #FBBF24 !important; }
+.dark .text-\[\#DC2626\] { color: #F87171 !important; }
+.dark .text-\[\#5B5B7B\] { color: #A5A3C7 !important; }
+.dark .text-\[\#A78BFA\] { color: #A78BFA !important; }
+.dark .text-\[\#C4B5FD\] { color: #C4B5FD !important; }
+.dark .text-\[\#F5F3FF\] { color: #F5F3FF !important; }
+
+/* Tinted status surfaces in dark mode use dark tints with light text. */
+.dark .bg-\[\#EDE9FE\] { background-color: #2A2A5C !important; }
+.dark .bg-\[\#FEF3C7\] { background-color: #3A2F0B !important; }
+.dark .bg-\[\#DCFCE7\] { background-color: #0F3320 !important; }
+.dark .bg-\[\#FEE2E2\] { background-color: #3A1414 !important; }
+.dark .bg-\[\#F1F0F8\] { background-color: #1E1E4D !important; }
+.dark .bg-\[\#F5F3FF\] { background-color: #1E1E4D !important; }
+.dark .bg-\[\#E4E0F5\] { background-color: #2A2A5C !important; }
+
+.surface-card { color: var(--foreground); }
+
+/* Dark-mode status utility classes (from globals.css status-* rules). */
+.dark .status-pending,
+.dark .status-accepted,
+.dark .status-new { background: #2A2A5C; color: #A78BFA; border-color: #3B3B78; }
+.dark .status-preparing { background: #3A2F0B; color: #FBBF24; border-color: #5A4812; }
+.dark .status-ready,
+.dark .status-served { background: #0F3320; color: #4ADE80; border-color: #1A5A35; }
+.dark .status-completed { background: #1E1E4D; color: #A5A3C7; border-color: #2A2A5C; }
+.dark .status-rejected,
+.dark .status-cancelled { background: #3A1414; color: #F87171; border-color: #5A2020; }
+
+/* Dark-mode borders for tinted chips (avoid bright rings on dark surfaces). */
+.dark .border-\[\#DDD6FE\] { border-color: #3B3B78 !important; }
+.dark .border-\[\#FDE68A\] { border-color: #5A4812 !important; }
+.dark .border-\[\#BBF7D0\] { border-color: #1A5A35 !important; }
+.dark .border-\[\#FECACA\] { border-color: #5A2020 !important; }
+.dark .border-\[\#E4E0F5\] { border-color: #2A2A5C !important; }
+
+/* ── Brand-aware accent text ─────────────────────────────────────────────────
+   Accent text (text-primary-text) must follow the restaurant's own palette,
+   not the Qevyra default. Declared on the data-brand root so var(--color-primary)
+   resolves to that restaurant's palette. Platforms without a data-brand root
+   (landing, login, super-admin) keep the original violet accent. */
+[data-brand]:not([data-brand="violet"]) {
+  --color-primary-text: color-mix(in oklab, var(--color-primary) 82%, #12123A);
+}
+.dark [data-brand]:not([data-brand="violet"]) {
+  --color-primary-text: color-mix(in oklab, var(--color-primary) 68%, #FFFFFF);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) [data-brand]:not([data-brand="violet"]) {
+    --color-primary-text: color-mix(in oklab, var(--color-primary) 68%, #FFFFFF);
+  }
 }

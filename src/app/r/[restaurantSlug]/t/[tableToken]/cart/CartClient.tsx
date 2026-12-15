@@ -119,19 +119,19 @@ export default function CartClient({ restaurant, table, tableSession }: Props) {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 pb-32">
+    <div className="min-h-screen bg-muted/40 pb-32">
       {/* Header */}
-      <div className="bg-white border-b sticky top-0 z-30">
+      <div className="bg-card border-b sticky top-0 z-30">
         <div className="max-w-lg mx-auto px-4 py-4 flex items-center gap-3">
           <Link href={baseUrl}>
-            <button className="w-9 h-9 rounded-full border flex items-center justify-center hover:bg-gray-50">
+            <button className="w-9 h-9 rounded-full border flex items-center justify-center hover:bg-muted/40">
               <ArrowLeft className="w-4 h-4" />
             </button>
           </Link>
-          <h1 className="font-bold text-gray-900 text-lg">{t(lang, "Your Cart", "तपाईंको कार्ट")}</h1>
+          <h1 className="font-bold text-foreground text-lg">{t(lang, "Your Cart", "तपाईंको कार्ट")}</h1>
           <div className="ml-auto flex items-center gap-3">
             <LanguageToggle lang={lang} onChange={setLang} variant="light" />
-            <span className="text-sm text-gray-400">{t(lang, `Table ${table.tableNumber}`, `टेबल ${table.tableNumber}`)}</span>
+            <span className="text-sm text-muted-foreground">{t(lang, `Table ${table.tableNumber}`, `टेबल ${table.tableNumber}`)}</span>
           </div>
         </div>
       </div>
@@ -139,11 +139,11 @@ export default function CartClient({ restaurant, table, tableSession }: Props) {
       <div className="max-w-lg mx-auto px-4 pt-4">
         {cart.length === 0 ? (
           <div className="text-center py-20">
-            <ShoppingCart className="w-14 h-14 text-gray-200 mx-auto mb-4" />
-            <p className="text-lg font-medium text-gray-500">{t(lang, "Your cart is empty", "तपाईंको कार्ट खाली छ")}</p>
-            <p className="text-sm text-gray-400 mt-1">{t(lang, "Add some delicious items from the menu", "मेनुबाट केही स्वादिलो परिकार थप्नुहोस्")}</p>
+            <ShoppingCart className="w-14 h-14 text-muted-foreground mx-auto mb-4" />
+            <p className="text-lg font-medium text-muted-foreground">{t(lang, "Your cart is empty", "तपाईंको कार्ट खाली छ")}</p>
+            <p className="text-sm text-muted-foreground mt-1">{t(lang, "Add some delicious items from the menu", "मेनुबाट केही स्वादिलो परिकार थप्नुहोस्")}</p>
             <Link href={baseUrl}>
-              <Button className="mt-6 bg-orange-500 hover:bg-orange-600 text-white">
+              <Button className="mt-6 bg-primary text-white hover:bg-primary/90">
                 {t(lang, "Browse Menu", "मेनु हेर्नुहोस्")}
               </Button>
             </Link>
@@ -152,17 +152,17 @@ export default function CartClient({ restaurant, table, tableSession }: Props) {
           <div className="space-y-3">
             {/* Items */}
             {cart.map((item, idx) => (
-              <div key={idx} className="bg-white rounded-2xl p-4 shadow-sm border border-gray-100">
+              <div key={idx} className="bg-card rounded-2xl p-4 shadow-sm border border-border">
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex-1">
-                    <p className="font-semibold text-gray-900">{item.menuItemName}</p>
-                    {item.variantName && <p className="text-xs text-gray-500">{item.variantName}</p>}
-                    {item.isSpicy && <p className="text-xs text-red-500 mt-0.5">🌶️ {t(lang, "Spicy", "पिरो")}</p>}
-                    {item.note && <p className="text-xs text-gray-400 italic mt-0.5">&quot;{item.note}&quot;</p>}
+                    <p className="font-semibold text-foreground">{item.menuItemName}</p>
+                    {item.variantName && <p className="text-xs text-muted-foreground">{item.variantName}</p>}
+                    {item.isSpicy && <p className="text-xs text-[#DC2626] mt-0.5">🌶️ {t(lang, "Spicy", "पिरो")}</p>}
+                    {item.note && <p className="text-xs text-muted-foreground italic mt-0.5">&quot;{item.note}&quot;</p>}
                   </div>
                   <button
                     onClick={() => removeItem(idx)}
-                    className="text-gray-300 hover:text-red-400 transition-colors p-1"
+                    className="text-muted-foreground hover:text-red-400 transition-colors p-1"
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
@@ -171,19 +171,19 @@ export default function CartClient({ restaurant, table, tableSession }: Props) {
                   <div className="flex items-center gap-3">
                     <button
                       onClick={() => updateQuantity(idx, -1)}
-                      className="w-8 h-8 rounded-full border-2 border-gray-200 flex items-center justify-center hover:border-orange-400"
+                      className="w-8 h-8 rounded-full border-2 border-border flex items-center justify-center hover:border-orange-400"
                     >
                       <Minus className="w-3 h-3" />
                     </button>
                     <span className="font-bold text-lg w-6 text-center">{item.quantity}</span>
                     <button
                       onClick={() => updateQuantity(idx, 1)}
-                      className="w-8 h-8 rounded-full bg-orange-500 text-white flex items-center justify-center hover:bg-orange-600"
+                      className="w-8 h-8 rounded-full bg-primary text-white flex items-center justify-center hover:bg-primary/90"
                     >
                       <Plus className="w-3 h-3" />
                     </button>
                   </div>
-                  <p className="font-bold text-orange-600">
+                  <p className="font-bold text-primary-text">
                     {formatCurrency(item.price * item.quantity, restaurant.currency)}
                   </p>
                 </div>
@@ -191,32 +191,32 @@ export default function CartClient({ restaurant, table, tableSession }: Props) {
             ))}
 
             {/* Summary */}
-            <div className="bg-white rounded-2xl p-4 shadow-sm border border-gray-100 mt-2">
-              <div className="flex justify-between text-sm text-gray-500 mb-2">
+            <div className="bg-card rounded-2xl p-4 shadow-sm border border-border mt-2">
+              <div className="flex justify-between text-sm text-muted-foreground mb-2">
                 <span>{t(lang, "Subtotal", "जम्मा")} ({cart.reduce((s, i) => s + i.quantity, 0)} {t(lang, "items", "वस्तुहरू")})</span>
                 <span>{formatCurrency(subtotal, restaurant.currency)}</span>
               </div>
               {restaurant.isTaxEnabled && tableSession.applyTax && (
-                <div className="flex justify-between text-sm text-gray-500 mb-1">
+                <div className="flex justify-between text-sm text-muted-foreground mb-1">
                   <span>{t(lang, "VAT / Tax", "भ्याट / कर")} ({restaurant.taxRate}%)</span>
                   <span>{formatCurrency(taxAmount, restaurant.currency)}</span>
                 </div>
               )}
               {restaurant.isServiceChargeEnabled && tableSession.applyServiceCharge && (
-                <div className="flex justify-between text-sm text-gray-500 mb-1">
+                <div className="flex justify-between text-sm text-muted-foreground mb-1">
                   <span>{t(lang, "Service Charge", "सेवा शुल्क")} ({restaurant.serviceChargeRate}%)</span>
                   <span>{formatCurrency(serviceChargeAmount, restaurant.currency)}</span>
                 </div>
               )}
-              <div className="flex justify-between font-bold text-gray-900 text-lg pt-2 border-t mt-2">
+              <div className="flex justify-between font-bold text-foreground text-lg pt-2 border-t mt-2">
                 <span>{t(lang, "Total", "कुल")}</span>
-                <span className="text-orange-600">{formatCurrency(total, restaurant.currency)}</span>
+                <span className="text-primary-text">{formatCurrency(total, restaurant.currency)}</span>
               </div>
             </div>
 
             {/* Table info */}
-            <div className="bg-orange-50 border border-orange-100 rounded-2xl p-4 text-center">
-              <p className="text-sm text-orange-700">
+            <div className="bg-muted border border-primary/10 rounded-2xl p-4 text-center">
+              <p className="text-sm text-primary-text">
                 {t(lang, "Ordering for", "अर्डर गर्दै")} <strong>{t(lang, `Table ${table.tableNumber}`, `टेबल ${table.tableNumber}`)}</strong> at {restaurant.name}
               </p>
             </div>
@@ -231,7 +231,7 @@ export default function CartClient({ restaurant, table, tableSession }: Props) {
             <Button
               onClick={placeOrder}
               disabled={placing}
-              className="w-full bg-orange-500 hover:bg-orange-600 text-white h-14 rounded-2xl text-base font-bold shadow-xl shadow-orange-500/30"
+              className="w-full bg-primary text-white hover:bg-primary/90 h-14 rounded-2xl text-base font-bold shadow-xl "
             >
               {placing ? (
                 <><Loader2 className="w-5 h-5 animate-spin mr-2" /> {t(lang, "Placing Order...", "अर्डर राख्दै...")}</>

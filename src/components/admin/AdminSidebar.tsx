@@ -13,15 +13,14 @@ import {
   QrCode,
   Settings,
   LogOut,
-  ChefHat,
   Bell,
   HandPlatter,
   CalendarCheck,
   Wallet,
   Package,
-  Sparkles,
 } from "lucide-react";
 import InstallPWA from "./InstallPWA";
+import { BrandMark } from "./BrandMark";
 
 interface AdminSidebarProps {
   user: AdminUser;
@@ -75,7 +74,7 @@ export default function AdminSidebar({
     <aside
       className={cn(
         "admin-sidebar w-72 sm:w-64 flex flex-col shrink-0 text-white",
-        "fixed inset-y-0 left-0 z-50 transition-transform duration-200 ease-in-out",
+        "fixed inset-y-0 left-0 z-50 transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]",
         "md:static md:translate-x-0",
         open ? "translate-x-0" : "-translate-x-full"
       )}
@@ -85,30 +84,25 @@ export default function AdminSidebar({
           href={basePath}
           onClick={onNavigate}
           aria-label={t(language, "Go to dashboard", "ड्यासबोर्डमा जानुहोस्")}
-          className="flex items-center gap-3 rounded-lg -m-1 p-1 transition-opacity hover:opacity-80"
+          className="block rounded-lg -m-1 p-1 transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          <div className="w-9 h-9 rounded-xl bg-orange-500 flex items-center justify-center shadow-lg shrink-0">
-            {bookingOnly ? <Sparkles className="w-5 h-5 text-white" /> : <ChefHat className="w-5 h-5 text-white" />}
-          </div>
-          <div>
-            <div className="font-bold text-sm leading-tight">
-              {bookingOnly ? t(language, "Bookings", "बुकिङ") : "MenuQR"}
-            </div>
-            <div className="text-xs text-white/50 leading-tight">
-              {bookingOnly ? "Booking Admin" : t(language, "Admin Panel", "एडमिन प्यानल")}
-            </div>
-          </div>
+          <BrandMark
+            showWordmark
+            wordmarkClassName="text-white"
+            iconClassName="h-9 w-9"
+            subtitle={bookingOnly ? t(language, "Booking Admin", "बुकिङ एडमिन") : t(language, "Admin workspace", "एडमिन वर्कस्पेस")}
+          />
         </Link>
       </div>
 
       {user.restaurantName && (
         <div className="px-6 py-3 border-b border-white/10">
-          <p className="text-xs text-white/40 uppercase tracking-wider mb-1">{t(language, "Venue", "स्थान")}</p>
-          <p className="text-sm font-medium text-white/80 truncate">{user.restaurantName}</p>
+          <p className="text-[11px] text-white/45 uppercase tracking-[0.08em] mb-1">{t(language, "Venue", "स्थान")}</p>
+          <p className="text-sm font-medium text-white/85 truncate">{user.restaurantName}</p>
         </div>
       )}
 
-      <nav className="flex-1 p-4 space-y-1 overflow-y-auto">
+      <nav className="flex-1 p-4 space-y-1 overflow-y-auto" aria-label={t(language, "Main navigation", "मुख्य नेभिगेसन")}>
         {navItems.map(({ href, label, icon: Icon, exact }) => {
           const isActive = exact ? pathname === href : pathname.startsWith(href);
           return (
@@ -117,13 +111,14 @@ export default function AdminSidebar({
               href={href}
               onClick={onNavigate}
               className={cn(
-                "flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all",
+                "flex items-center gap-3 px-3 py-2.5 rounded-[10px] text-sm font-medium transition-[background-color,color] duration-150",
+                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                 isActive
-                  ? "bg-orange-500 text-white shadow-lg shadow-orange-500/20"
-                  : "text-white/60 hover:text-white hover:bg-white/10"
+                  ? "bg-primary text-white"
+                  : "text-white/70 hover:text-white hover:bg-white/10"
               )}
             >
-              <Icon className="w-5 h-5 shrink-0" />
+              <Icon className="w-5 h-5 shrink-0" aria-hidden="true" />
               {label}
             </Link>
           );
@@ -134,15 +129,15 @@ export default function AdminSidebar({
 
       <div className="p-4 border-t border-white/10">
         <div className="px-3 py-2 mb-2">
-          <p className="text-xs font-medium text-white/70 truncate">{user.name}</p>
-          <p className="text-xs text-white/40 truncate">{user.email}</p>
+          <p className="text-xs font-medium text-white/80 truncate">{user.name}</p>
+          <p className="text-xs text-white/45 truncate">{user.email}</p>
         </div>
         <button
           onClick={() => signOut({ callbackUrl: "/login" })}
-          className="flex items-center gap-3 px-3 py-2.5 w-full rounded-lg text-sm font-medium text-white/60 hover:text-white hover:bg-red-500/20 transition-all"
+          className="flex items-center gap-3 px-3 py-2.5 w-full rounded-[10px] text-sm font-medium text-white/70 hover:text-white hover:bg-white/10 transition-[background-color,color] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          <LogOut className="w-5 h-5" />
-          {t(language, "Logout", "लगआउट")}
+          <LogOut className="w-5 h-5" aria-hidden="true" />
+          {t(language, "Log out", "लगआउट")}
         </button>
       </div>
     </aside>

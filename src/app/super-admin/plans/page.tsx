@@ -19,7 +19,7 @@ export default async function PlansPage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold">Plans &amp; Pricing</h1>
-        <p className="text-gray-400 text-sm mt-1">
+        <p className="text-muted-foreground text-sm mt-1">
           Create your own plans and name them however you like. There are no fixed plans —
           tick only the features you need, and change them any time.
         </p>

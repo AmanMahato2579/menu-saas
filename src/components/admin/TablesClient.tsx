@@ -108,13 +108,13 @@ export default function TablesClient({ tables, restaurantSlug, restaurantId }: P
     return (
       <Card className="border-dashed">
         <CardContent className="py-16 text-center">
-          <p className="text-gray-500 text-lg font-medium">No tables yet</p>
-          <p className="text-gray-400 text-sm mt-1">
+          <p className="text-muted-foreground text-lg font-medium">No tables yet</p>
+          <p className="text-muted-foreground text-sm mt-1">
             Create your first table to get started with QR code ordering.
           </p>
           <Button
             onClick={() => setIsOpen(true)}
-            className="mt-4 bg-orange-500 hover:bg-orange-600 text-white"
+            className="mt-4 bg-primary text-primary-foreground hover:bg-primary/90"
           >
             <Plus className="w-4 h-4 mr-2" />
             Create Table
@@ -146,7 +146,7 @@ export default function TablesClient({ tables, restaurantSlug, restaurantId }: P
                 />
               </div>
               <div className="flex gap-2">
-                <Button type="submit" disabled={isSubmitting} className="bg-orange-500 hover:bg-orange-600">
+                <Button type="submit" disabled={isSubmitting} className="bg-primary hover:bg-primary/90">
                   {isSubmitting && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
                   Create
                 </Button>
@@ -167,7 +167,7 @@ export default function TablesClient({ tables, restaurantSlug, restaurantId }: P
                 <div>
                   <CardTitle className="text-2xl">Table {table.tableNumber}</CardTitle>
                   {table._count?.tableSessions ? (
-                    <Badge className="mt-2 bg-green-100 text-green-800">
+                    <Badge className="mt-2 bg-[#DCFCE7] text-[#15803D]">
                       {table._count.tableSessions} active
                     </Badge>
                   ) : (
@@ -179,7 +179,7 @@ export default function TablesClient({ tables, restaurantSlug, restaurantId }: P
                     variant="ghost"
                     size="sm"
                     onClick={() => handleDeleteTable(table.id)}
-                    className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                    className="text-[#DC2626] hover:text-[#DC2626] hover:bg-[#FEE2E2]"
                   >
                     <Trash2 className="w-4 h-4" />
                   </Button>
@@ -187,9 +187,9 @@ export default function TablesClient({ tables, restaurantSlug, restaurantId }: P
               </div>
             </CardHeader>
             <CardContent className="flex-1 space-y-4">
-              <div className="bg-gray-50 p-3 rounded space-y-2">
-                <p className="text-xs text-gray-600 font-medium">QR Code URL</p>
-                <p className="text-xs text-gray-900 break-all font-mono">{generateQRUrl(table.id, table.qrToken)}</p>
+              <div className="bg-muted/40 p-3 rounded space-y-2">
+                <p className="text-xs text-muted-foreground font-medium">QR Code URL</p>
+                <p className="text-xs text-foreground break-all font-mono">{generateQRUrl(table.id, table.qrToken)}</p>
                 <Button
                   size="sm"
                   variant="outline"
@@ -222,7 +222,7 @@ export default function TablesClient({ tables, restaurantSlug, restaurantId }: P
       {tables.length > 0 && !isOpen && (
         <Button
           onClick={() => setIsOpen(true)}
-          className="bg-orange-500 hover:bg-orange-600 text-white w-full sm:w-auto"
+          className="bg-primary text-primary-foreground hover:bg-primary/90 w-full sm:w-auto"
         >
           <Plus className="w-4 h-4 mr-2" />
           Add Table

@@ -23,15 +23,15 @@ import {
   Waves,
 } from "lucide-react";
 
-export const metadata = { title: "Bookings Dashboard – MenuQR" };
+export const metadata = { title: "Bookings Dashboard – Qevyra" };
 export const dynamic = "force-dynamic";
 
 const STATUS_STYLES: Record<string, string> = {
-  PENDING: "bg-amber-100 text-amber-700",
-  ACCEPTED: "bg-green-100 text-green-700",
-  REJECTED: "bg-red-100 text-red-700",
-  COMPLETED: "bg-blue-100 text-blue-700",
-  CANCELLED: "bg-gray-200 text-gray-600",
+  PENDING: "bg-[#FEF3C7] text-[#B45309]",
+  ACCEPTED: "bg-[#DCFCE7] text-[#15803D]",
+  REJECTED: "bg-[#FEE2E2] text-[#DC2626]",
+  COMPLETED: "bg-primary/10 text-foreground",
+  CANCELLED: "bg-muted text-muted-foreground",
 };
 
 /** Start of the rolling 30-day revenue window (kept outside render for purity). */
@@ -141,8 +141,8 @@ export default async function BookingsDashboardPage() {
       value: String(todayBookings.length),
       hint: t(lang, "View today's schedule", "आजको तालिका हेर्नुहोस्"),
       icon: CalendarDays,
-      color: "text-blue-600",
-      bg: "bg-blue-50",
+      color: "text-primary-text",
+      bg: "bg-primary/10",
       href: `/bookings-admin/bookings?date=${today}`,
     },
     {
@@ -150,8 +150,8 @@ export default async function BookingsDashboardPage() {
       value: String(pendingCount),
       hint: pendingHint,
       icon: Clock,
-      color: "text-amber-600",
-      bg: "bg-amber-50",
+      color: "text-[#B45309]",
+      bg: "bg-[#FEF3C7]",
       href: "#pending-requests",
     },
     {
@@ -159,8 +159,8 @@ export default async function BookingsDashboardPage() {
       value: String(activeServices.length),
       hint: t(lang, "Manage services", "सेवाहरू व्यवस्थापन"),
       icon: Package,
-      color: "text-purple-600",
-      bg: "bg-purple-50",
+      color: "text-primary-text",
+      bg: "bg-primary/5",
       href: "/bookings-admin/services",
     },
   ];
@@ -196,8 +196,8 @@ export default async function BookingsDashboardPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">{t(lang, "Booking dashboard", "बुकिङ ड्यासबोर्ड")}</h1>
-          <p className="text-gray-500 text-sm mt-1">
+          <h1 className="text-2xl font-bold text-foreground">{t(lang, "Booking dashboard", "बुकिङ ड्यासबोर्ड")}</h1>
+          <p className="text-muted-foreground text-sm mt-1">
             {t(
               lang,
               "Overview of today's reservations, services and money collected.",
@@ -205,7 +205,7 @@ export default async function BookingsDashboardPage() {
             )}
           </p>
         </div>
-        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-bold bg-purple-50 text-purple-700 border border-purple-200">
+        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-bold bg-primary/5 text-primary-text border border-primary/20">
           <BadgeCheck className="w-4 h-4" />
           {planName}
           <span className="text-xs font-normal opacity-70">{t(lang, "Plan", "योजना")}</span>
@@ -219,16 +219,16 @@ export default async function BookingsDashboardPage() {
             href={href}
             className="group block rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 focus-visible:ring-offset-2"
           >
-            <Card className="h-full hover:shadow-md hover:border-orange-200 transition-all">
+            <Card className="h-full hover:shadow-md hover:border-primary/20 transition-all">
               <CardContent className="p-5">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="text-sm text-gray-500 font-medium flex items-center gap-1">
+                    <p className="text-sm text-muted-foreground font-medium flex items-center gap-1">
                       {label}
-                      <ArrowRight className="w-3.5 h-3.5 text-orange-500 opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all" />
+                      <ArrowRight className="w-3.5 h-3.5 text-primary-text opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all" />
                     </p>
                     <p className={cn("text-2xl font-bold mt-1 truncate", color)}>{value}</p>
-                    <p className="text-xs text-gray-400 mt-1">{hint}</p>
+                    <p className="text-xs text-muted-foreground mt-1">{hint}</p>
                   </div>
                   <div className={cn("w-11 h-11 rounded-xl flex items-center justify-center shrink-0", bg)}>
                     <Icon className={cn("w-5 h-5", color)} />
@@ -245,16 +245,16 @@ export default async function BookingsDashboardPage() {
           <Link
             key={href}
             href={href}
-            className="group rounded-2xl border border-gray-200 bg-white p-4 hover:border-orange-300 hover:shadow-sm transition-all"
+            className="group rounded-2xl border border-border bg-card p-4 hover:border-orange-300 hover:shadow-sm transition-all"
           >
             <div className="flex items-center justify-between">
-              <div className="w-9 h-9 rounded-lg bg-orange-50 text-orange-600 flex items-center justify-center">
+              <div className="w-9 h-9 rounded-lg bg-muted text-primary-text flex items-center justify-center">
                 <Icon className="w-4.5 h-4.5" />
               </div>
-              <ArrowRight className="w-4 h-4 text-gray-300 group-hover:text-orange-500" />
+              <ArrowRight className="w-4 h-4 text-muted-foreground group-hover:text-primary-text" />
             </div>
-            <p className="mt-3 text-sm font-semibold text-gray-900">{label}</p>
-            <p className="text-xs text-gray-500 mt-0.5">{description}</p>
+            <p className="mt-3 text-sm font-semibold text-foreground">{label}</p>
+            <p className="text-xs text-muted-foreground mt-0.5">{description}</p>
           </Link>
         ))}
       </div>
@@ -263,16 +263,16 @@ export default async function BookingsDashboardPage() {
           "Awaiting confirmation" stat card. */}
       <Card id="pending-requests" className="scroll-mt-6">
         <CardContent className="p-0">
-          <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 border-b border-gray-100">
+          <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 border-b border-border">
             <div>
-              <p className="font-semibold text-gray-900 flex items-center gap-2">
-                <Clock className="w-4 h-4 text-amber-500" />
+              <p className="font-semibold text-foreground flex items-center gap-2">
+                <Clock className="w-4 h-4 text-[#B45309]" />
                 {t(lang, "Awaiting confirmation", "पुष्टि पर्खंदै")}
-                <span className="text-xs px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 font-semibold">
+                <span className="text-xs px-2 py-0.5 rounded-full bg-[#FEF3C7] text-[#B45309] font-semibold">
                   {pendingCount}
                 </span>
               </p>
-              <p className="text-xs text-gray-400 mt-0.5">
+              <p className="text-xs text-muted-foreground mt-0.5">
                 {pendingCount === 0
                   ? t(lang, "No requests waiting for review.", "समीक्षाका लागि कुनै अनुरोध छैन।")
                   : `${pendingToday} ${t(lang, "today", "आज")} · ${pendingUpcoming} ${t(lang, "upcoming", "आगामी")}`}
@@ -280,7 +280,7 @@ export default async function BookingsDashboardPage() {
             </div>
             <Link
               href="/bookings-admin/bookings"
-              className="text-xs font-medium text-orange-600 hover:underline"
+              className="text-xs font-medium text-primary-text hover:underline"
             >
               {t(lang, "Open bookings", "बुकिङ खोल्नुहोस्")} →
             </Link>
@@ -288,33 +288,33 @@ export default async function BookingsDashboardPage() {
 
           {pendingBookings.length === 0 ? (
             <div className="px-5 py-10 text-center">
-              <div className="w-12 h-12 rounded-2xl bg-green-50 flex items-center justify-center mx-auto mb-3">
-                <CheckCircle2 className="w-6 h-6 text-green-500" />
+              <div className="w-12 h-12 rounded-2xl bg-[#DCFCE7] flex items-center justify-center mx-auto mb-3">
+                <CheckCircle2 className="w-6 h-6 text-[#15803D]" />
               </div>
-              <p className="text-sm text-gray-500">
+              <p className="text-sm text-muted-foreground">
                 {t(lang, "You're all caught up — no pending requests.", "तपाईं अपडेट छ — कुनै पेन्डिङ अनुरोध छैन।")}
               </p>
             </div>
           ) : (
-            <div className="divide-y divide-gray-100">
+            <div className="divide-y divide-border">
               {pendingBookings.map((booking) => {
                 const Icon = serviceIcon(booking.service.type);
                 return (
                   <div key={booking.id} className="flex flex-wrap items-center gap-3 px-5 py-3">
-                    <div className="w-9 h-9 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+                    <div className="w-9 h-9 rounded-lg bg-[#FEF3C7] text-[#B45309] flex items-center justify-center shrink-0">
                       <Icon className="w-4 h-4" />
                     </div>
                     <div className="flex-1 min-w-[12rem]">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <p className="text-sm font-medium text-gray-800 truncate">
+                        <p className="text-sm font-medium text-foreground truncate">
                           {booking.contactName}
                         </p>
-                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 font-semibold">
+                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#FEF3C7] text-[#B45309] font-semibold">
                           {dayLabel(booking.bookingDate, today, lang)} ·{" "}
                           {minutesToLabel(booking.startMinutes)}
                         </span>
                       </div>
-                      <p className="text-xs text-gray-500 truncate">
+                      <p className="text-xs text-muted-foreground truncate">
                         {booking.service.name}
                         {booking.planName ? ` · ${booking.planName}` : ""}
                         {" · "}
@@ -325,13 +325,13 @@ export default async function BookingsDashboardPage() {
                     </div>
                     <div className="flex flex-wrap items-center gap-2 shrink-0">
                       {booking.amount != null && Number(booking.amount) > 0 && (
-                        <span className="text-sm font-semibold text-gray-700">
+                        <span className="text-sm font-semibold text-foreground">
                           {formatCurrency(Number(booking.amount), currency)}
                         </span>
                       )}
                       <Link
                         href={`/bookings-admin/bookings?date=${booking.bookingDate}`}
-                        className="text-xs font-medium text-orange-600 hover:underline"
+                        className="text-xs font-medium text-primary-text hover:underline"
                       >
                         {t(lang, "View day", "दिन हेर्नुहोस्")} →
                       </Link>
@@ -344,10 +344,10 @@ export default async function BookingsDashboardPage() {
           )}
 
           {pendingCount > pendingBookings.length && (
-            <div className="border-t border-gray-100 px-5 py-3 text-center">
+            <div className="border-t border-border px-5 py-3 text-center">
               <Link
                 href="/bookings-admin/bookings"
-                className="text-xs font-medium text-orange-600 hover:underline"
+                className="text-xs font-medium text-primary-text hover:underline"
               >
                 {t(
                   lang,
@@ -364,17 +364,17 @@ export default async function BookingsDashboardPage() {
         {/* Today's schedule */}
         <Card>
           <CardContent className="p-0">
-            <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-gray-100">
+            <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-border">
               <div>
-                <p className="font-semibold text-gray-900 flex items-center gap-2">
-                  <CalendarDays className="w-4 h-4 text-orange-500" />
+                <p className="font-semibold text-foreground flex items-center gap-2">
+                  <CalendarDays className="w-4 h-4 text-primary-text" />
                   {t(lang, "Today's schedule", "आजको तालिका")}
                 </p>
-                <p className="text-xs text-gray-400 mt-0.5">{today}</p>
+                <p className="text-xs text-muted-foreground mt-0.5">{today}</p>
               </div>
               <Link
                 href="/bookings-admin/bookings"
-                className="text-xs font-medium text-orange-600 hover:underline"
+                className="text-xs font-medium text-primary-text hover:underline"
               >
                 {t(lang, "View all", "सबै हेर्नुहोस्")} →
               </Link>
@@ -382,43 +382,43 @@ export default async function BookingsDashboardPage() {
 
             {todayBookings.length === 0 ? (
               <div className="px-5 py-12 text-center">
-                <div className="w-12 h-12 rounded-2xl bg-gray-100 flex items-center justify-center mx-auto mb-3">
-                  <CalendarDays className="w-6 h-6 text-gray-300" />
+                <div className="w-12 h-12 rounded-2xl bg-muted flex items-center justify-center mx-auto mb-3">
+                  <CalendarDays className="w-6 h-6 text-muted-foreground" />
                 </div>
-                <p className="text-sm text-gray-500">
+                <p className="text-sm text-muted-foreground">
                   {t(lang, "No bookings scheduled for today.", "आजको लागि कुनै बुकिङ छैन।")}
                 </p>
                 <Link
                   href="/bookings-admin/bookings?tab=qr"
-                  className="inline-block mt-3 text-sm font-medium text-orange-600 hover:underline"
+                  className="inline-block mt-3 text-sm font-medium text-primary-text hover:underline"
                 >
                   {t(lang, "Share a booking QR →", "बुकिङ QR सेयर गर्नुहोस् →")}
                 </Link>
               </div>
             ) : (
-              <div className="divide-y divide-gray-100">
+              <div className="divide-y divide-border">
                 {todayBookings.map((booking) => {
                   const Icon = serviceIcon(booking.service.type);
                   return (
                     <div key={booking.id} className="flex items-center gap-3 px-5 py-3">
-                      <div className="w-9 h-9 rounded-lg bg-orange-50 text-orange-600 flex items-center justify-center shrink-0">
+                      <div className="w-9 h-9 rounded-lg bg-muted text-primary-text flex items-center justify-center shrink-0">
                         <Icon className="w-4 h-4" />
                       </div>
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
-                          <p className="text-sm font-medium text-gray-800 truncate">
+                          <p className="text-sm font-medium text-foreground truncate">
                             {booking.contactName}
                           </p>
                           <span
                             className={cn(
                               "text-[10px] px-2 py-0.5 rounded-full font-semibold",
-                              STATUS_STYLES[booking.status] ?? "bg-gray-100 text-gray-600"
+                              STATUS_STYLES[booking.status] ?? "bg-muted text-muted-foreground"
                             )}
                           >
                             {orderStatusLabel(booking.status, lang)}
                           </span>
                         </div>
-                        <p className="text-xs text-gray-500 truncate">
+                        <p className="text-xs text-muted-foreground truncate">
                           {minutesToLabel(booking.startMinutes)} · {booking.service.name}
                           {booking.planName ? ` · ${booking.planName}` : ""}
                           {" · "}
@@ -426,7 +426,7 @@ export default async function BookingsDashboardPage() {
                         </p>
                       </div>
                       {booking.amount != null && Number(booking.amount) > 0 && (
-                        <span className="text-sm font-semibold text-gray-800 shrink-0">
+                        <span className="text-sm font-semibold text-foreground shrink-0">
                           {formatCurrency(Number(booking.amount), currency)}
                         </span>
                       )}
@@ -441,19 +441,19 @@ export default async function BookingsDashboardPage() {
         {/* Available services */}
         <Card>
           <CardContent className="p-0">
-            <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-gray-100">
+            <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-border">
               <div>
-                <p className="font-semibold text-gray-900 flex items-center gap-2">
-                  <Package className="w-4 h-4 text-orange-500" />
+                <p className="font-semibold text-foreground flex items-center gap-2">
+                  <Package className="w-4 h-4 text-primary-text" />
                   {t(lang, "Available services", "उपलब्ध सेवाहरू")}
                 </p>
-                <p className="text-xs text-gray-400 mt-0.5">
+                <p className="text-xs text-muted-foreground mt-0.5">
                   {activeServices.length} {t(lang, "shown to guests", "ग्राहकलाई देखिएको")}
                 </p>
               </div>
               <Link
                 href="/bookings-admin/services"
-                className="text-xs font-medium text-orange-600 hover:underline"
+                className="text-xs font-medium text-primary-text hover:underline"
               >
                 {t(lang, "Manage", "व्यवस्थापन")} →
               </Link>
@@ -461,27 +461,27 @@ export default async function BookingsDashboardPage() {
 
             {activeServices.length === 0 ? (
               <div className="px-5 py-12 text-center">
-                <div className="w-12 h-12 rounded-2xl bg-gray-100 flex items-center justify-center mx-auto mb-3">
-                  <Package className="w-6 h-6 text-gray-300" />
+                <div className="w-12 h-12 rounded-2xl bg-muted flex items-center justify-center mx-auto mb-3">
+                  <Package className="w-6 h-6 text-muted-foreground" />
                 </div>
-                <p className="text-sm text-gray-500">
+                <p className="text-sm text-muted-foreground">
                   {t(lang, "No services yet. Add your first bookable service.", "अहिलेसम्म कुनै सेवा छैन। पहिलो सेवा थप्नुहोस्।")}
                 </p>
                 <Link
                   href="/bookings-admin/services"
-                  className="inline-block mt-3 text-sm font-medium text-orange-600 hover:underline"
+                  className="inline-block mt-3 text-sm font-medium text-primary-text hover:underline"
                 >
                   {t(lang, "Add a service →", "सेवा थप्नुहोस् →")}
                 </Link>
               </div>
             ) : (
-              <div className="divide-y divide-gray-100">
+              <div className="divide-y divide-border">
                 {activeServices.slice(0, 6).map((service) => {
                   const Icon = serviceIcon(service.type);
                   const activePlans = service.plans.filter((plan) => plan.isActive).length;
                   return (
                     <div key={service.id} className="flex items-center gap-3 px-5 py-3">
-                      <div className="w-9 h-9 rounded-lg bg-orange-50 text-orange-600 flex items-center justify-center shrink-0 overflow-hidden">
+                      <div className="w-9 h-9 rounded-lg bg-muted text-primary-text flex items-center justify-center shrink-0 overflow-hidden">
                         {service.imageUrl ? (
                           // eslint-disable-next-line @next/next/no-img-element
                           <img src={service.imageUrl} alt={service.name} className="w-full h-full object-cover" />
@@ -491,14 +491,14 @@ export default async function BookingsDashboardPage() {
                       </div>
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
-                          <p className="text-sm font-medium text-gray-800 truncate">{service.name}</p>
+                          <p className="text-sm font-medium text-foreground truncate">{service.name}</p>
                           {!service.isBookable && (
                             <span className="text-[10px] px-2 py-0.5 rounded-full bg-teal-100 text-teal-700 font-semibold">
                               {t(lang, "Info only", "जानकारी")}
                             </span>
                           )}
                         </div>
-                        <p className="text-xs text-gray-500 truncate">
+                        <p className="text-xs text-muted-foreground truncate">
                           {formatCurrency(Number(service.price), currency)}
                           {" · "}
                           <Users className="w-3 h-3 inline -mt-0.5" /> {service.capacity}
@@ -509,14 +509,14 @@ export default async function BookingsDashboardPage() {
                       <div className="flex items-center gap-1.5 shrink-0">
                         <Link
                           href={`/bookings-admin/bookings?tab=qr&service=${service.id}`}
-                          className="w-8 h-8 rounded-lg border border-gray-200 text-gray-500 hover:text-orange-600 hover:border-orange-300 flex items-center justify-center"
+                          className="w-8 h-8 rounded-lg border border-border text-muted-foreground hover:text-primary-text hover:border-orange-300 flex items-center justify-center"
                           aria-label={t(lang, "Show QR code", "QR कोड देखाउनुहोस्")}
                         >
                           <QrCode className="w-3.5 h-3.5" />
                         </Link>
                         <Link
                           href={`/bookings-admin/services/${service.id}`}
-                          className="text-xs font-medium px-2.5 py-1.5 rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50"
+                          className="text-xs font-medium px-2.5 py-1.5 rounded-lg border border-border text-muted-foreground hover:bg-muted/40"
                         >
                           {t(lang, "Manage", "व्यवस्थापन")}
                         </Link>
@@ -532,7 +532,7 @@ export default async function BookingsDashboardPage() {
 
       <div className="rounded-2xl border border-emerald-200 bg-emerald-50 px-5 py-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-lg bg-white text-emerald-600 flex items-center justify-center border border-emerald-200">
+          <div className="w-9 h-9 rounded-lg bg-card text-emerald-600 flex items-center justify-center border border-emerald-200">
             <CheckCircle2 className="w-5 h-5" />
           </div>
           <div>

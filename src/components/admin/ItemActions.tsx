@@ -19,9 +19,9 @@ interface ItemActionsProps {
 
 const STATUS_BADGE: Record<string, string> = {
   NEW: "bg-sky-100 text-sky-800 border-sky-200",
-  PREPARING: "bg-orange-100 text-orange-800 border-orange-200",
-  SERVED: "bg-green-100 text-green-800 border-green-200",
-  CANCELLED: "bg-red-100 text-red-700 border-red-200",
+  PREPARING: "bg-primary/10 text-[#B45309] border-primary/20",
+  SERVED: "bg-[#DCFCE7] text-[#15803D] border-[#BBF7D0]",
+  CANCELLED: "bg-[#FEE2E2] text-[#DC2626] border-[#FECACA]",
 };
 
 export default function ItemActions({ item, currency, lang = "EN", onChange }: ItemActionsProps) {
@@ -77,14 +77,14 @@ export default function ItemActions({ item, currency, lang = "EN", onChange }: I
         : "Serve";
 
   return (
-    <div className="rounded-xl border border-gray-200 bg-white p-3">
+    <div className="rounded-xl border border-border bg-card p-3">
       <div className="flex items-start justify-between gap-2">
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="font-semibold text-gray-900 text-sm break-words">
+            <span className="font-semibold text-foreground text-sm break-words">
               {item.menuItemName}
               {item.variantName && (
-                <span className="text-gray-500 font-normal"> ({item.variantName})</span>
+                <span className="text-muted-foreground font-normal"> ({item.variantName})</span>
               )}
             </span>
             <Badge className={`${STATUS_BADGE[item.status] ?? getOrderStatusColor(item.status)} border text-[11px] px-2 py-0.5`}>
@@ -93,54 +93,54 @@ export default function ItemActions({ item, currency, lang = "EN", onChange }: I
           </div>
 
           <div className="flex items-center gap-2 mt-1 flex-wrap">
-            <span className="text-sm font-bold text-orange-600">× {item.quantity}</span>
+            <span className="text-sm font-bold text-primary-text">× {item.quantity}</span>
             {served > 0 && served < item.quantity && (
-              <span className="text-[11px] font-medium bg-green-50 text-green-700 border border-green-200 rounded-full px-2 py-0.5">
+              <span className="text-[11px] font-medium bg-[#DCFCE7] text-[#15803D] border border-[#BBF7D0] rounded-full px-2 py-0.5">
                 {orderStatusLabel("SERVED", lang)} {served}/{item.quantity}
               </span>
             )}
             {isInstant && (
-              <span className="text-[11px] font-medium bg-gray-100 text-gray-600 rounded-full px-2 py-0.5">
+              <span className="text-[11px] font-medium bg-muted text-muted-foreground rounded-full px-2 py-0.5">
                 {lang === "NEP" ? "झटपट" : "Instant"}
               </span>
             )}
             {item.orderSource === "CUSTOMER" && (
-              <span className="text-[11px] text-gray-400">📱 QR</span>
+              <span className="text-[11px] text-muted-foreground">📱 QR</span>
             )}
             {item.orderSource === "WAITER" && (
-              <span className="text-[11px] text-gray-400">👨‍🍳 {lang === "NEP" ? "कर्मचारी" : "Staff"}</span>
+              <span className="text-[11px] text-muted-foreground">👨‍🍳 {lang === "NEP" ? "कर्मचारी" : "Staff"}</span>
             )}
             {item.isSpicy && (
-              <span className="text-[11px] text-red-600 font-bold bg-red-50 px-1.5 py-0.5 rounded">🌶️ {lang === "NEP" ? "पिरो" : "Spicy"}</span>
+              <span className="text-[11px] text-[#DC2626] font-bold bg-red-50 px-1.5 py-0.5 rounded">🌶️ {lang === "NEP" ? "पिरो" : "Spicy"}</span>
             )}
           </div>
 
           {item.note && (
-            <p className="text-[11px] text-amber-700 italic mt-1 bg-amber-50 border border-amber-100 rounded px-1.5 py-0.5 inline-block">
+            <p className="text-[11px] text-[#B45309] italic mt-1 bg-[#FEF3C7] border border-amber-100 rounded px-1.5 py-0.5 inline-block">
               “{item.note}”
             </p>
           )}
         </div>
 
-        <span className="text-sm font-bold text-gray-800 shrink-0">
+        <span className="text-sm font-bold text-foreground shrink-0">
           {formatCurrency(item.subtotal, currency)}
         </span>
       </div>
 
       {/* Actions */}
       {item.status === "CANCELLED" ? (
-        <div className="mt-2 text-[11px] text-red-600 font-medium flex items-center gap-1">
+        <div className="mt-2 text-[11px] text-[#DC2626] font-medium flex items-center gap-1">
           <Trash2 className="w-3 h-3" /> {lang === "NEP" ? "रद्द गरियो" : "Removed from bill"}
         </div>
       ) : (
         <>
           {item.status === "SERVED" ? (
-            <div className="mt-2 flex items-center gap-1.5 text-[12px] font-semibold text-green-700">
-              <CheckCircle2 className="w-4 h-4 text-green-600" />
+            <div className="mt-2 flex items-center gap-1.5 text-[12px] font-semibold text-[#15803D]">
+              <CheckCircle2 className="w-4 h-4 text-[#15803D]" />
               {lang === "NEP" ? "सेवा भयो" : "Served"} ✓
             </div>
           ) : pendingOrder ? (
-            <div className="mt-2 flex items-center justify-between gap-1.5 text-[12px] font-medium text-yellow-700">
+            <div className="mt-2 flex items-center justify-between gap-1.5 text-[12px] font-medium text-[#B45309]">
               <span className="flex items-center gap-1.5 min-w-0">
                 <AlertTriangle className="w-4 h-4 shrink-0" />
                 {lang === "NEP" ? "अर्डर स्वीकार गर्नुहोस्" : "Placed — accept the order first"}
@@ -166,7 +166,7 @@ export default function ItemActions({ item, currency, lang = "EN", onChange }: I
                 className={`flex-1 h-9 rounded-lg text-xs font-bold text-white transition-transform active:scale-95 disabled:opacity-50 ${
                   item.status === "PREPARING"
                     ? "bg-green-600 hover:bg-green-700"
-                    : "bg-orange-500 hover:bg-orange-600"
+                    : "bg-primary hover:bg-primary/90"
                 }`}
               >
                 {busy ? <Loader2 className="w-4 h-4 animate-spin mx-auto" /> : quantityLabel}
@@ -175,7 +175,7 @@ export default function ItemActions({ item, currency, lang = "EN", onChange }: I
               <button
                 onClick={() => setMenuOpen((v) => !v)}
                 disabled={busy}
-                className="h-9 w-9 rounded-lg border border-gray-200 text-gray-500 hover:bg-gray-50 flex items-center justify-center"
+                className="h-9 w-9 rounded-lg border border-border text-muted-foreground hover:bg-muted/40 flex items-center justify-center"
                 aria-label="Item options"
               >
                 <MoreVertical className="w-4 h-4" />
@@ -187,13 +187,13 @@ export default function ItemActions({ item, currency, lang = "EN", onChange }: I
 
       {/* Edit menu */}
       {menuOpen && item.status !== "SERVED" && item.status !== "CANCELLED" && (
-        <div className="mt-2 rounded-lg border border-gray-200 bg-gray-50 p-2.5 space-y-2">
+        <div className="mt-2 rounded-lg border border-border bg-muted/40 p-2.5 space-y-2">
           {(item.status === "NEW" || item.status === "PREPARING") && (
             <div className="flex items-center justify-between gap-2">
               <div className="min-w-0">
-                <span className="text-xs font-semibold text-gray-600">{lang === "NEP" ? "मात्रा / घटाउनुहोस्" : "Quantity / Reduce"}</span>
+                <span className="text-xs font-semibold text-muted-foreground">{lang === "NEP" ? "मात्रा / घटाउनुहोस्" : "Quantity / Reduce"}</span>
                 {item.status === "PREPARING" && (
-                  <p className="text-[10px] text-amber-600">{lang === "NEP" ? "पकाउन सुरु गरिसकेपछि घटाउन मात्र मिल्छ" : "Already cooking — can only reduce"}</p>
+                  <p className="text-[10px] text-[#B45309]">{lang === "NEP" ? "पकाउन सुरु गरिसकेपछि घटाउन मात्र मिल्छ" : "Already cooking — can only reduce"}</p>
                 )}
               </div>
               <div className="flex items-center gap-2">
@@ -208,7 +208,7 @@ export default function ItemActions({ item, currency, lang = "EN", onChange }: I
                       handleRemove();
                     }
                   }}
-                  className="w-8 h-8 rounded-full border-2 border-gray-200 flex items-center justify-center hover:border-red-400 disabled:opacity-50"
+                  className="w-8 h-8 rounded-full border-2 border-border flex items-center justify-center hover:border-red-400 disabled:opacity-50"
                   disabled={busy}
                   aria-label="Reduce quantity"
                 >
@@ -218,7 +218,7 @@ export default function ItemActions({ item, currency, lang = "EN", onChange }: I
                 {item.status === "NEW" && (
                   <button
                     onClick={() => mutate("quantity", { quantity: item.quantity + 1 })}
-                    className="w-8 h-8 rounded-full bg-orange-500 text-white flex items-center justify-center hover:bg-orange-600 disabled:opacity-50"
+                    className="w-8 h-8 rounded-full bg-primary text-white flex items-center justify-center hover:bg-primary/90 disabled:opacity-50"
                     disabled={busy}
                     aria-label="Increase quantity"
                   >
@@ -233,7 +233,7 @@ export default function ItemActions({ item, currency, lang = "EN", onChange }: I
             <button
               onClick={() => mutate("serve", {})}
               disabled={busy}
-              className="w-full h-8 rounded-lg bg-green-50 text-green-700 border border-green-200 text-xs font-bold hover:bg-green-100"
+              className="w-full h-8 rounded-lg bg-[#DCFCE7] text-[#15803D] border border-[#BBF7D0] text-xs font-bold hover:bg-[#DCFCE7]"
             >
               {lang === "NEP" ? "अर्को १ सेवा गर्नुहोस्" : `Serve 1 more (${remaining - 1} left)`}
             </button>
@@ -250,7 +250,7 @@ export default function ItemActions({ item, currency, lang = "EN", onChange }: I
 
           {confirmRemove ? (
             <div className="flex items-center gap-2">
-              <span className="text-xs font-semibold text-gray-700">
+              <span className="text-xs font-semibold text-foreground">
                 {lang === "NEP" ? "यो परिकार हटाउने?" : `Remove ${item.menuItemName}?`}
               </span>
               <button
@@ -262,7 +262,7 @@ export default function ItemActions({ item, currency, lang = "EN", onChange }: I
               </button>
               <button
                 onClick={() => setConfirmRemove(false)}
-                className="h-8 px-3 rounded-lg border border-gray-300 text-gray-600 text-xs font-bold hover:bg-white"
+                className="h-8 px-3 rounded-lg border border-border text-muted-foreground text-xs font-bold hover:bg-card"
               >
                 {lang === "NEP" ? "राख्नुहोस्" : "Keep"}
               </button>
@@ -273,8 +273,8 @@ export default function ItemActions({ item, currency, lang = "EN", onChange }: I
               disabled={busy}
               className={`w-full h-8 rounded-lg text-xs font-bold border ${
                 item.status === "NEW"
-                  ? "border-red-200 text-red-600 hover:bg-red-50"
-                  : "border-amber-200 text-amber-700 hover:bg-amber-50"
+                  ? "border-[#FECACA] text-[#DC2626] hover:bg-[#FEE2E2]"
+                  : "border-[#FDE68A] text-[#B45309] hover:bg-[#FEF3C7]"
               }`}
             >
               {item.status === "NEW"
@@ -290,7 +290,7 @@ export default function ItemActions({ item, currency, lang = "EN", onChange }: I
       )}
 
       {item.status === "PREPARING" && (
-        <div className="mt-1.5 flex items-center gap-1 text-[11px] font-medium text-orange-600">
+        <div className="mt-1.5 flex items-center gap-1 text-[11px] font-medium text-primary-text">
           <Flame className="w-3 h-3" /> {lang === "NEP" ? "किचनमा" : "In the kitchen"}
         </div>
       )}

@@ -70,7 +70,7 @@ export default async function OverviewPage() {
   const statCards = [
     { label: "Total restaurants", value: o.restaurantCount, icon: Building2, color: "text-white", href: "/super-admin/restaurants?filter=all" },
     { label: "Active now", value: o.activeCount, icon: Building2, color: "text-green-400", href: "/super-admin/restaurants?filter=active" },
-    { label: "Star founding", value: o.starCount, icon: StarIcon, color: "text-purple-300", href: "/super-admin/restaurants?filter=star" },
+    { label: "Star founding", value: o.starCount, icon: StarIcon, color: "text-[#C4B5FD]", href: "/super-admin/restaurants?filter=star" },
     { label: "Non-active/expired", value: o.expiredCount, icon: AlertTriangle, color: "text-red-400", href: "/super-admin/restaurants?filter=expired" },
   ];
 
@@ -84,11 +84,11 @@ export default async function OverviewPage() {
             className="bg-white/5 border border-white/10 rounded-2xl p-5 hover:border-purple-500/40 hover:bg-white/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
           >
             <div className="flex items-center justify-between">
-              <p className="text-gray-400 text-sm">{label}</p>
+              <p className="text-white/60 text-sm">{label}</p>
               <Icon className={`w-5 h-5 ${color}`} />
             </div>
             <p className={`text-3xl font-bold mt-2 ${color}`}>{value}</p>
-            <p className="text-xs text-purple-300 mt-1">View restaurants →</p>
+            <p className="text-xs text-[#C4B5FD] mt-1">View restaurants →</p>
           </Link>
         ))}
       </div>
@@ -96,21 +96,21 @@ export default async function OverviewPage() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div className="bg-white/5 border border-white/10 rounded-2xl p-5">
           <div className="flex items-center gap-2 mb-4">
-            <StarIcon className="w-4 h-4 text-purple-300" />
+            <StarIcon className="w-4 h-4 text-[#C4B5FD]" />
             <h2 className="font-bold">Founding Star customers</h2>
           </div>
           {o.starList.length === 0 ? (
-            <p className="text-sm text-gray-500">No star-restaurants yet.</p>
+            <p className="text-sm text-white/60">No star-restaurants yet.</p>
           ) : (
             <div className="space-y-2">
               {o.starList.map((star) => (
                 <Link
                   key={star.id}
                   href={`/super-admin/restaurants/${star.id}`}
-                  className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm transition-colors hover:border-purple-500/40 hover:bg-purple-500/10"
+                  className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm transition-colors hover:border-purple-500/40 hover:bg-[#7C3AED]/10"
                 >
-                  <span className="font-medium text-gray-200 hover:text-white truncate">{star.name}</span>
-                  <span className="text-xs px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-300 shrink-0">
+                  <span className="font-medium text-white/85 hover:text-white truncate">{star.name}</span>
+                  <span className="text-xs px-2 py-0.5 rounded-full bg-[#7C3AED]/20 text-[#C4B5FD] shrink-0">
                     {star.starNumber != null ? `Star #${star.starNumber}` : "Star"}
                   </span>
                 </Link>
@@ -125,12 +125,12 @@ export default async function OverviewPage() {
             <h2 className="font-bold">Attention needed</h2>
           </div>
           {o.expired.length === 0 && o.expiringSoon.length === 0 ? (
-            <p className="text-sm text-gray-500">All active subscriptions are healthy.</p>
+            <p className="text-sm text-white/60">All active subscriptions are healthy.</p>
           ) : (
             <div className="space-y-2">
               {o.expired.map((r) => (
                 <div key={r.id} className="flex items-center justify-between text-sm">
-                  <span className="text-gray-200">{r.name}</span>
+                  <span className="text-white/85">{r.name}</span>
                   <span className="text-xs px-2 py-0.5 rounded-full bg-red-500/20 text-red-400">
                     {!r.isActive
                       ? "Inactive"
@@ -144,9 +144,9 @@ export default async function OverviewPage() {
                 const days = r.subscriptionExpiresAt ? daysUntil(r.subscriptionExpiresAt, o.now) : null;
                 return (
                   <div key={r.id} className="flex items-center justify-between text-sm">
-                    <span className="text-gray-200">{r.name}</span>
+                    <span className="text-white/85">{r.name}</span>
                     {days != null && (
-                      <span className={`text-xs px-2 py-0.5 rounded-full ${days <= 14 ? "bg-amber-500/20 text-amber-300" : "bg-white/10 text-gray-300"}`}>
+                      <span className={`text-xs px-2 py-0.5 rounded-full ${days <= 14 ? "bg-amber-500/20 text-amber-300" : "bg-white/10 text-white/70"}`}>
                         {days < 0 ? "expired" : `${days}d remaining`}
                       </span>
                     )}
@@ -160,11 +160,11 @@ export default async function OverviewPage() {
 
       <div className="bg-white/5 border border-white/10 rounded-2xl p-5">
         <div className="flex items-center gap-2 mb-4">
-          <BadgeCheck className="w-4 h-4 text-purple-300" />
+          <BadgeCheck className="w-4 h-4 text-[#C4B5FD]" />
           <h2 className="font-bold">Plan mix</h2>
         </div>
         {o.planBreakdown.length === 0 ? (
-          <p className="text-sm text-gray-500">No plans assigned yet.</p>
+          <p className="text-sm text-white/60">No plans assigned yet.</p>
         ) : (
           <div className="flex flex-wrap gap-3">
             {o.planBreakdown.map((item) => {
@@ -173,11 +173,11 @@ export default async function OverviewPage() {
                 <Link
                   key={item.plan}
                   href={`/super-admin/restaurants?plan=${encodeURIComponent(item.plan)}`}
-                  className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/5 px-4 py-3 transition-colors hover:border-purple-500/40 hover:bg-purple-500/10"
+                  className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/5 px-4 py-3 transition-colors hover:border-purple-500/40 hover:bg-[#7C3AED]/10"
                 >
                   <span className={`text-xs px-2 py-0.5 rounded-full font-bold ${style.badge}`}>{style.label}</span>
                   <span className="text-lg font-bold">{item._count}</span>
-                  <span className="text-xs text-gray-500">restaurants</span>
+                  <span className="text-xs text-white/60">restaurants</span>
                 </Link>
               );
             })}
@@ -188,20 +188,20 @@ export default async function OverviewPage() {
       <div className="bg-white/5 border border-white/10 rounded-2xl p-5">
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2">
-            <ActivityIcon className="w-4 h-4 text-gray-300" />
+            <ActivityIcon className="w-4 h-4 text-white/70" />
             <h2 className="font-bold">Recent activity</h2>
           </div>
-          <Link href="/super-admin/activity" className="text-xs text-purple-300 hover:text-purple-200">View all</Link>
+          <Link href="/super-admin/activity" className="text-xs text-[#C4B5FD] hover:text-purple-200">View all</Link>
         </div>
         {o.recentActivity.length === 0 ? (
-          <p className="text-sm text-gray-500">No activity recorded yet.</p>
+          <p className="text-sm text-white/60">No activity recorded yet.</p>
         ) : (
           <div className="divide-y divide-white/10">
             {o.recentActivity.map((a) => (
               <div key={a.id} className="py-2.5 flex items-center gap-3 text-sm">
-                <span className="text-gray-200 font-medium">{actionLabel(a.action)}</span>
-                {a.restaurantName && <span className="text-xs text-gray-400">{a.restaurantName}</span>}
-                <span className="ml-auto text-xs text-gray-500">
+                <span className="text-white/85 font-medium">{actionLabel(a.action)}</span>
+                {a.restaurantName && <span className="text-xs text-white/60">{a.restaurantName}</span>}
+                <span className="ml-auto text-xs text-white/60">
                   {a.createdAt.toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}
                 </span>
               </div>

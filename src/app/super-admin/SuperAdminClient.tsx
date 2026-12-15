@@ -69,18 +69,18 @@ interface Props {
   emptyState?: { title: string; message: string };
 }
 
-const inputCls = "w-full bg-white/10 border border-white/20 text-white rounded-lg px-3 py-2 text-sm placeholder:text-gray-500 focus:outline-none focus:ring-1 focus:ring-purple-500";
+const inputCls = "w-full bg-white/10 border border-white/20 text-white rounded-lg px-3 py-2 text-sm placeholder:text-white/50 focus:outline-none focus:ring-1 focus:ring-[#7C3AED]";
 
 function subscriptionInfo(r: Restaurant): { label: string; className: string } {
   if (!r.isActive) return { label: "Inactive", className: "bg-red-500/20 text-red-400" };
-  if (r.neverExpires) return { label: "Never expires", className: "bg-green-500/20 text-green-400" };
+  if (r.neverExpires) return { label: "Never expires", className: "bg-[#15803D]/20 text-green-400" };
   if (r.subscriptionExpiresAt) {
     const days = Math.ceil((new Date(r.subscriptionExpiresAt).getTime() - Date.now()) / 86400000);
     if (days < 0) return { label: `Expired ${Math.abs(days)}d ago · auto-off ${r.autoOff ? "ON" : "OFF"}`, className: "bg-red-500/20 text-red-400" };
     if (days <= 14) return { label: `${days} days left`, className: "bg-amber-500/20 text-amber-300" };
-    return { label: `${days} days left`, className: "bg-green-500/20 text-green-400" };
+    return { label: `${days} days left`, className: "bg-[#15803D]/20 text-green-400" };
   }
-  return { label: r.subscriptionStatus ?? "ACTIVE", className: "bg-white/10 text-gray-300" };
+  return { label: r.subscriptionStatus ?? "ACTIVE", className: "bg-white/10 text-white/70" };
 }
 
 export default function SuperAdminClient({ restaurants, plans, filtered = false, emptyState }: Props) {
@@ -271,8 +271,8 @@ export default function SuperAdminClient({ restaurants, plans, filtered = false,
   return (
     <div className="space-y-6">
       {/* Plain-language help for every button on this page. */}
-      <div className="rounded-2xl border border-purple-500/20 bg-purple-500/5 p-5">
-        <ul className="grid gap-2 text-sm text-gray-300 sm:grid-cols-2">
+      <div className="rounded-2xl border border-purple-500/20 bg-[#7C3AED]/5 p-5">
+        <ul className="grid gap-2 text-sm text-white/70 sm:grid-cols-2">
           <li><span className="text-white font-medium">Create Restaurant:</span> adds a new restaurant, its owner login and its QR tables.</li>
           <li><span className="text-white font-medium">Edit details:</span> opens the form to change the name, plan, tables and subscription.</li>
           <li><span className="text-white font-medium">Activate / Deactivate:</span> turns the restaurant&apos;s public menu on or off.</li>
@@ -290,55 +290,55 @@ export default function SuperAdminClient({ restaurants, plans, filtered = false,
           <h2 className="text-lg font-bold mb-5">Create New Restaurant</h2>
           <form onSubmit={handleSubmit(onSubmit)} className="grid grid-cols-2 gap-4">
             <div className="col-span-2 space-y-1">
-              <label className="text-sm text-gray-300">Restaurant Name *</label>
+              <label className="text-sm text-white/70">Restaurant Name *</label>
               <input {...register("name")} placeholder="Demo Momo House" className={inputCls} />
-              {name && <p className="text-xs text-gray-400">Slug: {slugify(name)}</p>}
+              {name && <p className="text-xs text-white/60">Slug: {slugify(name)}</p>}
               {errors.name && <p className="text-red-400 text-xs">{errors.name.message}</p>}
             </div>
             <div className="col-span-2 space-y-1">
-              <label className="text-sm text-gray-300">Short description</label>
+              <label className="text-sm text-white/70">Short description</label>
               <input {...register("description")} placeholder="Authentic Nepali momo & fast food" className={inputCls} />
               {errors.description && <p className="text-red-400 text-xs">{errors.description.message}</p>}
             </div>
             <div className="space-y-1">
-              <label className="text-sm text-gray-300">Owner Name *</label>
+              <label className="text-sm text-white/70">Owner Name *</label>
               <input {...register("ownerName")} placeholder="Ram Bahadur" className={inputCls} />
               {errors.ownerName && <p className="text-red-400 text-xs">{errors.ownerName.message}</p>}
             </div>
             <div className="space-y-1">
-              <label className="text-sm text-gray-300">Owner Email *</label>
+              <label className="text-sm text-white/70">Owner Email *</label>
               <input type="email" {...register("ownerEmail")} placeholder="owner@restaurant.com" className={inputCls} />
               {errors.ownerEmail && <p className="text-red-400 text-xs">{errors.ownerEmail.message}</p>}
             </div>
             <div className="space-y-1">
-              <label className="text-sm text-gray-300">Temporary Password *</label>
+              <label className="text-sm text-white/70">Temporary Password *</label>
               <input type="text" {...register("tempPassword")} placeholder="TempPass123" className={inputCls} />
               {errors.tempPassword && <p className="text-red-400 text-xs">{errors.tempPassword.message}</p>}
             </div>
             <div className="space-y-1">
-              <label className="text-sm text-gray-300">Number of Tables</label>
+              <label className="text-sm text-white/70">Number of Tables</label>
               <input type="number" {...register("tableCount")} min={0} className={inputCls} />
               {errors.tableCount && <p className="text-red-400 text-xs">{errors.tableCount.message}</p>}
             </div>
             <div className="space-y-1">
-              <label className="text-sm text-gray-300">Plan</label>
+              <label className="text-sm text-white/70">Plan</label>
               <select {...register("plan")} className={inputCls} disabled={selectablePlans.length === 0}>
                 {selectablePlans.length === 0 && <option value="">No plans yet — create one in Plans &amp; Pricing</option>}
                 {selectablePlans.map((plan) => (
                   <option key={plan.id} value={plan.id}>{plan.name}</option>
                 ))}
               </select>
-              <p className="text-xs text-gray-500">
+              <p className="text-xs text-white/60">
                 Plans control what this restaurant can do. Create or rename them in Plans &amp; Pricing.
               </p>
             </div>
             <div className="space-y-1">
-              <label className="text-sm text-gray-300">Subscription length (days, optional)</label>
+              <label className="text-sm text-white/70">Subscription length (days, optional)</label>
               <input type="number" min={1} max={3650} {...register("durationDays")} placeholder="auto (365 days)" className={inputCls} />
               {errors.durationDays && <p className="text-red-400 text-xs">{errors.durationDays.message}</p>}
             </div>
             <div className="space-y-1">
-              <label className="text-sm text-gray-300">Star number (1–10, founding only)</label>
+              <label className="text-sm text-white/70">Star number (1–10, founding only)</label>
               <select {...register("starNumber")} className={inputCls}>
                 <option value="">Not a founding customer</option>
                 {freeStarNumbers.length === 0 ? (
@@ -347,28 +347,28 @@ export default function SuperAdminClient({ restaurants, plans, filtered = false,
                   freeStarNumbers.map((n) => <option key={n} value={n}>Star # {n}</option>)
                 )}
               </select>
-              <p className="text-xs text-gray-500">
+              <p className="text-xs text-white/60">
                 {freeStarNumbers.length > 0
                   ? `Free now: ${freeStarNumbers.map((n) => `#${n}`).join(", ")}`
                   : "All 10 star numbers are taken — remove one first."}
               </p>
             </div>
             <div className="space-y-1">
-              <label className="text-sm text-gray-300">Phone</label>
+              <label className="text-sm text-white/70">Phone</label>
               <input type="text" {...register("phone")} placeholder="98xxxxxxxx" className={inputCls} />
             </div>
             <div className="space-y-1">
-              <label className="text-sm text-gray-300">Location (Google Maps Link)</label>
+              <label className="text-sm text-white/70">Location (Google Maps Link)</label>
               <input type="text" {...register("address")} placeholder="https://maps.google.com/..." className={inputCls} />
             </div>
             <div className="col-span-2 flex gap-3 pt-2">
               <button type="submit" disabled={isSubmitting}
-                className="flex items-center gap-2 px-6 py-2.5 bg-purple-500 hover:bg-purple-600 text-white rounded-lg font-medium text-sm transition-colors disabled:opacity-50">
+                className="flex items-center gap-2 px-6 py-2.5 bg-[#7C3AED] hover:bg-[#6D28D9] text-white rounded-lg font-medium text-sm transition-colors disabled:opacity-50">
                 {isSubmitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
                 Create Restaurant
               </button>
               <button type="button" onClick={() => { setShowForm(false); reset({ tableCount: 0, plan: defaultPlanId, starNumber: null }); }}
-                className="px-6 py-2.5 border border-white/20 text-gray-300 rounded-lg text-sm hover:border-white/40 transition-colors">
+                className="px-6 py-2.5 border border-white/20 text-white/70 rounded-lg text-sm hover:border-white/40 transition-colors">
                 Cancel
               </button>
             </div>
@@ -376,12 +376,12 @@ export default function SuperAdminClient({ restaurants, plans, filtered = false,
         </div>
       ) : (
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <p className="text-sm text-gray-500">
+          <p className="text-sm text-white/60">
             {restaurants.length} restaurant{restaurants.length === 1 ? "" : "s"}
             {filtered ? " match this filter" : " on the platform"}
           </p>
           <button onClick={() => setShowForm(true)}
-            className="flex items-center gap-2 px-5 py-2.5 bg-purple-500 hover:bg-purple-600 text-white rounded-xl font-medium text-sm transition-colors">
+            className="flex items-center gap-2 px-5 py-2.5 bg-[#7C3AED] hover:bg-[#6D28D9] text-white rounded-xl font-medium text-sm transition-colors">
             <Plus className="w-4 h-4" />
             Create Restaurant
           </button>
@@ -391,13 +391,13 @@ export default function SuperAdminClient({ restaurants, plans, filtered = false,
       {/* Restaurants List */}
       {restaurants.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-white/15 bg-white/5 px-6 py-14 text-center">
-          <div className="w-12 h-12 mx-auto rounded-xl bg-purple-500/20 flex items-center justify-center">
-            <Building2 className="w-6 h-6 text-purple-300" />
+          <div className="w-12 h-12 mx-auto rounded-xl bg-[#7C3AED]/20 flex items-center justify-center">
+            <Building2 className="w-6 h-6 text-[#C4B5FD]" />
           </div>
           <h2 className="mt-4 text-lg font-semibold text-white">
             {emptyState?.title ?? "No restaurants yet"}
           </h2>
-          <p className="mt-1 text-sm text-gray-400 max-w-md mx-auto">
+          <p className="mt-1 text-sm text-white/60 max-w-md mx-auto">
             {emptyState?.message ?? "Create your first restaurant to get started."}
           </p>
         </div>
@@ -409,7 +409,7 @@ export default function SuperAdminClient({ restaurants, plans, filtered = false,
           return (
             <div key={r.id} className="bg-white/5 border border-white/10 rounded-xl p-5">
               {editing?.id === r.id && (
-                <form onSubmit={editRestaurant} className="mb-4 grid grid-cols-1 md:grid-cols-2 gap-3 rounded-xl border border-purple-500/30 bg-purple-500/10 p-4">
+                <form onSubmit={editRestaurant} className="mb-4 grid grid-cols-1 md:grid-cols-2 gap-3 rounded-xl border border-purple-500/30 bg-[#7C3AED]/10 p-4">
                   <p className="md:col-span-2 text-sm font-semibold text-purple-200">Edit restaurant details &amp; subscription</p>
                   <input name="name" defaultValue={r.name} required className={inputCls} placeholder="Restaurant name" />
                   <input name="phone" defaultValue={r.phone ?? ""} className={inputCls} placeholder="Phone" />
@@ -463,7 +463,7 @@ export default function SuperAdminClient({ restaurants, plans, filtered = false,
                     restaurant on the STAR plan with an active, never-expiring subscription.
                   </p>
                   <div className="md:col-span-2 flex gap-2">
-                    <button disabled={editSaving} className="px-4 py-2 rounded-lg bg-purple-500 text-sm font-medium text-white disabled:opacity-50">
+                    <button disabled={editSaving} className="px-4 py-2 rounded-lg bg-[#7C3AED] text-sm font-medium text-white disabled:opacity-50">
                       {editSaving ? <Loader2 className="w-4 h-4 inline animate-spin mr-1" /> : null}Save changes
                     </button>
                     <button type="button" onClick={() => setEditing(null)} className="px-4 py-2 rounded-lg border border-white/20 text-sm">Cancel</button>
@@ -483,48 +483,48 @@ export default function SuperAdminClient({ restaurants, plans, filtered = false,
                       {deletingId === r.id ? <Loader2 className="w-3 h-3 animate-spin" /> : null}
                       Yes, Delete
                     </button>
-                    <button onClick={() => setConfirmDelete(null)} className="px-3 py-1.5 border border-white/20 text-gray-300 rounded-lg text-xs">Cancel</button>
+                    <button onClick={() => setConfirmDelete(null)} className="px-3 py-1.5 border border-white/20 text-white/70 rounded-lg text-xs">Cancel</button>
                   </div>
                 </div>
               )}
               <div className="flex items-center gap-4">
-                <div className="w-12 h-12 rounded-xl bg-purple-500/20 flex items-center justify-center shrink-0">
-                  <Building2 className="w-6 h-6 text-purple-400" />
+                <div className="w-12 h-12 rounded-xl bg-[#7C3AED]/20 flex items-center justify-center shrink-0">
+                  <Building2 className="w-6 h-6 text-[#A78BFA]" />
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <Link href={`/super-admin/restaurants/${r.id}`} className="font-semibold text-white hover:text-purple-300 transition-colors">
+                    <Link href={`/super-admin/restaurants/${r.id}`} className="font-semibold text-white hover:text-[#C4B5FD] transition-colors">
                       {r.name}
                     </Link>
-                    <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${r.isActive ? "bg-green-500/20 text-green-400" : "bg-red-500/20 text-red-400"}`}>
+                    <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${r.isActive ? "bg-[#15803D]/20 text-green-400" : "bg-red-500/20 text-red-400"}`}>
                       {r.isActive ? "Active" : "Inactive"}
                     </span>
                     <span className={`text-xs px-2 py-0.5 rounded-full font-bold ${planStyle.badge}`}>{planStyle.label}</span>
                     {r.starNumber != null && (
-                      <span className="text-xs px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-300 border border-purple-500/40">
+                      <span className="text-xs px-2 py-0.5 rounded-full bg-[#7C3AED]/20 text-[#C4B5FD] border border-purple-500/40">
                         ⭐ Star #{r.starNumber}
                       </span>
                     )}
                     <span className={`text-xs px-2 py-0.5 rounded-full ${sub.className}`}>{sub.label}</span>
                   </div>
-                  <p className="text-xs text-gray-400">
+                  <p className="text-xs text-white/60">
                     /{r.slug} · joined {formatDateShort(r.createdAt)}
                   </p>
                   {(r.ownerName || r.ownerEmail) && (
-                    <p className="text-xs text-gray-300 truncate">
-                      <span className="inline-flex items-center gap-1 font-medium text-purple-300"><Users className="w-3 h-3" /> {r.ownerName || "Owner"}</span>
-                      <span className="text-gray-400"> · <a href={`mailto:${r.ownerEmail ?? ""}`} className="text-gray-300 hover:text-white">{r.ownerEmail ?? "—"}</a></span>
+                    <p className="text-xs text-white/70 truncate">
+                      <span className="inline-flex items-center gap-1 font-medium text-[#C4B5FD]"><Users className="w-3 h-3" /> {r.ownerName || "Owner"}</span>
+                      <span className="text-white/60"> · <a href={`mailto:${r.ownerEmail ?? ""}`} className="text-white/70 hover:text-white">{r.ownerEmail ?? "—"}</a></span>
                     </p>
                   )}
-                  {r.description && <p className="text-xs text-gray-400 truncate">{r.description}</p>}
-                  {r.starNote && <p className="text-xs text-gray-500 italic">Star note: {r.starNote}</p>}
-                  <div className="flex items-center gap-3 mt-1 text-xs text-gray-400 flex-wrap">
+                  {r.description && <p className="text-xs text-white/60 truncate">{r.description}</p>}
+                  {r.starNote && <p className="text-xs text-white/60 italic">Star note: {r.starNote}</p>}
+                  <div className="flex items-center gap-3 mt-1 text-xs text-white/60 flex-wrap">
                     <span className="flex items-center gap-1"><QrCode className="w-3 h-3" /> {r._count.tables} / {r.tableLimit} QR tables</span>
                     <span className="flex items-center gap-1"><Users className="w-3 h-3" /> {r._count.users} users</span>
                     {r._count.orders !== undefined && <span className="flex items-center gap-1">{r._count.orders} orders</span>}
                     {r.bookingsEnabled && <span className="flex items-center gap-1"><CalendarCheck className="w-3 h-3" /> Bookings on</span>}
                     {!r.neverExpires && (
-                      <span className={`flex items-center gap-1 ${r.autoOff ? "text-amber-300/80" : "text-gray-500"}`}>
+                      <span className={`flex items-center gap-1 ${r.autoOff ? "text-amber-300/80" : "text-white/60"}`}>
                         <Clock3 className="w-3 h-3" /> auto-off {r.autoOff ? "on" : "off"}
                       </span>
                     )}
@@ -532,35 +532,35 @@ export default function SuperAdminClient({ restaurants, plans, filtered = false,
                   </div>
                 </div>
                 <div className="flex flex-col gap-2 shrink-0">
-                  <Link href={`/super-admin/restaurants/${r.id}`} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-purple-500/40 text-purple-300 hover:bg-purple-500/10"><ExternalLink className="w-3.5 h-3.5" /> Manage</Link>
-                  <button onClick={() => setEditing(r)} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-white/20 text-gray-200 hover:bg-white/10"><Pencil className="w-3.5 h-3.5" /> Edit details</button>
+                  <Link href={`/super-admin/restaurants/${r.id}`} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-purple-500/40 text-[#C4B5FD] hover:bg-[#7C3AED]/10"><ExternalLink className="w-3.5 h-3.5" /> Manage</Link>
+                  <button onClick={() => setEditing(r)} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-white/20 text-white/85 hover:bg-white/10"><Pencil className="w-3.5 h-3.5" /> Edit details</button>
                   <button
                     onClick={() => (r.starNumber != null ? removeStar(r) : assignNextStar(r))}
                     disabled={busyId === r.id}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-purple-500/30 text-purple-300 hover:bg-purple-500/10 disabled:opacity-50"
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-purple-500/30 text-[#C4B5FD] hover:bg-[#7C3AED]/10 disabled:opacity-50"
                   >
                     <Star className="w-3.5 h-3.5" /> {r.starNumber != null ? `Remove Star #${r.starNumber}` : "Give Star"}
                   </button>
                   <button
                     onClick={() => extendDays(r.id, 30)}
                     disabled={busyId === r.id}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-white/20 text-gray-200 hover:bg-white/10 disabled:opacity-50"
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-white/20 text-white/85 hover:bg-white/10 disabled:opacity-50"
                   >
                     <Clock3 className="w-3.5 h-3.5" /> Extend 30 days
                   </button>
                   <button onClick={() => toggleBookings(r.id, r.bookingsEnabled)}
                     className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-                      r.bookingsEnabled ? "border border-purple-500/30 text-purple-300 hover:bg-purple-500/10" : "border border-white/20 text-gray-200 hover:bg-white/10"
+                      r.bookingsEnabled ? "border border-purple-500/30 text-[#C4B5FD] hover:bg-[#7C3AED]/10" : "border border-white/20 text-white/85 hover:bg-white/10"
                     }`}>
                     <CalendarCheck className="w-3.5 h-3.5" /> {r.bookingsEnabled ? "Disable bookings" : "Enable bookings"}
                   </button>
                   <button onClick={() => toggleActive(r.id, r.isActive)}
                     className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-                      r.isActive ? "border border-red-500/30 text-red-400 hover:bg-red-500/10" : "border border-green-500/30 text-green-400 hover:bg-green-500/10"
+                      r.isActive ? "border border-red-500/30 text-red-400 hover:bg-red-500/10" : "border border-green-500/30 text-green-400 hover:bg-[#15803D]/10"
                     }`}>
                     {r.isActive ? <><XCircle className="w-3.5 h-3.5" />Deactivate</> : <><CheckCircle className="w-3.5 h-3.5" />Activate</>}
                   </button>
-                  <button onClick={() => resetPassword(r.id)} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-orange-500/30 text-orange-300 hover:bg-orange-500/10"><Users className="w-3.5 h-3.5" /> Reset password</button>
+                  <button onClick={() => resetPassword(r.id)} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-[#7C3AED]/30 text-orange-300 hover:bg-[#7C3AED]/10"><Users className="w-3.5 h-3.5" /> Reset password</button>
                   <button onClick={() => setConfirmDelete(confirmDelete === r.id ? null : r.id)}
                     className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-red-500/20 text-red-400 hover:bg-red-500/10 transition-colors">
                     <Trash2 className="w-3.5 h-3.5" /> Delete

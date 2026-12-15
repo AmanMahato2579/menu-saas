@@ -135,9 +135,9 @@ export default function AddFoodModal({ open, onClose, tableId, tableNumber, curr
 
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm">
-      <div className="relative w-full max-w-lg bg-gray-50 rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col max-h-[92vh] overflow-hidden">
+      <div className="relative w-full max-w-lg bg-muted/40 rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col max-h-[92vh] overflow-hidden">
         {/* Header */}
-        <div className="bg-orange-500 text-white px-5 py-4 flex items-center justify-between">
+        <div className="bg-primary text-white px-5 py-4 flex items-center justify-between">
           <div>
             <h2 className="text-lg font-extrabold">{t(lang, "Add Food", "खाना थप्नुहोस्")}</h2>
             <p className="text-xs text-orange-100">{t(lang, `Table ${tableNumber}`, `टेबल ${tableNumber}`)}</p>
@@ -148,15 +148,15 @@ export default function AddFoodModal({ open, onClose, tableId, tableNumber, curr
         </div>
 
         {/* Category tabs */}
-        <div className="bg-white border-b px-4 py-2.5 flex gap-2 overflow-x-auto">
+        <div className="bg-card border-b px-4 py-2.5 flex gap-2 overflow-x-auto">
           {menu.map((cat) => (
             <button
               key={cat.id}
               onClick={() => setActiveCategory(cat.id)}
               className={`shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all ${
                 activeCategory === cat.id
-                  ? "bg-orange-500 text-white shadow-sm"
-                  : "bg-gray-100 text-gray-600 hover:bg-gray-200"
+                  ? "bg-primary text-white shadow-sm"
+                  : "bg-muted text-muted-foreground hover:bg-muted"
               }`}
             >
               {cat.name}
@@ -167,7 +167,7 @@ export default function AddFoodModal({ open, onClose, tableId, tableNumber, curr
         {/* Items scroll area */}
         <div className="flex-1 overflow-y-auto p-4 space-y-3">
           {!menu.length ? (
-            <div className="text-center py-16 text-gray-400 text-sm">
+            <div className="text-center py-16 text-muted-foreground text-sm">
               {t(lang, "No menu items available. Add items in the Menu section first.", "कुनै मेनु आइटम छैन। पहिले मेनु सेक्सनमा आइटमहरू थप्नुहोस्।")}
             </div>
           ) : (
@@ -176,19 +176,19 @@ export default function AddFoodModal({ open, onClose, tableId, tableNumber, curr
                 ? parseFloat(item.price) * (1 - item.discountPercent / 100)
                 : parseFloat(item.price);
               return (
-                <div key={item.id} className="bg-white rounded-xl border border-gray-200 p-3.5 flex items-center justify-between gap-3">
+                <div key={item.id} className="bg-card rounded-xl border border-border p-3.5 flex items-center justify-between gap-3">
                   <div className="flex-1 min-w-0">
-                    <p className="font-semibold text-gray-900 text-sm">{item.name}</p>
-                    <p className="text-xs text-gray-500 mt-0.5">
+                    <p className="font-semibold text-foreground text-sm">{item.name}</p>
+                    <p className="text-xs text-muted-foreground mt-0.5">
                       {formatCurrency(price, currency)}
                       {item.requiresPreparation === false && (
-                        <span className="ml-2 text-[10px] bg-gray-100 px-1.5 py-0.5 rounded-full">{t(lang, "Serve instantly", "झटपट सेवा")}</span>
+                        <span className="ml-2 text-[10px] bg-muted px-1.5 py-0.5 rounded-full">{t(lang, "Serve instantly", "झटपट सेवा")}</span>
                       )}
                     </p>
                   </div>
                   <button
                     onClick={() => setSelectedModalItem(item)}
-                    className="w-9 h-9 rounded-full bg-orange-500 text-white font-bold text-lg hover:bg-orange-600 flex items-center justify-center shrink-0"
+                    className="w-9 h-9 rounded-full bg-primary text-white font-bold text-lg hover:bg-primary/90 flex items-center justify-center shrink-0"
                   >
                     +
                   </button>
@@ -200,25 +200,25 @@ export default function AddFoodModal({ open, onClose, tableId, tableNumber, curr
 
         {/* Selected tray */}
         {selection.length > 0 && (
-          <div className="bg-white border-t px-4 py-3 max-h-48 overflow-y-auto space-y-2">
+          <div className="bg-card border-t px-4 py-3 max-h-48 overflow-y-auto space-y-2">
             {selection.map((sel, idx) => (
               <div key={`${sel.menuItemId}-${sel.variantId}-${idx}`} className="flex items-center justify-between gap-2">
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium text-gray-800 truncate">
+                  <p className="text-sm font-medium text-foreground truncate">
                     {sel.menuItemName}
-                    {sel.variantName && <span className="text-gray-500"> ({sel.variantName})</span>}
-                    {sel.isSpicy && <span className="text-xs text-red-500"> 🌶️</span>}
+                    {sel.variantName && <span className="text-muted-foreground"> ({sel.variantName})</span>}
+                    {sel.isSpicy && <span className="text-xs text-[#DC2626]"> 🌶️</span>}
                   </p>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
-                  <button onClick={() => changeQty(idx, -1)} className="w-7 h-7 rounded-full border border-gray-200 flex items-center justify-center">
+                  <button onClick={() => changeQty(idx, -1)} className="w-7 h-7 rounded-full border border-border flex items-center justify-center">
                     <Minus className="w-3 h-3" />
                   </button>
                   <span className="font-bold text-sm w-5 text-center">{sel.quantity}</span>
-                  <button onClick={() => changeQty(idx, 1)} className="w-7 h-7 rounded-full bg-orange-500 text-white flex items-center justify-center">
+                  <button onClick={() => changeQty(idx, 1)} className="w-7 h-7 rounded-full bg-primary text-white flex items-center justify-center">
                     <Plus className="w-3 h-3" />
                   </button>
-                  <button onClick={() => removeSelected(idx)} className="text-gray-300 hover:text-red-400">
+                  <button onClick={() => removeSelected(idx)} className="text-muted-foreground hover:text-red-400">
                     <Trash2 className="w-4 h-4" />
                   </button>
                 </div>
@@ -227,7 +227,7 @@ export default function AddFoodModal({ open, onClose, tableId, tableNumber, curr
             <button
               onClick={submit}
               disabled={submitting}
-              className="w-full mt-1 h-11 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold text-sm shadow-lg disabled:opacity-60"
+              className="w-full mt-1 h-11 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 font-bold text-sm shadow-lg disabled:opacity-60"
             >
               {submitting ? (
                 <Loader2 className="w-5 h-5 animate-spin mx-auto" />

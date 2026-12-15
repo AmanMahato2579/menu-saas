@@ -45,7 +45,7 @@ export default function InstallPWA({ language = "EN" }: { language?: string }) {
       <Button
         onClick={handleInstallClick}
         variant="outline"
-        className="w-full flex items-center gap-2 bg-orange-500/10 text-orange-400 border-orange-500/20 hover:bg-orange-500/20 hover:text-orange-300"
+        className="w-full flex items-center gap-2 bg-primary/10 text-primary-text border-border hover:bg-primary/20 hover:text-primary-text"
       >
         <Download className="w-4 h-4" />
         {t(language, "Install App", "एप स्थापना गर्नुहोस्")}

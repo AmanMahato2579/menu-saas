@@ -75,8 +75,8 @@ export default function BillModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-md">
-      <div className="bg-white rounded-3xl shadow-2xl max-w-lg w-full overflow-hidden border border-gray-100 flex flex-col max-h-[92vh]">
-        <div className="bg-gradient-to-r from-orange-500 to-amber-500 text-white p-6 relative">
+      <div className="bg-card rounded-3xl shadow-2xl max-w-lg w-full overflow-hidden border border-border flex flex-col max-h-[92vh]">
+        <div className="brand-gradient text-white p-6 relative">
           <button
             onClick={onClose}
             className="absolute top-5 right-5 w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center text-white"
@@ -102,19 +102,19 @@ export default function BillModal({
         <div className="p-6 overflow-y-auto space-y-4 flex-1">
           {/* SERVED */}
           <div>
-            <p className="text-xs font-bold text-green-700 uppercase tracking-wider mb-2">✓ {lang === "NEP" ? "सेवा भएका" : "Served"}</p>
+            <p className="text-xs font-bold text-[#15803D] uppercase tracking-wider mb-2">✓ {lang === "NEP" ? "सेवा भएका" : "Served"}</p>
             {bill.served.length === 0 ? (
-              <p className="text-xs text-gray-400 pl-1">—</p>
+              <p className="text-xs text-muted-foreground pl-1">—</p>
             ) : (
               <div className="space-y-1.5">
                 {bill.served.map((it) => (
-                  <div key={it.id} className="flex justify-between items-center text-sm bg-green-50/60 rounded-lg px-3 py-2">
-                    <span className="text-gray-800">
+                  <div key={it.id} className="flex justify-between items-center text-sm bg-[#DCFCE7]/60 rounded-lg px-3 py-2">
+                    <span className="text-foreground">
                       {it.menuItemName}
-                      {it.variantName && <span className="text-gray-500"> ({it.variantName})</span>}
-                      <span className="text-green-700 font-bold ml-1.5">× {it.quantity}</span>
+                      {it.variantName && <span className="text-muted-foreground"> ({it.variantName})</span>}
+                      <span className="text-[#15803D] font-bold ml-1.5">× {it.quantity}</span>
                     </span>
-                    <span className="font-semibold text-gray-700">{formatCurrency(it.subtotal, currency)}</span>
+                    <span className="font-semibold text-foreground">{formatCurrency(it.subtotal, currency)}</span>
                   </div>
                 ))}
               </div>
@@ -123,19 +123,19 @@ export default function BillModal({
 
           {/* NOT SERVED */}
           <div>
-            <p className="text-xs font-bold text-orange-700 uppercase tracking-wider mb-2">🔥 {lang === "NEP" ? "अझै सेवा बाँकी" : "Not served yet"}</p>
+            <p className="text-xs font-bold text-primary-text uppercase tracking-wider mb-2">🔥 {lang === "NEP" ? "अझै सेवा बाँकी" : "Not served yet"}</p>
             {bill.newItems.length === 0 && bill.preparing.length === 0 ? (
-              <p className="text-xs text-gray-400 pl-1">—</p>
+              <p className="text-xs text-muted-foreground pl-1">—</p>
             ) : (
               <div className="space-y-1.5">
                 {[...bill.newItems, ...bill.preparing].map((it) => (
-                  <div key={it.id} className="flex justify-between items-center text-sm bg-amber-50/60 rounded-lg px-3 py-2">
-                    <span className="text-gray-800">
+                  <div key={it.id} className="flex justify-between items-center text-sm bg-[#FEF3C7]/60 rounded-lg px-3 py-2">
+                    <span className="text-foreground">
                       {it.menuItemName}
-                      {it.variantName && <span className="text-gray-500"> ({it.variantName})</span>}
-                      <span className="text-orange-600 font-bold ml-1.5">× {it.quantity}</span>
+                      {it.variantName && <span className="text-muted-foreground"> ({it.variantName})</span>}
+                      <span className="text-primary-text font-bold ml-1.5">× {it.quantity}</span>
                     </span>
-                    <span className="font-semibold text-gray-700">{formatCurrency(it.subtotal, currency)}</span>
+                    <span className="font-semibold text-foreground">{formatCurrency(it.subtotal, currency)}</span>
                   </div>
                 ))}
               </div>
@@ -148,7 +148,7 @@ export default function BillModal({
               <p className="text-xs font-bold text-red-400 uppercase tracking-wider mb-2">✕ {lang === "NEP" ? "रद्द" : "Cancelled"}</p>
               <div className="space-y-1">
                 {bill.cancelled.map((it) => (
-                  <div key={it.id} className="flex justify-between text-sm text-gray-400 line-through px-3 py-1">
+                  <div key={it.id} className="flex justify-between text-sm text-muted-foreground line-through px-3 py-1">
                     <span>
                       {it.menuItemName} × {it.quantity}
                     </span>
@@ -160,47 +160,47 @@ export default function BillModal({
           )}
 
           {/* Totals */}
-          <div className="bg-orange-50/60 rounded-2xl p-4 border border-orange-200 space-y-2">
-            <div className="flex justify-between text-sm text-gray-600">
+          <div className="bg-muted/60 rounded-2xl p-4 border border-primary/20 space-y-2">
+            <div className="flex justify-between text-sm text-muted-foreground">
               <span>Subtotal</span>
               <span className="font-semibold">{formatCurrency(bill.subtotal, currency)}</span>
             </div>
             {taxEnabled && applyTax && bill.taxAmount > 0 && (
-              <div className="flex justify-between text-sm text-gray-600">
+              <div className="flex justify-between text-sm text-muted-foreground">
                 <span>Tax / VAT ({taxRate}%)</span>
                 <span className="font-semibold">{formatCurrency(bill.taxAmount, currency)}</span>
               </div>
             )}
             {serviceChargeEnabled && applyServiceCharge && bill.serviceChargeAmount > 0 && (
-              <div className="flex justify-between text-sm text-gray-600">
+              <div className="flex justify-between text-sm text-muted-foreground">
                 <span>Service Charge ({serviceChargeRate}%)</span>
                 <span className="font-semibold">{formatCurrency(bill.serviceChargeAmount, currency)}</span>
               </div>
             )}
-            <div className="border-t border-orange-200 pt-2 flex justify-between items-center">
-              <span className="text-lg font-black text-gray-900">{lang === "NEP" ? "जम्मा" : "Grand Total"}</span>
-              <span className="text-2xl font-black text-orange-600">{formatCurrency(bill.total, currency)}</span>
+            <div className="border-t border-primary/20 pt-2 flex justify-between items-center">
+              <span className="text-lg font-black text-foreground">{lang === "NEP" ? "जम्मा" : "Grand Total"}</span>
+              <span className="text-2xl font-black text-primary-text">{formatCurrency(bill.total, currency)}</span>
             </div>
           </div>
 
           {/* Unserved warning */}
           {!isClosed && unserved > 0 && !confirming && (
-            <div className="bg-amber-50 border border-amber-300 rounded-xl p-3 text-center">
-              <p className="text-xs text-amber-800 font-bold">
+            <div className="bg-[#FEF3C7] border border-amber-300 rounded-xl p-3 text-center">
+              <p className="text-xs text-[#B45309] font-bold">
                 ⚠️ {unserved} item{unserved !== 1 ? "s are" : " is"} still not served yet.
               </p>
             </div>
           )}
           {showChargeNote && unserved > 0 && (
             <div className="bg-red-50 border border-red-300 rounded-xl p-3 text-center">
-              <p className="text-xs text-red-700 font-bold flex items-center justify-center gap-1">
+              <p className="text-xs text-[#DC2626] font-bold flex items-center justify-center gap-1">
                 <AlertTriangle className="w-4 h-4" /> {unserved} item{unserved !== 1 ? "s are" : " is"} still not served.
               </p>
             </div>
           )}
         </div>
 
-        <div className="p-6 bg-gray-50 border-t flex gap-3">
+        <div className="p-6 bg-muted/40 border-t flex gap-3">
           {!isClosed && !confirming && (
             <button
               onClick={() => setConfirming(true)}
@@ -216,7 +216,7 @@ export default function BillModal({
               <button
                 onClick={() => setConfirming(false)}
                 disabled={closing}
-                className="flex-1 h-12 rounded-2xl border border-gray-300 text-gray-700 font-bold text-sm"
+                className="flex-1 h-12 rounded-2xl border border-border text-foreground font-bold text-sm"
               >
                 {lang === "NEP" ? "पछाडि जानुहोस्" : "Go Back"}
               </button>

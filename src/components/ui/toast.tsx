@@ -22,9 +22,9 @@ function ToastItem({ id, title, description, variant = "default", onClose }: Toa
     <div
       className={cn(
         "flex items-start gap-3 rounded-lg border p-4 shadow-lg max-w-sm w-full",
-        variant === "destructive" && "border-red-200 bg-red-50 text-red-900",
-        variant === "success" && "border-green-200 bg-green-50 text-green-900",
-        variant === "default" && "border-gray-200 bg-white text-gray-900"
+        variant === "destructive" && "border-[#FECACA] bg-red-50 text-red-900",
+        variant === "success" && "border-[#BBF7D0] bg-[#DCFCE7] text-green-900",
+        variant === "default" && "border-border bg-card text-foreground"
       )}
     >
       <div className="flex-1">

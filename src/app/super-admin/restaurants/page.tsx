@@ -102,7 +102,7 @@ export default async function RestaurantsPage({ searchParams }: Props) {
       <div className="flex items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold">Restaurants</h1>
-          <p className="text-gray-400 text-sm mt-1">
+          <p className="text-muted-foreground text-sm mt-1">
             Onboard restaurants, manage subscriptions and packages, review usage and star assignments.
           </p>
         </div>
@@ -110,7 +110,7 @@ export default async function RestaurantsPage({ searchParams }: Props) {
       </div>
 
       {(filter !== "all" || planFilter) && (
-        <div className="rounded-xl border border-purple-500/30 bg-purple-500/10 px-4 py-3">
+        <div className="rounded-xl border border-purple-500/30 bg-[#7C3AED]/10 px-4 py-3">
           <p className="text-sm text-purple-100">
             {bannerText}
             <span className="text-purple-200/80"> · {rows.length} found</span>

@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { t } from "@/lib/i18n";
 import ServiceTables from "./ServiceTables";
 
-export const metadata = { title: "Take Order – MenuQR Admin" };
+export const metadata = { title: "Take Order – Qevyra Admin" };
 export const dynamic = "force-dynamic";
 
 export default async function ServicePage() {
@@ -33,10 +33,10 @@ export default async function ServicePage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-gray-900">
+        <h1 className="text-2xl font-bold text-foreground">
           {t(lang, "Take Order", "अर्डर लिनुहोस्")}
         </h1>
-        <p className="text-gray-500 text-sm mt-1">
+        <p className="text-muted-foreground text-sm mt-1">
           {t(
             lang,
             "Serve food for tables right from the counter",

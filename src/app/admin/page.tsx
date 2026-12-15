@@ -5,9 +5,9 @@ import { formatCurrency } from "@/lib/utils";
 import { t } from "@/lib/i18n";
 import Link from "next/link";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Wallet, CalendarDays, Armchair, LayoutGrid, Clock, ChefHat } from "lucide-react";
+import { Wallet, CalendarDays, Armchair, LayoutGrid, Clock, ChefHat, ArrowRight } from "lucide-react";
 
-export const metadata = { title: "Dashboard – MenuQR Admin" };
+export const metadata = { title: "Dashboard" };
 
 export default async function AdminDashboard() {
   const user = await requireRestaurantAdmin();
@@ -22,39 +22,38 @@ export default async function AdminDashboard() {
     : null;
   const plan = planRow?.name ?? (planId ? planId.replace(/_/g, " ") : "No plan");
   const lang = restaurant?.language ?? "EN";
-  const planColor = "bg-purple-50 text-purple-700 border-purple-200";
 
   const statCards = [
-    { label: t(lang, "Revenue Today", "आजको कमाइ"), value: formatCurrency(Number(stats.todaySales)), icon: Wallet, color: "text-green-600", bg: "bg-green-50" },
-    { label: t(lang, "Sessions Today", "आजका सेसनहरू"), value: stats.todaySessions, icon: CalendarDays, color: "text-blue-600", bg: "bg-blue-50" },
-    { label: t(lang, "Active Tables", "चालू टेबलहरू"), value: stats.activeTables, icon: Armchair, color: "text-orange-600", bg: "bg-orange-50" },
-    { label: t(lang, "Total Tables", "जम्मा टेबलहरू"), value: stats.totalTables, icon: LayoutGrid, color: "text-purple-600", bg: "bg-purple-50" },
+    { label: t(lang, "Revenue today", "आजको कमाइ"), value: formatCurrency(Number(stats.todaySales)), icon: Wallet, color: "text-[#15803D]", bg: "bg-[#DCFCE7]" },
+    { label: t(lang, "Sessions today", "आजका सेसनहरू"), value: stats.todaySessions, icon: CalendarDays, color: "text-primary-text", bg: "bg-primary/10" },
+    { label: t(lang, "Active tables", "चालू टेबलहरू"), value: stats.activeTables, icon: Armchair, color: "text-[#B45309]", bg: "bg-[#FEF3C7]" },
+    { label: t(lang, "Total tables", "जम्मा टेबलहरू"), value: stats.totalTables, icon: LayoutGrid, color: "text-primary-text", bg: "bg-primary/5" },
   ];
 
   return (
     <div className="space-y-6">
-      <div className="flex items-start justify-between gap-4">
+      <div className="flex items-start justify-between gap-4 flex-wrap">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">{t(lang, "Dashboard", "ड्यासबोर्ड")}</h1>
-          <p className="text-gray-500 text-sm mt-1">{t(lang, "Overview of your restaurant today", "आज तपाईंको रेस्टुरेन्टको अवलोकन")}</p>
+          <h1 className="text-2xl font-semibold text-foreground font-heading">{t(lang, "Dashboard", "ड्यासबोर्ड")}</h1>
+          <p className="text-muted-foreground text-sm mt-1">{t(lang, "An overview of your business today.", "आज तपाईंको व्यवसायको अवलोकन।")}</p>
         </div>
-        <span className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-bold border ${planColor}`}>
+        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium border border-border bg-muted text-foreground">
           {plan}
-          <span className="text-xs font-normal opacity-70">{t(lang, "Plan", "योजना")}</span>
+          <span className="text-xs font-normal text-muted-foreground">{t(lang, "plan", "योजना")}</span>
         </span>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {statCards.map(({ label, value, icon: Icon, color, bg }) => (
-          <Card key={label} className="hover:shadow-md transition-shadow">
+          <Card key={label}>
             <CardContent className="p-6">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm text-gray-500 font-medium">{label}</p>
-                  <p className={`text-3xl font-bold mt-1 ${color}`}>{value}</p>
+              <div className="flex items-center justify-between gap-4">
+                <div className="min-w-0">
+                  <p className="text-sm text-muted-foreground font-medium">{label}</p>
+                  <p className={`text-3xl font-semibold mt-1 font-heading ${color}`}>{value}</p>
                 </div>
-                <div className={`w-12 h-12 rounded-xl ${bg} flex items-center justify-center`}>
-                  <Icon className={`w-6 h-6 ${color}`} />
+                <div className={`w-12 h-12 rounded-full ${bg} flex items-center justify-center shrink-0`}>
+                  <Icon className={`w-6 h-6 ${color}`} aria-hidden="true" />
                 </div>
               </div>
             </CardContent>
@@ -62,34 +61,33 @@ export default async function AdminDashboard() {
         ))}
       </div>
 
-      {/* Quick actions */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <Card className="border-orange-100 bg-gradient-to-br from-orange-50 to-amber-50">
+        <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-base text-orange-700 flex items-center gap-2">
-              <Clock className="w-4 h-4" /> {t(lang, "Pending Orders", "पेन्डिङ अर्डरहरू")}
+            <CardTitle className="text-base text-foreground flex items-center gap-2 font-heading">
+              <Clock className="w-4 h-4 text-primary-text" aria-hidden="true" /> {t(lang, "Pending orders", "पेन्डिङ अर्डरहरू")}
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-4xl font-extrabold text-orange-600">{stats.pendingCount}</p>
-            <p className="text-sm text-orange-500 mt-1">{t(lang, "orders waiting for your reply", "तपाईंको जवाफ पर्खिरहेका अर्डरहरू")}</p>
-            <Link href="/admin/orders" className="inline-block mt-3 text-sm font-medium text-orange-600 hover:underline">
-              {t(lang, "Review & Accept →", "हेर्नुहोस् र स्वीकार गर्नुहोस् →")}
+            <p className="text-4xl font-semibold text-primary-text font-heading">{stats.pendingCount}</p>
+            <p className="text-sm text-muted-foreground mt-1">{t(lang, "Orders waiting for your reply.", "तपाईंको जवाफ पर्खिरहेका अर्डरहरू।")}</p>
+            <Link href="/admin/orders" className="inline-flex items-center gap-1.5 mt-4 text-sm font-medium text-primary-text hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm">
+              {t(lang, "Review orders", "अर्डर हेर्नुहोस्")} <ArrowRight className="w-4 h-4" aria-hidden="true" />
             </Link>
           </CardContent>
         </Card>
 
-        <Card className="border-blue-100 bg-gradient-to-br from-blue-50 to-indigo-50">
+        <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-base text-blue-700 flex items-center gap-2">
-              <ChefHat className="w-4 h-4" /> {t(lang, "In Kitchen", "किचनमा")}
+            <CardTitle className="text-base text-foreground flex items-center gap-2 font-heading">
+              <ChefHat className="w-4 h-4 text-primary-text" aria-hidden="true" /> {t(lang, "In kitchen", "किचनमा")}
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-4xl font-extrabold text-blue-600">{stats.preparingItems}</p>
-            <p className="text-sm text-blue-500 mt-1">{t(lang, "items cooking right now", "अहिले पाकिरहेका परिकारहरू")}</p>
-            <Link href="/admin/service" className="inline-block mt-3 text-sm font-medium text-blue-600 hover:underline">
-              {t(lang, "Open Service Desk →", "सेवा डेस्क खोल्नुहोस् →")}
+            <p className="text-4xl font-semibold text-primary-text font-heading">{stats.preparingItems}</p>
+            <p className="text-sm text-muted-foreground mt-1">{t(lang, "Items being prepared right now.", "अहिले तयार भइरहेका परिकारहरू।")}</p>
+            <Link href="/admin/service" className="inline-flex items-center gap-1.5 mt-4 text-sm font-medium text-primary-text hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm">
+              {t(lang, "Open service desk", "सेवा डेस्क खोल्नुहोस्")} <ArrowRight className="w-4 h-4" aria-hidden="true" />
             </Link>
           </CardContent>
         </Card>

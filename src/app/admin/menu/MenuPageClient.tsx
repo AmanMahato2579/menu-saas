@@ -76,7 +76,7 @@ function DropLine({ show, before }: { show: boolean; before: boolean }) {
   if (!show) return null;
   return (
     <div
-      className={`pointer-events-none absolute inset-x-2 h-0.5 rounded-full bg-orange-500 shadow-sm ${
+      className={`pointer-events-none absolute inset-x-2 h-0.5 rounded-full bg-primary shadow-sm ${
         before ? "top-0" : "bottom-0"
       }`}
     />
@@ -332,12 +332,12 @@ export default function MenuPageClient({ categories }: Props) {
     return (
       <Card className="border-dashed">
         <CardContent className="py-16 text-center">
-          <p className="text-gray-500 text-lg font-medium">No categories yet</p>
-          <p className="text-gray-400 text-sm mt-1">
+          <p className="text-muted-foreground text-lg font-medium">No categories yet</p>
+          <p className="text-muted-foreground text-sm mt-1">
             Start by creating a category, then add menu items. Drag categories to reorder them.
           </p>
           <Link href="/admin/menu/categories">
-            <Button className="mt-4 bg-orange-500 hover:bg-orange-600 text-white">
+            <Button className="mt-4 bg-primary text-primary-foreground hover:bg-primary/90">
               Create Category
             </Button>
           </Link>
@@ -348,7 +348,7 @@ export default function MenuPageClient({ categories }: Props) {
 
   const gripProps = (kind: DragKind, id: string, parentId?: string) => ({
     className:
-      "cursor-grab active:cursor-grabbing text-gray-300 hover:text-orange-400 transition-colors touch-none select-none",
+      "cursor-grab active:cursor-grabbing text-muted-foreground hover:text-primary-text transition-colors touch-none select-none",
     title: "Drag to reorder",
     "data-grip-kind": kind,
     "data-grip-id": id,
@@ -365,11 +365,11 @@ export default function MenuPageClient({ categories }: Props) {
     <div className="space-y-4">
       {/* View toggle */}
       <div className="flex items-center justify-between">
-        <div className="inline-flex rounded-lg border border-gray-200 bg-white p-0.5">
+        <div className="inline-flex rounded-lg border border-border bg-card p-0.5">
           <button
             onClick={() => setView("manage")}
             className={`px-4 py-1.5 rounded-md text-sm font-medium transition-colors ${
-              view === "manage" ? "bg-orange-500 text-white" : "text-gray-600 hover:bg-gray-100"
+              view === "manage" ? "bg-primary text-white" : "text-muted-foreground hover:bg-muted"
             }`}
           >
             Manage Menu
@@ -377,14 +377,14 @@ export default function MenuPageClient({ categories }: Props) {
           <button
             onClick={() => setView("availability")}
             className={`px-4 py-1.5 rounded-md text-sm font-medium transition-colors ${
-              view === "availability" ? "bg-orange-500 text-white" : "text-gray-600 hover:bg-gray-100"
+              view === "availability" ? "bg-primary text-white" : "text-muted-foreground hover:bg-muted"
             }`}
           >
             <Power className="inline w-3.5 h-3.5 mr-1" />
             Availability
           </button>
         </div>
-        <span className="text-xs text-gray-400">
+        <span className="text-xs text-muted-foreground">
           {view === "manage"
             ? "Drag to reorder · toggle availability"
             : "On/Off for items & each variant"}
@@ -412,7 +412,7 @@ export default function MenuPageClient({ categories }: Props) {
                 }`}
               >
                 <CardHeader
-                  className="py-3 cursor-pointer hover:bg-gray-50 transition-colors"
+                  className="py-3 cursor-pointer hover:bg-muted/40 transition-colors"
                   onClick={() => toggleExpand(category.id)}
                 >
                   <div className="flex items-center justify-between">
@@ -421,15 +421,15 @@ export default function MenuPageClient({ categories }: Props) {
                         <GripVertical className="w-4 h-4" />
                       </span>
                       {expanded[category.id] ? (
-                        <ChevronDown className="w-4 h-4 text-gray-400" />
+                        <ChevronDown className="w-4 h-4 text-muted-foreground" />
                       ) : (
-                        <ChevronRight className="w-4 h-4 text-gray-400" />
+                        <ChevronRight className="w-4 h-4 text-muted-foreground" />
                       )}
                       <CardTitle className="text-base">{category.name}</CardTitle>
                       <Badge variant={category.isActive ? "success" : "secondary"}>
                         {category.isActive ? "Active" : "Inactive"}
                       </Badge>
-                      <span className="text-sm text-gray-400">
+                      <span className="text-sm text-muted-foreground">
                         {category.menuItems.length} items
                       </span>
                     </div>
@@ -437,7 +437,7 @@ export default function MenuPageClient({ categories }: Props) {
                       <Link
                         href={`/admin/menu/categories?edit=${category.id}`}
                         onClick={(e) => e.stopPropagation()}
-                        className="text-gray-400 hover:text-orange-500 transition-colors"
+                        className="text-muted-foreground hover:text-primary-text transition-colors"
                         title="Edit category"
                       >
                         <Pencil className="w-4 h-4" />
@@ -457,7 +457,7 @@ export default function MenuPageClient({ categories }: Props) {
                 {expanded[category.id] && (
                   <CardContent className="p-0">
                     {category.menuItems.length === 0 ? (
-                      <div className="py-8 text-center text-gray-400 text-sm border-t">
+                      <div className="py-8 text-center text-muted-foreground text-sm border-t">
                         No items in this category yet.
                       </div>
                     ) : (
@@ -471,8 +471,8 @@ export default function MenuPageClient({ categories }: Props) {
                               data-row-kind="item"
                               data-row-id={item.id}
                               data-row-parent={category.id}
-                              className={`relative flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-4 hover:bg-gray-50/50 transition-colors border-b last:border-b-0 sm:flex-nowrap sm:gap-4 sm:px-6 ${
-                                itemOver ? "bg-orange-50/70" : ""
+                              className={`relative flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-4 hover:bg-muted/40/50 transition-colors border-b last:border-b-0 sm:flex-nowrap sm:gap-4 sm:px-6 ${
+                                itemOver ? "bg-muted/70" : ""
                               }`}
                             >
                               <DropLine show={!!itemOver} before={itemOver?.before ?? false} />
@@ -489,7 +489,7 @@ export default function MenuPageClient({ categories }: Props) {
                                   className="w-12 h-12 rounded-lg object-cover shrink-0"
                                 />
                               ) : (
-                                <div className="w-12 h-12 rounded-lg bg-gray-100 flex items-center justify-center shrink-0 text-gray-300 text-xl">
+                                <div className="w-12 h-12 rounded-lg bg-muted flex items-center justify-center shrink-0 text-muted-foreground text-xl">
                                   🍽️
                                 </div>
                               )}
@@ -497,7 +497,7 @@ export default function MenuPageClient({ categories }: Props) {
                               {/* Info */}
                               <div className="flex-1 min-w-0 basis-full sm:basis-auto">
                                 <div className="flex items-center gap-2 flex-wrap">
-                                  <p className="font-medium text-gray-900 text-sm">{item.name}</p>
+                                  <p className="font-medium text-foreground text-sm">{item.name}</p>
                                   {item.hasSpicyOption && (
                                     <Flame className="w-3.5 h-3.5 text-red-400" />
                                   )}
@@ -507,10 +507,10 @@ export default function MenuPageClient({ categories }: Props) {
                                   <span
                                     className={`text-[10px] px-1.5 py-0.5 rounded font-semibold ${
                                       item.foodType === "NON_VEG"
-                                        ? "bg-red-100 text-red-700"
+                                        ? "bg-[#FEE2E2] text-[#DC2626]"
                                         : item.foodType === "NONE"
-                                        ? "bg-gray-100 text-gray-700"
-                                        : "bg-green-100 text-green-700"
+                                        ? "bg-muted text-foreground"
+                                        : "bg-[#DCFCE7] text-[#15803D]"
                                     }`}
                                   >
                                     {item.foodType === "NON_VEG"
@@ -521,7 +521,7 @@ export default function MenuPageClient({ categories }: Props) {
                                   </span>
                                 </div>
                                 {item.description && (
-                                  <p className="text-xs text-gray-400 truncate">{item.description}</p>
+                                  <p className="text-xs text-muted-foreground truncate">{item.description}</p>
                                 )}
 
                                 {/* Variants (draggable, like items) */}
@@ -538,10 +538,10 @@ export default function MenuPageClient({ categories }: Props) {
                                           data-row-parent={item.id}
                                           className={`relative flex flex-wrap items-center gap-x-2 gap-y-1 rounded-md border px-2 py-1 ${
                                             variant.isAvailable
-                                              ? "border-green-200 bg-green-50/50"
-                                              : "border-gray-200 bg-gray-50"
+                                              ? "border-[#BBF7D0] bg-[#DCFCE7]/50"
+                                              : "border-border bg-muted/40"
                                           } ${
-                                            variantOver ? "ring-1 ring-orange-400 bg-orange-50/70" : ""
+                                            variantOver ? "ring-1 ring-orange-400 bg-muted/70" : ""
                                           }`}
                                         >
                                           <DropLine
@@ -551,10 +551,10 @@ export default function MenuPageClient({ categories }: Props) {
                                           <span {...gripProps("variant", variant.id, item.id)}>
                                             <GripVertical className="w-3.5 h-3.5" />
                                           </span>
-                                          <span className="text-xs font-medium text-gray-800">
+                                          <span className="text-xs font-medium text-foreground">
                                             {variant.name}
                                           </span>
-                                          <span className="text-xs text-gray-400">
+                                          <span className="text-xs text-muted-foreground">
                                             {formatCurrency(variant.price)}
                                           </span>
                                           <button
@@ -568,8 +568,8 @@ export default function MenuPageClient({ categories }: Props) {
                                             title="Toggle variant availability"
                                             className={`ml-auto text-[10px] px-2 py-0.5 rounded-full font-medium border transition-colors ${
                                               variant.isAvailable
-                                                ? "bg-green-100 text-green-700 border-green-200 hover:bg-green-200"
-                                                : "bg-gray-100 text-gray-400 border-gray-200 hover:bg-gray-200"
+                                                ? "bg-[#DCFCE7] text-[#15803D] border-[#BBF7D0] hover:bg-[#BBF7D0]"
+                                                : "bg-muted text-muted-foreground border-border hover:bg-muted"
                                             }`}
                                           >
                                             {variant.isAvailable ? "🟢" : "⚪"}
@@ -582,7 +582,7 @@ export default function MenuPageClient({ categories }: Props) {
                               </div>
 
                               {/* Price */}
-                              <p className="font-semibold text-gray-900 text-sm shrink-0">
+                              <p className="font-semibold text-foreground text-sm shrink-0">
                                 {formatCurrency(item.price)}
                               </p>
 
@@ -591,8 +591,8 @@ export default function MenuPageClient({ categories }: Props) {
                                 onClick={() => toggleAvailability(item.id, item.isAvailable)}
                                 className={`text-xs px-2.5 py-1 rounded-full font-medium transition-colors shrink-0 ${
                                   item.isAvailable
-                                    ? "bg-green-100 text-green-700 hover:bg-green-200"
-                                    : "bg-gray-100 text-gray-500 hover:bg-gray-200"
+                                    ? "bg-[#DCFCE7] text-[#15803D] hover:bg-[#BBF7D0]"
+                                    : "bg-muted text-muted-foreground hover:bg-muted"
                                 }`}
                               >
                                 {item.isAvailable ? "Available" : "Unavailable"}
@@ -601,13 +601,13 @@ export default function MenuPageClient({ categories }: Props) {
                               {/* Actions */}
                               <div className="flex items-center gap-1 shrink-0">
                                 <Link href={`/admin/menu/items/${item.id}/edit`}>
-                                  <button className="p-1.5 rounded-md hover:bg-gray-100 text-gray-400 hover:text-gray-600 transition-colors">
+                                  <button className="p-1.5 rounded-md hover:bg-muted text-muted-foreground hover:text-muted-foreground transition-colors">
                                     <Pencil className="w-4 h-4" />
                                   </button>
                                 </Link>
                                 <button
                                   onClick={() => deleteItem(item.id)}
-                                  className="p-1.5 rounded-md hover:bg-red-50 text-gray-400 hover:text-red-500 transition-colors"
+                                  className="p-1.5 rounded-md hover:bg-[#FEE2E2] text-muted-foreground hover:text-[#DC2626] transition-colors"
                                 >
                                   <Trash2 className="w-4 h-4" />
                                 </button>
@@ -625,7 +625,7 @@ export default function MenuPageClient({ categories }: Props) {
             );
           })}
 
-          <p className="text-xs text-gray-400 text-center">
+          <p className="text-xs text-muted-foreground text-center">
             Drag the <GripVertical className="inline w-3.5 h-3.5" /> handle to reorder categories,
             items, and item variants.
           </p>
@@ -635,7 +635,7 @@ export default function MenuPageClient({ categories }: Props) {
       {/* Drag ghost */}
       {drag && ghostPos && (
         <div
-          className="pointer-events-none fixed z-50 -translate-x-1/2 -translate-y-1/2 flex items-center gap-2 rounded-lg bg-orange-500 text-white text-xs font-medium px-3 py-1.5 shadow-lg"
+          className="pointer-events-none fixed z-50 -translate-x-1/2 -translate-y-1/2 flex items-center gap-2 rounded-lg bg-primary text-white text-xs font-medium px-3 py-1.5 shadow-lg"
           style={{ left: ghostPos.x, top: ghostPos.y }}
         >
           <GripVertical className="w-3.5 h-3.5" />
@@ -657,32 +657,32 @@ function AvailabilityView({ categories, onToggleItem, onToggleVariant }: Availab
     <div className="space-y-6">
       {categories.length === 0 ? (
         <Card className="border-dashed">
-          <CardContent className="py-12 text-center text-gray-400">
+          <CardContent className="py-12 text-center text-muted-foreground">
             No categories yet.
           </CardContent>
         </Card>
       ) : (
         categories.map((category) => (
           <Card key={category.id} className="overflow-hidden">
-            <CardHeader className="py-3 px-5 bg-gray-50/80">
-              <CardTitle className="text-sm font-semibold text-gray-700">
+            <CardHeader className="py-3 px-5 bg-muted/40/80">
+              <CardTitle className="text-sm font-semibold text-foreground">
                 {category.name}
-                <span className="ml-2 text-xs font-normal text-gray-400">
+                <span className="ml-2 text-xs font-normal text-muted-foreground">
                   {category.menuItems.length} items
                 </span>
               </CardTitle>
             </CardHeader>
             <CardContent className="p-0">
               {category.menuItems.length === 0 ? (
-                <p className="py-6 text-center text-gray-400 text-sm">No items.</p>
+                <p className="py-6 text-center text-muted-foreground text-sm">No items.</p>
               ) : (
                 <div className="divide-y">
                   {category.menuItems.map((item) => (
                     <div key={item.id} className="px-5 py-3">
                       <div className="flex items-center gap-3">
                         <p className="flex-1 min-w-0">
-                          <span className="text-sm font-medium text-gray-900">{item.name}</span>
-                          <span className="ml-2 text-xs text-gray-400">{formatCurrency(item.price)}</span>
+                          <span className="text-sm font-medium text-foreground">{item.name}</span>
+                          <span className="ml-2 text-xs text-muted-foreground">{formatCurrency(item.price)}</span>
                         </p>
                         <Switch
                           checked={item.isAvailable}
@@ -692,12 +692,12 @@ function AvailabilityView({ categories, onToggleItem, onToggleVariant }: Availab
                       </div>
 
                       {item.variants && item.variants.length > 0 && (
-                        <div className="mt-2 ml-4 space-y-1.5 border-l-2 border-gray-100 pl-4">
+                        <div className="mt-2 ml-4 space-y-1.5 border-l-2 border-border pl-4">
                           {item.variants.map((variant) => (
                             <div key={variant.id} className="flex items-center gap-3">
                               <p className="flex-1 min-w-0">
-                                <span className="text-sm text-gray-700">{variant.name}</span>
-                                <span className="ml-2 text-xs text-gray-400">
+                                <span className="text-sm text-foreground">{variant.name}</span>
+                                <span className="ml-2 text-xs text-muted-foreground">
                                   {formatCurrency(variant.price)}
                                 </span>
                               </p>

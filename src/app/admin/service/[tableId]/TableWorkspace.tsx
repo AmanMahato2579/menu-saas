@@ -179,9 +179,9 @@ export default function TableWorkspace({
       <div>
         <div className="flex items-center gap-2 mb-2">
           <span className={`h-2.5 w-2.5 rounded-full ${className}`} />
-          <h3 className="text-sm font-bold text-gray-700">
+          <h3 className="text-sm font-bold text-foreground">
             {label}{" "}
-            <span className="text-gray-400 font-medium">({itemList.length})</span>
+            <span className="text-muted-foreground font-medium">({itemList.length})</span>
           </h3>
           {icon}
         </div>
@@ -208,27 +208,27 @@ export default function TableWorkspace({
   };
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-muted/40">
       {/* Header */}
-      <div className="bg-white border-b sticky top-0 z-30">
+      <div className="bg-card border-b sticky top-0 z-30">
         <div className="max-w-3xl mx-auto px-4 py-3">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
               <Link
                 href="/admin/service"
-                className="w-9 h-9 rounded-full border border-gray-200 flex items-center justify-center text-gray-500 hover:bg-gray-50 shrink-0"
+                className="w-9 h-9 rounded-full border border-border flex items-center justify-center text-muted-foreground hover:bg-muted/40 shrink-0"
               >
                 <ChevronLeft className="w-5 h-5" />
               </Link>
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
-                  <h1 className="text-xl font-black text-gray-900">Table {table.tableNumber}</h1>
+                  <h1 className="text-xl font-black text-foreground">Table {table.tableNumber}</h1>
                   {sessionMeta && (
                     <Badge
                       className={`${
                         isClosed
-                          ? "bg-gray-100 text-gray-600 border-gray-200"
-                          : "bg-green-100 text-green-700 border-green-200"
+                          ? "bg-muted text-muted-foreground border-border"
+                          : "bg-[#DCFCE7] text-[#15803D] border-[#BBF7D0]"
                       } border`}
                     >
                       {isClosed ? t(lang, "Closed", "बन्द") : t(lang, "Open", "खुला")}
@@ -236,7 +236,7 @@ export default function TableWorkspace({
                   )}
                 </div>
                 {sessionMeta?.customerName && (
-                  <p className="text-xs text-gray-500 flex items-center gap-1 truncate">
+                  <p className="text-xs text-muted-foreground flex items-center gap-1 truncate">
                     <User className="w-3 h-3" /> {sessionMeta.customerName}
                   </p>
                 )}
@@ -246,7 +246,7 @@ export default function TableWorkspace({
               <button
                 onClick={() => setAddOpen(true)}
                 className={`h-11 px-4 rounded-xl text-sm font-bold text-white flex items-center gap-1.5 shadow-lg transition-transform active:scale-95 ${
-                  isClosed ? "bg-gray-400" : "bg-orange-500 hover:bg-orange-600 shadow-orange-500/30"
+                  isClosed ? "bg-gray-400" : "bg-primary hover:bg-primary/90 "
                 }`}
               >
                 <Plus className="w-4 h-4" /> {lang === "NEP" ? "थप्नुहोस्" : "Add Food"}
@@ -254,7 +254,7 @@ export default function TableWorkspace({
               {sessionMeta && !isClosed && (
                 <button
                   onClick={() => setTransferOpen(true)}
-                  className="h-11 px-3 rounded-xl text-sm font-bold text-gray-700 bg-gray-100 hover:bg-gray-200 flex items-center gap-1.5 transition-colors"
+                  className="h-11 px-3 rounded-xl text-sm font-bold text-foreground bg-muted hover:bg-muted flex items-center gap-1.5 transition-colors"
                   title={t(lang, "Move or merge table", "टेबल सार्नुहोस् वा मिलाउनुहोस्")}
                 >
                   <ArrowRightLeft className="w-4 h-4" />
@@ -276,20 +276,20 @@ export default function TableWorkspace({
 
       <div className="max-w-3xl mx-auto px-4 py-5 space-y-6">
         {pollFailed && (
-          <div className="bg-red-50 border border-red-200 text-red-700 text-xs rounded-xl px-3 py-2">
+          <div className="bg-red-50 border border-[#FECACA] text-[#DC2626] text-xs rounded-xl px-3 py-2">
             Connection lost — retrying…
           </div>
         )}
 
         {transfers.length > 0 && (
-          <div className="bg-white rounded-2xl border border-gray-200 p-4">
-            <p className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2 flex items-center gap-1.5">
+          <div className="bg-card rounded-2xl border border-border p-4">
+            <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-2 flex items-center gap-1.5">
               <ArrowRightLeft className="w-3.5 h-3.5" /> {t(lang, "Table history", "टेबल इतिहास")}
             </p>
             <ul className="space-y-1.5">
               {transfers.map((transfer) => (
-                <li key={transfer.id} className="text-xs text-gray-600 flex flex-wrap items-center gap-x-2">
-                  <span className="font-semibold text-gray-800">
+                <li key={transfer.id} className="text-xs text-muted-foreground flex flex-wrap items-center gap-x-2">
+                  <span className="font-semibold text-foreground">
                     {transfer.type === "MERGE"
                       ? t(lang, "Bill merged", "बिल मिलाइयो")
                       : transfer.type === "SWAP"
@@ -300,8 +300,8 @@ export default function TableWorkspace({
                     {t(lang, "Table", "टेबल")} {transfer.fromTable.tableNumber} → {t(lang, "Table", "टेबल")}{" "}
                     {transfer.toTable.tableNumber}
                   </span>
-                  <span className="text-gray-400">{formatDateTimeShort(transfer.createdAt)}</span>
-                  {transfer.reason && <span className="text-gray-400 italic">· {transfer.reason}</span>}
+                  <span className="text-muted-foreground">{formatDateTimeShort(transfer.createdAt)}</span>
+                  {transfer.reason && <span className="text-muted-foreground italic">· {transfer.reason}</span>}
                 </li>
               ))}
             </ul>
@@ -310,58 +310,58 @@ export default function TableWorkspace({
 
         {!sessionMeta ? (
           /* No active session */
-          <div className="bg-white rounded-3xl border-2 border-dashed border-gray-200 p-10 text-center">
-            <div className="w-16 h-16 mx-auto rounded-2xl bg-orange-50 flex items-center justify-center text-3xl mb-4">
-              <ChefHat className="w-8 h-8 text-orange-400" />
+          <div className="bg-card rounded-3xl border-2 border-dashed border-border p-10 text-center">
+            <div className="w-16 h-16 mx-auto rounded-2xl bg-muted flex items-center justify-center text-3xl mb-4">
+              <ChefHat className="w-8 h-8 text-primary-text" />
             </div>
-            <h2 className="text-lg font-bold text-gray-800">
+            <h2 className="text-lg font-bold text-foreground">
               Table {table.tableNumber} — {lang === "NEP" ? "खाली छ" : "no active session"}
             </h2>
-            <p className="text-sm text-gray-500 mt-1 mb-6">
+            <p className="text-sm text-muted-foreground mt-1 mb-6">
               {lang === "NEP"
                 ? "पाहुनाले QR स्क्यान गर्दा वा तलको बटनबाट सेसन सुरु हुन्छ।"
                 : "Start one now, or let a customer scan the QR on this table."}
             </p>
             <button
               onClick={() => setAddOpen(true)}
-              className="mx-auto h-12 px-6 rounded-2xl bg-orange-500 hover:bg-orange-600 text-white font-bold text-sm shadow-lg flex items-center gap-2"
+              className="mx-auto h-12 px-6 rounded-2xl bg-primary text-primary-foreground hover:bg-primary/90 font-bold text-sm shadow-lg flex items-center gap-2"
             >
               <Plus className="w-5 h-5" /> {lang === "NEP" ? "अर्डर सुरु गर्नुहोस्" : "Start Order"}
             </button>
           </div>
         ) : isClosed ? (
-          <div className="bg-white rounded-3xl border border-gray-200 p-10 text-center">
+          <div className="bg-card rounded-3xl border border-border p-10 text-center">
             <p className="text-4xl mb-3">🧾</p>
-            <h2 className="text-lg font-bold text-gray-800">
+            <h2 className="text-lg font-bold text-foreground">
               {lang === "NEP" ? "सेसन बन्द भयो" : "Session closed"}
             </h2>
-            <p className="text-sm text-gray-500 mt-1">
+            <p className="text-sm text-muted-foreground mt-1">
               {lang === "NEP"
                 ? "यो टेबल अर्को पाहुनाका लागि तयार छ।"
                 : "This table is ready for its next guests."}
             </p>
             <button
               onClick={() => setAddOpen(true)}
-              className="mt-6 h-11 px-5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-sm font-bold"
+              className="mt-6 h-11 px-5 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 text-sm font-bold"
             >
               <Plus className="w-4 h-4 inline-block mr-1 -mt-0.5" />
               {lang === "NEP" ? "नयाँ सेसन सुरु गर्नुहोस्" : "Start New Session"}
             </button>
           </div>
         ) : items.length === 0 ? (
-          <div className="bg-white rounded-3xl border-2 border-dashed border-orange-200 p-10 text-center">
+          <div className="bg-card rounded-3xl border-2 border-dashed border-primary/20 p-10 text-center">
             <p className="text-4xl mb-3">🍽️</p>
-            <h2 className="text-lg font-bold text-gray-800">
+            <h2 className="text-lg font-bold text-foreground">
               {lang === "NEP" ? "केही अर्डर भएको छैन" : "Nothing ordered yet"}
             </h2>
-            <p className="text-sm text-gray-500 mt-1 mb-6">
+            <p className="text-sm text-muted-foreground mt-1 mb-6">
               {lang === "NEP"
                 ? "टेबल {0} मा खाना थप्नुहोस्".replace("{0}", String(table.tableNumber))
                 : `Add food to Table ${table.tableNumber}`}
             </p>
             <button
               onClick={() => setAddOpen(true)}
-              className="mx-auto h-12 px-6 rounded-2xl bg-orange-500 hover:bg-orange-600 text-white font-bold text-sm shadow-lg flex items-center gap-2"
+              className="mx-auto h-12 px-6 rounded-2xl bg-primary text-primary-foreground hover:bg-primary/90 font-bold text-sm shadow-lg flex items-center gap-2"
             >
               <Plus className="w-5 h-5" /> {lang === "NEP" ? "खाना थप्नुहोस्" : "Add Food"}
             </button>
@@ -378,13 +378,13 @@ export default function TableWorkspace({
                 </span>
               )
             )}
-            {section(lang === "NEP" ? "तयारीमा" : "Preparing", preparing, "bg-orange-500")}
-            {section(lang === "NEP" ? "सेवा भयो" : "Served", served, "bg-green-500")}
+            {section(lang === "NEP" ? "तयारीमा" : "Preparing", preparing, "bg-primary")}
+            {section(lang === "NEP" ? "सेवा भयो" : "Served", served, "bg-[#15803D]")}
             {cancelled.length > 0 && (
               <div>
                 <div className="flex items-center gap-2 mb-2">
                   <span className="h-2.5 w-2.5 rounded-full bg-red-400" />
-                  <h3 className="text-sm font-bold text-gray-500 line-through">
+                  <h3 className="text-sm font-bold text-muted-foreground line-through">
                     {lang === "NEP" ? "रद्द" : "Cancelled"} ({cancelled.length})
                   </h3>
                 </div>
@@ -398,7 +398,7 @@ export default function TableWorkspace({
 
             {/* Loader while session reconnects / ends */}
             {pollFailed && (
-              <div className="flex items-center justify-center gap-2 text-xs text-gray-400">
+              <div className="flex items-center justify-center gap-2 text-xs text-muted-foreground">
                 <Loader2 className="w-4 h-4 animate-spin" /> {lang === "NEP" ? "जडान भइरहेको" : "Reconnecting…"}
               </div>
             )}

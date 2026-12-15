@@ -1,15 +1,15 @@
 {
   "id": "/",
-  "name": "MenuQR – Digital Ordering",
-  "short_name": "MenuQR",
-  "description": "QR-based digital menu & ordering for restaurants",
+  "name": "Qevyra",
+  "short_name": "Qevyra",
+  "description": "Digitalization, made simple. Tools for order tracking, booking, and QR menu ordering.",
   "lang": "en",
   "dir": "ltr",
   "start_url": "/admin",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#ff6b35",
+  "background_color": "#FFFFFF",
+  "theme_color": "#7C3AED",
   "orientation": "portrait-primary",
   "icons": [
     {

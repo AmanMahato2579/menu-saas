@@ -7,7 +7,7 @@ import { getRevenueSummary, REVENUE_RANGES } from "@/lib/revenue";
 import { Card, CardContent } from "@/components/ui/card";
 import { Wallet, CalendarDays, Receipt, TrendingUp, CreditCard, BedDouble } from "lucide-react";
 
-export const metadata = { title: "Revenue – MenuQR Admin" };
+export const metadata = { title: "Revenue – Qevyra Admin" };
 export const dynamic = "force-dynamic";
 
 export default async function RevenuePage({
@@ -72,32 +72,32 @@ export default async function RevenuePage({
       value: formatCurrency(summary.total, currency),
       hint: t(lang, `${summary.paymentCount} payments`, `${summary.paymentCount} भुक्तानी`),
       icon: Wallet,
-      color: "text-green-600",
-      bg: "bg-green-50",
+      color: "text-[#15803D]",
+      bg: "bg-[#DCFCE7]",
     },
     {
       label: t(lang, "Dine-in", "डाइन-इन"),
       value: formatCurrency(summary.orderRevenue, currency),
       hint: t(lang, "Paid table checkouts", "भुक्तानी भएका टेबल"),
       icon: Receipt,
-      color: "text-orange-600",
-      bg: "bg-orange-50",
+      color: "text-primary-text",
+      bg: "bg-muted",
     },
     {
       label: t(lang, "Bookings", "बुकिङ"),
       value: formatCurrency(summary.bookingRevenue, currency),
       hint: t(lang, "Completed & paid", "सम्पन्न र भुक्तानी"),
       icon: BedDouble,
-      color: "text-blue-600",
-      bg: "bg-blue-50",
+      color: "text-primary-text",
+      bg: "bg-primary/10",
     },
     {
       label: t(lang, "Average payment", "औसत भुक्तानी"),
       value: formatCurrency(summary.average, currency),
       hint: t(lang, "Per transaction", "प्रति कारोबार"),
       icon: TrendingUp,
-      color: "text-purple-600",
-      bg: "bg-purple-50",
+      color: "text-primary-text",
+      bg: "bg-primary/5",
     },
   ];
 
@@ -105,11 +105,11 @@ export default async function RevenuePage({
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
-            <Wallet className="w-6 h-6 text-green-600" />
+          <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
+            <Wallet className="w-6 h-6 text-[#15803D]" />
             {t(lang, "Revenue", "आय")}
           </h1>
-          <p className="text-gray-500 text-sm mt-1">
+          <p className="text-muted-foreground text-sm mt-1">
             {t(
               lang,
               "Money collected from table checkouts and completed bookings.",
@@ -117,7 +117,7 @@ export default async function RevenuePage({
             )}
           </p>
         </div>
-        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-green-50 text-green-700 border border-green-200">
+        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-[#DCFCE7] text-[#15803D] border border-[#BBF7D0]">
           <CalendarDays className="w-3.5 h-3.5" />
           {summary.custom
             ? `${fromLabel} – ${toLabel}`
@@ -138,7 +138,7 @@ export default async function RevenuePage({
                   "px-4 py-2 rounded-lg text-sm font-medium border transition-colors",
                   active
                     ? "bg-green-600 text-white border-green-600 shadow-sm"
-                    : "bg-white text-gray-600 border-gray-200 hover:border-green-300 hover:text-green-700"
+                    : "bg-card text-muted-foreground border-border hover:border-green-300 hover:text-[#15803D]"
                 )}
               >
                 {t(lang, option.label, option.labelNep)}
@@ -151,12 +151,12 @@ export default async function RevenuePage({
           action="/admin/revenue"
           method="get"
           className={cn(
-            "flex flex-wrap items-end gap-3 rounded-xl border bg-white p-3",
-            summary.custom ? "border-green-300 ring-1 ring-green-100" : "border-gray-200"
+            "flex flex-wrap items-end gap-3 rounded-xl border bg-card p-3",
+            summary.custom ? "border-green-300 ring-1 ring-green-100" : "border-border"
           )}
         >
           <div className="flex flex-col gap-1">
-            <label htmlFor="revenue-from" className="text-xs font-medium text-gray-500">
+            <label htmlFor="revenue-from" className="text-xs font-medium text-muted-foreground">
               {t(lang, "From", "देखि")}
             </label>
             <input
@@ -164,11 +164,11 @@ export default async function RevenuePage({
               type="date"
               name="from"
               defaultValue={summary.from}
-              className="h-9 rounded-lg border border-gray-200 px-3 text-sm text-gray-700 focus:border-green-400 focus:outline-none"
+              className="h-9 rounded-lg border border-border px-3 text-sm text-foreground focus:border-green-400 focus:outline-none"
             />
           </div>
           <div className="flex flex-col gap-1">
-            <label htmlFor="revenue-to" className="text-xs font-medium text-gray-500">
+            <label htmlFor="revenue-to" className="text-xs font-medium text-muted-foreground">
               {t(lang, "To", "सम्म")}
             </label>
             <input
@@ -176,7 +176,7 @@ export default async function RevenuePage({
               type="date"
               name="to"
               defaultValue={summary.to}
-              className="h-9 rounded-lg border border-gray-200 px-3 text-sm text-gray-700 focus:border-green-400 focus:outline-none"
+              className="h-9 rounded-lg border border-border px-3 text-sm text-foreground focus:border-green-400 focus:outline-none"
             />
           </div>
           <button
@@ -188,12 +188,12 @@ export default async function RevenuePage({
           {summary.custom && (
             <Link
               href="/admin/revenue?range=week"
-              className="h-9 px-4 rounded-lg border border-gray-200 text-sm font-medium text-gray-600 hover:bg-gray-50 inline-flex items-center"
+              className="h-9 px-4 rounded-lg border border-border text-sm font-medium text-muted-foreground hover:bg-muted/40 inline-flex items-center"
             >
               {t(lang, "Reset", "रिसेट")}
             </Link>
           )}
-          <span className="text-xs text-gray-400 sm:ml-auto">
+          <span className="text-xs text-muted-foreground sm:ml-auto">
             {t(
               lang,
               "Pick any start and end date, like a bank statement.",
@@ -209,9 +209,9 @@ export default async function RevenuePage({
             <CardContent className="p-5">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <p className="text-sm text-gray-500 font-medium">{label}</p>
+                  <p className="text-sm text-muted-foreground font-medium">{label}</p>
                   <p className={cn("text-2xl font-bold mt-1 truncate", color)}>{value}</p>
-                  <p className="text-xs text-gray-400 mt-1">{hint}</p>
+                  <p className="text-xs text-muted-foreground mt-1">{hint}</p>
                 </div>
                 <div className={cn("w-11 h-11 rounded-xl flex items-center justify-center shrink-0", bg)}>
                   <Icon className={cn("w-5 h-5", color)} />
@@ -228,18 +228,18 @@ export default async function RevenuePage({
           <CardContent className="p-5">
             <div className="flex items-center justify-between gap-3 mb-4">
               <div>
-                <p className="font-semibold text-gray-900">
+                <p className="font-semibold text-foreground">
                   {t(lang, "Revenue trend", "आय प्रवृत्ति")}
                 </p>
-                <p className="text-xs text-gray-400 mt-0.5">
+                <p className="text-xs text-muted-foreground mt-0.5">
                   {t(lang, "Paid amounts over the selected period", "छानिएको अवधिको भुक्तानी रकम")}
                 </p>
               </div>
-              <Receipt className="w-5 h-5 text-gray-300" />
+              <Receipt className="w-5 h-5 text-muted-foreground" />
             </div>
 
             {summary.total === 0 ? (
-              <div className="h-48 flex items-center justify-center text-sm text-gray-400">
+              <div className="h-48 flex items-center justify-center text-sm text-muted-foreground">
                 {t(lang, "No payments in this period yet.", "यस अवधिमा अहिलेसम्म कुनै भुक्तानी छैन।")}
               </div>
             ) : (
@@ -255,12 +255,12 @@ export default async function RevenuePage({
                       <div
                         className={cn(
                           "w-full rounded-t-md transition-colors",
-                          bucket.amount > 0 ? "bg-green-500 hover:bg-green-600" : "bg-gray-100"
+                          bucket.amount > 0 ? "bg-[#15803D] hover:bg-green-600" : "bg-muted"
                         )}
                         style={{ height: `${height}%` }}
                         title={`${bucket.label}: ${formatCurrency(bucket.amount, currency)}`}
                       />
-                      <span className={cn("text-[9px] text-gray-400 whitespace-nowrap", showLabel ? "block" : "invisible")}>
+                      <span className={cn("text-[9px] text-muted-foreground whitespace-nowrap", showLabel ? "block" : "invisible")}>
                         {bucket.label}
                       </span>
                     </div>
@@ -275,8 +275,8 @@ export default async function RevenuePage({
         <Card>
           <CardContent className="p-5 space-y-4">
             <div>
-              <p className="font-semibold text-gray-900">{t(lang, "Where it came from", "आयको स्रोत")}</p>
-              <p className="text-xs text-gray-400 mt-0.5">
+              <p className="font-semibold text-foreground">{t(lang, "Where it came from", "आयको स्रोत")}</p>
+              <p className="text-xs text-muted-foreground mt-0.5">
                 {t(lang, "Paid table bills vs bookings", "टेबल बिल र बुकिङ")}
               </p>
             </div>
@@ -284,32 +284,32 @@ export default async function RevenuePage({
               {
                 label: t(lang, "Dine-in", "डाइन-इन"),
                 amount: summary.orderRevenue,
-                className: "bg-orange-500",
+                className: "bg-primary",
               },
               {
                 label: t(lang, "Bookings", "बुकिङ"),
                 amount: summary.bookingRevenue,
-                className: "bg-blue-500",
+                className: "bg-primary/10",
               },
             ].map((row) => {
               const percent = summary.total > 0 ? (row.amount / summary.total) * 100 : 0;
               return (
                 <div key={row.label} className="space-y-1.5">
                   <div className="flex items-center justify-between text-sm">
-                    <span className="flex items-center gap-2 text-gray-600">
+                    <span className="flex items-center gap-2 text-muted-foreground">
                       <span className={cn("w-2.5 h-2.5 rounded-full", row.className)} />
                       {row.label}
                     </span>
-                    <span className="font-semibold text-gray-800">{formatCurrency(row.amount, currency)}</span>
+                    <span className="font-semibold text-foreground">{formatCurrency(row.amount, currency)}</span>
                   </div>
-                  <div className="h-2 rounded-full bg-gray-100 overflow-hidden">
+                  <div className="h-2 rounded-full bg-muted overflow-hidden">
                     <div className={cn("h-full rounded-full", row.className)} style={{ width: `${percent}%` }} />
                   </div>
-                  <p className="text-[11px] text-gray-400 text-right">{percent.toFixed(1)}%</p>
+                  <p className="text-[11px] text-muted-foreground text-right">{percent.toFixed(1)}%</p>
                 </div>
               );
             })}
-            <div className="rounded-xl bg-gray-50 border border-gray-100 p-3 text-xs text-gray-500 leading-relaxed">
+            <div className="rounded-xl bg-muted/40 border border-border p-3 text-xs text-muted-foreground leading-relaxed">
               {t(
                 lang,
                 "Revenue is recorded when a table is checked out or a booking is marked paid/completed.",
@@ -323,10 +323,10 @@ export default async function RevenuePage({
       {/* Statement */}
       <Card>
         <CardContent className="p-0">
-          <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-gray-100">
+          <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-border">
             <div>
-              <p className="font-semibold text-gray-900">{t(lang, "Statement", "विवरण")}</p>
-              <p className="text-xs text-gray-400 mt-0.5">
+              <p className="font-semibold text-foreground">{t(lang, "Statement", "विवरण")}</p>
+              <p className="text-xs text-muted-foreground mt-0.5">
                 {summary.custom
                   ? t(
                       lang,
@@ -340,18 +340,18 @@ export default async function RevenuePage({
                     )}
               </p>
             </div>
-            <CreditCard className="w-5 h-5 text-gray-300" />
+            <CreditCard className="w-5 h-5 text-muted-foreground" />
           </div>
 
           {summary.payments.length === 0 ? (
             <div className="px-5 py-12 text-center">
-              <div className="w-12 h-12 rounded-2xl bg-gray-100 flex items-center justify-center mx-auto mb-3">
-                <Wallet className="w-6 h-6 text-gray-300" />
+              <div className="w-12 h-12 rounded-2xl bg-muted flex items-center justify-center mx-auto mb-3">
+                <Wallet className="w-6 h-6 text-muted-foreground" />
               </div>
-              <p className="text-sm text-gray-500">
+              <p className="text-sm text-muted-foreground">
                 {t(lang, "No payments in this range.", "यस अवधिमा कुनै भुक्तानी छैन।")}
               </p>
-              <p className="text-xs text-gray-400 mt-1">
+              <p className="text-xs text-muted-foreground mt-1">
                 {t(
                   lang,
                   "Checkout a table or mark a booking as paid to see it here.",
@@ -360,35 +360,35 @@ export default async function RevenuePage({
               </p>
             </div>
           ) : (
-            <div className="divide-y divide-gray-100">
+            <div className="divide-y divide-border">
               {statementGroups.map((group) => {
                 const dayTotal = summary.dailyTotals[group.key];
                 return (
                   <div key={group.key}>
-                    <div className="flex items-center justify-between gap-3 bg-gray-50/80 px-5 py-2">
-                      <span className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+                    <div className="flex items-center justify-between gap-3 bg-muted/40/80 px-5 py-2">
+                      <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                         {formatDateShort(`${group.key}T00:00:00.000Z`)}
                       </span>
-                      <span className="text-xs font-semibold text-gray-600">
+                      <span className="text-xs font-semibold text-muted-foreground">
                         {dayTotal
                           ? `${formatCurrency(dayTotal.amount, currency)} · ${dayTotal.count}`
                           : formatCurrency(0, currency)}
                       </span>
                     </div>
-                    <div className="divide-y divide-gray-100">
+                    <div className="divide-y divide-border">
                       {group.payments.map((payment) => (
                         <div key={payment.id} className="flex items-center gap-3 px-5 py-3">
                           <div
                             className={cn(
                               "w-9 h-9 rounded-lg flex items-center justify-center shrink-0",
-                              payment.type === "BOOKING" ? "bg-blue-50 text-blue-600" : "bg-orange-50 text-orange-600"
+                              payment.type === "BOOKING" ? "bg-primary/10 text-primary-text" : "bg-muted text-primary-text"
                             )}
                           >
                             {payment.type === "BOOKING" ? <BedDouble className="w-4 h-4" /> : <Receipt className="w-4 h-4" />}
                           </div>
                           <div className="flex-1 min-w-0">
-                            <p className="text-sm font-medium text-gray-800 truncate">{payment.detail}</p>
-                            <p className="text-xs text-gray-400">
+                            <p className="text-sm font-medium text-foreground truncate">{payment.detail}</p>
+                            <p className="text-xs text-muted-foreground">
                               {formatDateTimeShort(payment.paidAt)} ·{" "}
                               {payment.type === "BOOKING"
                                 ? t(lang, "Booking", "बुकिङ")
@@ -396,7 +396,7 @@ export default async function RevenuePage({
                               · {methodLabel(payment.method)}
                             </p>
                           </div>
-                          <span className="font-semibold text-gray-800 shrink-0">
+                          <span className="font-semibold text-foreground shrink-0">
                             {formatCurrency(payment.amount, currency)}
                           </span>
                         </div>
@@ -409,31 +409,31 @@ export default async function RevenuePage({
           )}
 
           {summary.pageCount > 1 && (
-            <div className="flex items-center justify-between gap-3 border-t border-gray-100 px-5 py-3">
+            <div className="flex items-center justify-between gap-3 border-t border-border px-5 py-3">
               {summary.page > 1 ? (
                 <Link
                   href={statementHref(summary.page - 1)}
-                  className="px-3 py-1.5 rounded-lg border border-gray-200 text-sm font-medium text-gray-600 hover:bg-gray-50"
+                  className="px-3 py-1.5 rounded-lg border border-border text-sm font-medium text-muted-foreground hover:bg-muted/40"
                 >
                   {t(lang, "Previous", "अघिल्लो")}
                 </Link>
               ) : (
-                <span className="px-3 py-1.5 rounded-lg border border-gray-100 text-sm text-gray-300">
+                <span className="px-3 py-1.5 rounded-lg border border-border text-sm text-muted-foreground">
                   {t(lang, "Previous", "अघिल्लो")}
                 </span>
               )}
-              <span className="text-xs text-gray-500">
+              <span className="text-xs text-muted-foreground">
                 {t(lang, `Page ${summary.page} of ${summary.pageCount}`, `पृष्ठ ${summary.page}/${summary.pageCount}`)}
               </span>
               {summary.page < summary.pageCount ? (
                 <Link
                   href={statementHref(summary.page + 1)}
-                  className="px-3 py-1.5 rounded-lg border border-gray-200 text-sm font-medium text-gray-600 hover:bg-gray-50"
+                  className="px-3 py-1.5 rounded-lg border border-border text-sm font-medium text-muted-foreground hover:bg-muted/40"
                 >
                   {t(lang, "Next", "अर्को")}
                 </Link>
               ) : (
-                <span className="px-3 py-1.5 rounded-lg border border-gray-100 text-sm text-gray-300">
+                <span className="px-3 py-1.5 rounded-lg border border-border text-sm text-muted-foreground">
                   {t(lang, "Next", "अर्को")}
                 </span>
               )}

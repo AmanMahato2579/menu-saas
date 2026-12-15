@@ -60,18 +60,18 @@ export function formatDate(date: Date | string): string {
 
 export function getOrderStatusColor(status: string): string {
   const colors: Record<string, string> = {
-    PENDING: "bg-yellow-100 text-yellow-800 border-yellow-200",
-    ACCEPTED: "bg-blue-100 text-blue-800 border-blue-200",
-    PREPARING: "bg-orange-100 text-orange-800 border-orange-200",
-    READY: "bg-green-100 text-green-800 border-green-200",
-    COMPLETED: "bg-gray-100 text-gray-800 border-gray-200",
-    REJECTED: "bg-red-100 text-red-800 border-red-200",
+    PENDING: "status-pending",
+    ACCEPTED: "bg-[#EDE9FE] text-[#4F2FE0] border-[#DDD6FE]",
+    PREPARING: "bg-[#EDE9FE] text-[#B45309] border-[#DDD6FE]",
+    READY: "bg-[#DCFCE7] text-[#15803D] border-[#BBF7D0]",
+    COMPLETED: "bg-muted text-foreground border-border",
+    REJECTED: "bg-[#FEE2E2] text-[#DC2626] border-[#FECACA]",
   };
   // Per-item operational statuses (primary lifecycle)
   colors.NEW = "bg-sky-100 text-sky-800 border-sky-200";
-  colors.SERVED = "bg-green-100 text-green-800 border-green-200";
-  colors.CANCELLED = "bg-red-100 text-red-700 border-red-200";
-  return colors[status] ?? "bg-gray-100 text-gray-800 border-gray-200";
+  colors.SERVED = "bg-[#DCFCE7] text-[#15803D] border-[#BBF7D0]";
+  colors.CANCELLED = "bg-[#FEE2E2] text-[#DC2626] border-[#FECACA]";
+  return colors[status] ?? "bg-muted text-foreground border-border";
 }
 
 export function getOrderStatusLabel(status: string): string {

@@ -199,14 +199,14 @@ export default function OrdersClient({ sessions, restaurant }: Props) {
     if (pendingOrders.length === 0) return null;
     return (
       <div className="bg-yellow-50 border border-yellow-200 rounded-xl p-3 space-y-2">
-        <p className="text-xs font-bold text-yellow-800 flex items-center gap-1.5">
+        <p className="text-xs font-bold text-[#B45309] flex items-center gap-1.5">
           <AlertTriangle className="w-4 h-4" /> {t(lang, "Awaiting acceptance — customer order(s)", "स्वीकारको पर्खाइमा — ग्राहकको अर्डर")}
         </p>
         {pendingOrders.map((order) => (
           <div key={order.id} className="flex items-center justify-between gap-2">
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-bold text-gray-900">#{order.orderNumber}</p>
-              <p className="text-xs text-gray-600 truncate">
+              <p className="text-sm font-bold text-foreground">#{order.orderNumber}</p>
+              <p className="text-xs text-muted-foreground truncate">
                 {order.orderItems.map((i) => `${i.menuItemName}×${i.quantity}`).join(", ")}
               </p>
             </div>
@@ -224,7 +224,7 @@ export default function OrdersClient({ sessions, restaurant }: Props) {
                   if (window.confirm(t(lang, "Reject this order?", "यो अर्डर अस्वीकार गर्ने हो?"))) changeOrderStatus(order.id, "REJECTED");
                 }}
                 disabled={updatingOrderId === order.id}
-                className="h-9 px-4 rounded-lg border border-red-200 text-red-600 hover:bg-red-50 text-xs font-bold disabled:opacity-50"
+                className="h-9 px-4 rounded-lg border border-[#FECACA] text-[#DC2626] hover:bg-[#FEE2E2] text-xs font-bold disabled:opacity-50"
               >
                 {t(lang, "Reject", "अस्वीकार")}
               </button>
@@ -241,7 +241,7 @@ export default function OrdersClient({ sessions, restaurant }: Props) {
       <div>
         <div className="flex items-center gap-2 mb-1.5">
           <span className={`h-2.5 w-2.5 rounded-full ${ringClass}`} />
-          <p className="text-xs font-bold text-gray-600 uppercase tracking-wide">
+          <p className="text-xs font-bold text-muted-foreground uppercase tracking-wide">
             {label} ({itemList.length})
           </p>
         </div>
@@ -261,7 +261,7 @@ export default function OrdersClient({ sessions, restaurant }: Props) {
         <button
           onClick={() => setView("running")}
           className={`px-4 py-2 rounded-full text-sm font-semibold transition-all ${
-            view === "running" ? "bg-orange-500 text-white shadow-md" : "bg-gray-100 text-gray-700 hover:bg-gray-200"
+            view === "running" ? "bg-primary text-white shadow-md" : "bg-muted text-foreground hover:bg-muted"
           }`}
         >
           {t(lang, "Running", "चालू")} {derived.visibleCount > 0 && view === "running" && `(${derived.visibleCount})`}
@@ -269,14 +269,14 @@ export default function OrdersClient({ sessions, restaurant }: Props) {
         <button
           onClick={() => setView("all")}
           className={`px-4 py-2 rounded-full text-sm font-semibold transition-all ${
-            view === "all" ? "bg-orange-500 text-white shadow-md" : "bg-gray-100 text-gray-700 hover:bg-gray-200"
+            view === "all" ? "bg-primary text-white shadow-md" : "bg-muted text-foreground hover:bg-muted"
           }`}
         >
           {t(lang, "All Sessions (24h)", "सबै सेसनहरू (२४ घण्टा)")} {view === "all" && `(${derived.visibleCount})`}
         </button>
         <button
           onClick={exportOrders}
-          className="ml-auto flex items-center gap-2 px-4 py-2 rounded-full text-sm font-semibold border border-gray-300 bg-white text-gray-700 hover:bg-gray-50"
+          className="ml-auto flex items-center gap-2 px-4 py-2 rounded-full text-sm font-semibold border border-border bg-card text-foreground hover:bg-muted/40"
         >
           <Download className="w-4 h-4" />
           {t(lang, "Export CSV", "CSV निर्यात")}
@@ -290,9 +290,9 @@ export default function OrdersClient({ sessions, restaurant }: Props) {
       )}
 
       {open.length === 0 ? (
-        <div className="text-center py-20 bg-white rounded-2xl border border-dashed border-gray-300">
-          <ClipboardList className="w-12 h-12 text-orange-300 mx-auto mb-3" />
-          <p className="text-base font-semibold text-gray-600">
+        <div className="text-center py-20 bg-card rounded-2xl border border-dashed border-border">
+          <ClipboardList className="w-12 h-12 text-[#B45309] mx-auto mb-3" />
+          <p className="text-base font-semibold text-muted-foreground">
             {view === "running"
               ? t(lang, "No active orders right now", "अहिले कुनै चालू अर्डर छैन")
               : t(lang, "No sessions in the last 24 hours", "पछिल्लो २४ घण्टामा कुनै सेसन छैन")}
@@ -301,21 +301,21 @@ export default function OrdersClient({ sessions, restaurant }: Props) {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 items-start">
           {open.map(({ session, items, bill }) => (
-            <div key={session.id} className="rounded-2xl border-2 bg-white p-4 space-y-3">
+            <div key={session.id} className="rounded-2xl border-2 bg-card p-4 space-y-3">
               {/* Session header */}
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <span className="text-lg font-extrabold text-gray-900">#{session.table.tableNumber}</span>
-                  <Badge className={`${session.status === "ACTIVE" ? "bg-green-100 text-green-700 border-green-200" : "bg-gray-100 text-gray-600 border-gray-200"} border`}>
+                  <span className="text-lg font-extrabold text-foreground">#{session.table.tableNumber}</span>
+                  <Badge className={`${session.status === "ACTIVE" ? "bg-[#DCFCE7] text-[#15803D] border-[#BBF7D0]" : "bg-muted text-muted-foreground border-border"} border`}>
                     {session.status === "ACTIVE" ? t(lang, "Open", "खुला") : t(lang, "Closed", "बन्द")}
                   </Badge>
                   {session.customerName && (
-                    <span className="text-xs text-orange-700 bg-orange-50 px-2 py-0.5 rounded-full flex items-center gap-1">
+                    <span className="text-xs text-primary-text bg-muted px-2 py-0.5 rounded-full flex items-center gap-1">
                       <Users className="w-3 h-3" /> {session.customerName}
                     </span>
                   )}
                 </div>
-                <span className="text-xs text-gray-500 font-medium">{session.orders.length} {session.orders.length !== 1 ? "orders" : "order"}</span>
+                <span className="text-xs text-muted-foreground font-medium">{session.orders.length} {session.orders.length !== 1 ? "orders" : "order"}</span>
               </div>
 
               {/* Pending acceptance */}
@@ -323,18 +323,18 @@ export default function OrdersClient({ sessions, restaurant }: Props) {
 
               {/* Item sections */}
               {renderItemSection(t(lang, "New", "नयाँ"), items.filter((i) => i.status === "NEW"), "bg-sky-500")}
-              {renderItemSection(t(lang, "Preparing", "तयारीमा"), items.filter((i) => i.status === "PREPARING"), "bg-orange-500")}
-              {renderItemSection(t(lang, "Served", "सेवा भयो"), items.filter((i) => i.status === "SERVED"), "bg-green-500")}
+              {renderItemSection(t(lang, "Preparing", "तयारीमा"), items.filter((i) => i.status === "PREPARING"), "bg-primary")}
+              {renderItemSection(t(lang, "Served", "सेवा भयो"), items.filter((i) => i.status === "SERVED"), "bg-[#15803D]")}
               {items.filter((i) => i.status === "CANCELLED").length > 0 &&
                 renderItemSection(t(lang, "Cancelled", "रद्द"), items.filter((i) => i.status === "CANCELLED"), "bg-red-400")}
 
               {items.length === 0 && (
-                <p className="text-xs text-gray-400 text-center py-4 italic">—</p>
+                <p className="text-xs text-muted-foreground text-center py-4 italic">—</p>
               )}
 
               {/* Footer: bill */}
               <div className="border-t pt-3 flex items-center justify-between">
-                <span className="text-sm font-bold text-gray-900">
+                <span className="text-sm font-bold text-foreground">
                   {t(lang, "Total", "कुल")}: {formatCurrency(bill.total, restaurant?.currency)}
                 </span>
                 <button

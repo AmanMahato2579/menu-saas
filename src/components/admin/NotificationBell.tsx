@@ -76,27 +76,27 @@ function timeAgo(dateStr: string, language?: string) {
 function NotificationIcon({ type }: { type: string }) {
   if (type === "NEW_ORDER") {
     return (
-      <div className="w-8 h-8 rounded-full bg-orange-100 text-orange-600 flex items-center justify-center shrink-0">
+      <div className="w-8 h-8 rounded-full bg-primary/10 text-primary-text flex items-center justify-center shrink-0">
         <PackageCheck className="w-4 h-4" />
       </div>
     );
   }
   if (type === "NEW_TABLE_SESSION") {
     return (
-      <div className="w-8 h-8 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center shrink-0">
+      <div className="w-8 h-8 rounded-full bg-primary/10 text-primary-text flex items-center justify-center shrink-0">
         <Table2 className="w-4 h-4" />
       </div>
     );
   }
   if (type === "NEW_BOOKING") {
     return (
-      <div className="w-8 h-8 rounded-full bg-indigo-100 text-indigo-600 flex items-center justify-center shrink-0">
+      <div className="w-8 h-8 rounded-full bg-primary/10 text-indigo-600 flex items-center justify-center shrink-0">
         <CalendarCheck className="w-4 h-4" />
       </div>
     );
   }
   return (
-    <div className="w-8 h-8 rounded-full bg-gray-100 text-gray-600 flex items-center justify-center shrink-0">
+    <div className="w-8 h-8 rounded-full bg-muted text-muted-foreground flex items-center justify-center shrink-0">
       <RefreshCw className="w-4 h-4" />
     </div>
   );
@@ -233,12 +233,12 @@ export default function NotificationBell({ initialUnreadCount = 0, language = "E
       <Popover.Trigger asChild>
         <button
           onClick={openDropdown}
-          className="relative w-9 h-9 rounded-lg border border-gray-200 flex items-center justify-center hover:bg-gray-50 transition-colors"
+          className="relative w-9 h-9 rounded-lg border border-border flex items-center justify-center hover:bg-muted/40 transition-colors"
           aria-label="Notifications"
         >
-          <Bell className="w-4 h-4 text-gray-600" />
+          <Bell className="w-4 h-4 text-muted-foreground" />
           {unreadCount > 0 && (
-            <span className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-orange-500 text-white text-[10px] font-bold flex items-center justify-center shadow">
+            <span className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-primary text-white text-[10px] font-bold flex items-center justify-center shadow">
               {unreadCount > 99 ? "99+" : unreadCount}
             </span>
           )}
@@ -248,12 +248,12 @@ export default function NotificationBell({ initialUnreadCount = 0, language = "E
       <Popover.Content
         align="end"
         sideOffset={8}
-        className="z-50 w-[calc(100vw-2rem)] max-w-80 md:w-96 rounded-xl border border-gray-200 bg-white shadow-xl overflow-hidden"
+        className="z-50 w-[calc(100vw-2rem)] max-w-80 md:w-96 rounded-xl border border-border bg-card shadow-xl overflow-hidden"
       >
-        <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100">
+        <div className="flex items-center justify-between px-4 py-3 border-b border-border">
           <div>
-            <p className="text-sm font-semibold text-gray-900">{t(language, "Notifications", "सूचनाहरू")}</p>
-            <p className="text-xs text-gray-500">
+            <p className="text-sm font-semibold text-foreground">{t(language, "Notifications", "सूचनाहरू")}</p>
+            <p className="text-xs text-muted-foreground">
               {unreadCount > 0 ? `${unreadCount} ${t(language, "unread", "नपढिएका")}` : t(language, "All caught up", "सबै पढियो")}
             </p>
           </div>
@@ -261,7 +261,7 @@ export default function NotificationBell({ initialUnreadCount = 0, language = "E
             <button
               onClick={markAllRead}
               disabled={markingAll}
-              className="text-xs text-orange-600 hover:text-orange-700 font-medium flex items-center gap-1 disabled:opacity-50"
+              className="text-xs text-primary-text hover:text-primary-text font-medium flex items-center gap-1 disabled:opacity-50"
             >
               {markingAll ? (
                 <Loader2 className="w-3 h-3 animate-spin" />
@@ -275,42 +275,42 @@ export default function NotificationBell({ initialUnreadCount = 0, language = "E
 
         <div className="max-h-96 overflow-y-auto">
           {loading ? (
-            <div className="flex items-center justify-center py-10 text-gray-400">
+            <div className="flex items-center justify-center py-10 text-muted-foreground">
               <Loader2 className="w-5 h-5 animate-spin" />
             </div>
           ) : notifications.length === 0 ? (
             <div className="px-4 py-10 text-center">
-              <div className="w-12 h-12 bg-gray-100 rounded-xl flex items-center justify-center mx-auto mb-3">
-                <Bell className="w-6 h-6 text-gray-300" />
+              <div className="w-12 h-12 bg-muted rounded-xl flex items-center justify-center mx-auto mb-3">
+                <Bell className="w-6 h-6 text-muted-foreground" />
               </div>
-              <p className="text-sm font-medium text-gray-600">{t(language, "No notifications yet", "अहिलेसम्म कुनै सूचना छैन")}</p>
-              <p className="text-xs text-gray-400 mt-1">
+              <p className="text-sm font-medium text-muted-foreground">{t(language, "No notifications yet", "अहिलेसम्म कुनै सूचना छैन")}</p>
+              <p className="text-xs text-muted-foreground mt-1">
                 {t(language, "You'll be notified of new orders and table activity here.", "यहाँ नयाँ अर्डर र टेबल गतिविधिको सूचना प्राप्त हुनेछ।")}
               </p>
             </div>
           ) : (
-            <ul className="divide-y divide-gray-100">
+            <ul className="divide-y divide-border">
               {notifications.map((n) => (
                 <li key={n.id}>
                   <button
                     onClick={() => handleNotificationClick(n)}
                     className={cn(
-                      "w-full flex items-start gap-3 px-4 py-3 text-left hover:bg-gray-50 transition-colors",
-                      !n.read && "bg-orange-50/50"
+                      "w-full flex items-start gap-3 px-4 py-3 text-left hover:bg-muted/40 transition-colors",
+                      !n.read && "bg-muted/50"
                     )}
                   >
                     <NotificationIcon type={n.type} />
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between gap-2">
-                        <p className="text-sm font-semibold text-gray-900 truncate">
+                        <p className="text-sm font-semibold text-foreground truncate">
                           {n.title}
                         </p>
                         {!n.read && (
-                          <span className="w-2 h-2 rounded-full bg-orange-500 shrink-0" />
+                          <span className="w-2 h-2 rounded-full bg-primary shrink-0" />
                         )}
                       </div>
-                      <p className="text-xs text-gray-600 line-clamp-2 mt-0.5">{n.message}</p>
-                      <p className="text-[11px] text-gray-400 mt-1">{timeAgo(n.createdAt, language)}</p>
+                      <p className="text-xs text-muted-foreground line-clamp-2 mt-0.5">{n.message}</p>
+                      <p className="text-[11px] text-muted-foreground mt-1">{timeAgo(n.createdAt, language)}</p>
                     </div>
                   </button>
                 </li>
@@ -319,11 +319,11 @@ export default function NotificationBell({ initialUnreadCount = 0, language = "E
           )}
         </div>
 
-        <div className="border-t border-gray-200 p-1.5">
+        <div className="border-t border-border p-1.5">
           <Link
             href="/admin/notifications"
             onClick={() => setOpen(false)}
-            className="block text-center py-2 rounded-lg text-sm font-medium text-orange-600 hover:bg-orange-50 transition-colors"
+            className="block text-center py-2 rounded-lg text-sm font-medium text-primary-text hover:bg-muted transition-colors"
           >
             {t(language, "View all notifications", "सबै सूचनाहरू हेर्नुहोस्")}
           </Link>
@@ -332,29 +332,29 @@ export default function NotificationBell({ initialUnreadCount = 0, language = "E
     </Popover.Root>
     {attentionNotification && (
       <div role="alertdialog" aria-modal="true" className="fixed inset-0 z-[100] flex items-center justify-center bg-gray-950/80 p-4 backdrop-blur-sm">
-        <div className="w-full max-w-lg rounded-3xl border-4 border-orange-400 bg-white p-7 text-center shadow-2xl animate-in fade-in zoom-in-95">
-          <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-orange-100 text-orange-600"><BellRing className="h-9 w-9 animate-pulse" /></div>
-          <p className="text-xs font-bold uppercase tracking-[0.18em] text-orange-600">{t(language, "Immediate attention required", "तुरुन्त ध्यान आवश्यक छ")}</p>
-          <h2 className="mt-2 text-2xl font-extrabold text-gray-900">{attentionNotification.title}</h2>
-          <p className="mt-3 text-lg text-gray-700">{attentionNotification.message}</p>
-          <p className="mt-2 text-sm text-gray-500">{t(language, "Acknowledge this alert, then act on it now.", "यो सूचना स्वीकार गरेर अहिले नै कारबाही गर्नुहोस्।")}</p>
+        <div className="w-full max-w-lg rounded-3xl border-4 border-orange-400 bg-card p-7 text-center shadow-2xl animate-in fade-in zoom-in-95">
+          <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-primary/10 text-primary-text"><BellRing className="h-9 w-9 animate-pulse" /></div>
+          <p className="text-xs font-bold uppercase tracking-[0.18em] text-primary-text">{t(language, "Immediate attention required", "तुरुन्त ध्यान आवश्यक छ")}</p>
+          <h2 className="mt-2 text-2xl font-extrabold text-foreground">{attentionNotification.title}</h2>
+          <p className="mt-3 text-lg text-foreground">{attentionNotification.message}</p>
+          <p className="mt-2 text-sm text-muted-foreground">{t(language, "Acknowledge this alert, then act on it now.", "यो सूचना स्वीकार गरेर अहिले नै कारबाही गर्नुहोस्।")}</p>
           <div className="mt-6 flex gap-3">
             {attentionNotification.type === "NEW_ORDER" && (
               <button
                 onClick={rejectAttention}
-                className="rounded-xl border-2 border-red-300 px-4 py-4 text-base font-bold text-red-600 hover:bg-red-50 w-1/3"
+                className="rounded-xl border-2 border-red-300 px-4 py-4 text-base font-bold text-[#DC2626] hover:bg-[#FEE2E2] w-1/3"
               >
                 {t(language, "Reject", "अस्वीकार गर्नुहोस्")}
               </button>
             )}
             <button
               onClick={acceptAttention}
-              className={`rounded-xl bg-orange-500 px-4 py-4 text-base font-bold text-white hover:bg-orange-600 ${attentionNotification.type === "NEW_ORDER" ? "w-2/3" : "w-full"}`}
+              className={`rounded-xl bg-primary px-4 py-4 text-base font-bold text-white hover:bg-primary/90 ${attentionNotification.type === "NEW_ORDER" ? "w-2/3" : "w-full"}`}
             >
               {t(language, "Accept & view details", "स्वीकार गरेर विवरण हेर्नुहोस्")}
             </button>
           </div>
-          <button onClick={() => setAttentionNotification(null)} aria-label="Minimize alert" className="mt-3 text-sm font-medium text-gray-500 hover:text-gray-700"><X className="mr-1 inline h-4 w-4" /> {t(language, "Minimize", "सानो बनाउनुहोस्")}</button>
+          <button onClick={() => setAttentionNotification(null)} aria-label="Minimize alert" className="mt-3 text-sm font-medium text-muted-foreground hover:text-foreground"><X className="mr-1 inline h-4 w-4" /> {t(language, "Minimize", "सानो बनाउनुहोस्")}</button>
         </div>
       </div>
     )}

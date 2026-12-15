@@ -90,7 +90,7 @@ function toDraft(plan: PlanRow): Draft {
 }
 
 const cardCls = "bg-white/5 border border-white/10 rounded-2xl p-5";
-const inputCls = "w-full bg-white/10 border border-white/20 text-white rounded-lg px-3 py-2 text-sm placeholder:text-gray-500 focus:outline-none focus:ring-1 focus:ring-purple-500";
+const inputCls = "w-full bg-white/10 border border-white/20 text-white rounded-lg px-3 py-2 text-sm placeholder:text-white/50 focus:outline-none focus:ring-1 focus:ring-[#7C3AED]";
 
 export default function PlanEditorClient({ plans, features, groups }: Props) {
   const router = useRouter();
@@ -253,8 +253,8 @@ export default function PlanEditorClient({ plans, features, groups }: Props) {
   return (
     <div className="space-y-6">
       {/* Plain-language help for every control on this page. */}
-      <div className="rounded-2xl border border-purple-500/20 bg-purple-500/5 p-5">
-        <ul className="grid gap-2 text-sm text-gray-300 sm:grid-cols-2">
+      <div className="rounded-2xl border border-purple-500/20 bg-[#7C3AED]/5 p-5">
+        <ul className="grid gap-2 text-sm text-white/70 sm:grid-cols-2">
           <li><span className="text-white font-medium">Create plan:</span> makes a brand-new empty plan. You choose its name, price and features.</li>
           <li><span className="text-white font-medium">Save changes:</span> stores the name, price and features you picked for that plan.</li>
           <li><span className="text-white font-medium">Delete plan:</span> removes a plan for good. It only works when no restaurant is using it.</li>
@@ -267,13 +267,13 @@ export default function PlanEditorClient({ plans, features, groups }: Props) {
       <div className="flex items-center justify-between gap-3">
         <div>
           <h2 className="text-lg font-semibold">Your plans</h2>
-          <p className="text-sm text-gray-400">
+          <p className="text-sm text-muted-foreground">
             You start with no plans. Create exactly what you need and name it yourself.
           </p>
         </div>
         <button
           onClick={() => setCreateOpen((v) => !v)}
-          className="flex items-center gap-2 px-4 py-2 bg-purple-500 hover:bg-purple-600 text-white rounded-lg font-medium text-sm transition-colors"
+          className="flex items-center gap-2 px-4 py-2 bg-[#7C3AED] hover:bg-[#6D28D9] text-white rounded-lg font-medium text-sm transition-colors"
         >
           {createOpen ? <X className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
           {createOpen ? "Cancel" : "Create plan"}
@@ -283,31 +283,31 @@ export default function PlanEditorClient({ plans, features, groups }: Props) {
       {createOpen && (
         <div className={cardCls}>
           <h3 className="font-semibold mb-1">Create a new plan</h3>
-          <p className="text-xs text-gray-400 mb-4">
+          <p className="text-xs text-muted-foreground mb-4">
             Give it any name you like. It starts as a view-only menu, then tick the features you want.
           </p>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             <div className="space-y-1">
-              <label className="text-xs text-gray-400">Plan name (you choose)</label>
+              <label className="text-xs text-muted-foreground">Plan name (you choose)</label>
               <input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="e.g. Weekend Pass" className={inputCls} />
             </div>
             <div className="space-y-1">
-              <label className="text-xs text-gray-400">Short description (optional)</label>
+              <label className="text-xs text-muted-foreground">Short description (optional)</label>
               <input value={newDescription} onChange={(e) => setNewDescription(e.target.value)} placeholder="What this plan is for" className={inputCls} />
             </div>
             <div className="space-y-1">
-              <label className="text-xs text-gray-400">Monthly price (Rs., optional)</label>
+              <label className="text-xs text-muted-foreground">Monthly price (Rs., optional)</label>
               <input type="number" min={0} step="0.01" value={newMonthly} onChange={(e) => setNewMonthly(e.target.value)} className={inputCls} />
             </div>
             <div className="space-y-1">
-              <label className="text-xs text-gray-400">Yearly price (Rs., optional)</label>
+              <label className="text-xs text-muted-foreground">Yearly price (Rs., optional)</label>
               <input type="number" min={0} step="0.01" value={newYearly} onChange={(e) => setNewYearly(e.target.value)} className={inputCls} />
             </div>
             <div className="space-y-1">
-              <label className="text-xs text-gray-400">Maximum QR tables</label>
+              <label className="text-xs text-muted-foreground">Maximum QR tables</label>
               <input type="number" min={1} max={500} value={newQrTables} onChange={(e) => setNewQrTables(e.target.value)} className={inputCls} />
             </div>
-            <label className="flex items-center gap-2 text-sm text-gray-200 self-end pb-2 cursor-pointer">
+            <label className="flex items-center gap-2 text-sm text-white/85 self-end pb-2 cursor-pointer">
               <input type="checkbox" checked={newGrantAll} onChange={(e) => setNewGrantAll(e.target.checked)} className="w-4 h-4 accent-purple-500" />
               Give it every feature (you can change this later)
             </label>
@@ -316,7 +316,7 @@ export default function PlanEditorClient({ plans, features, groups }: Props) {
             <button
               onClick={create}
               disabled={creating}
-              className="flex items-center gap-2 px-5 py-2 bg-purple-500 hover:bg-purple-600 text-white rounded-lg font-medium text-sm disabled:opacity-50 transition-colors"
+              className="flex items-center gap-2 px-5 py-2 bg-[#7C3AED] hover:bg-[#6D28D9] text-white rounded-lg font-medium text-sm disabled:opacity-50 transition-colors"
             >
               {creating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
               Create plan
@@ -327,9 +327,9 @@ export default function PlanEditorClient({ plans, features, groups }: Props) {
 
       {order.length === 0 && !createOpen && (
         <div className={`${cardCls} text-center py-10`}>
-          <BadgeCheck className="w-10 h-10 text-gray-500 mx-auto mb-3" />
-          <p className="text-gray-300 font-medium">No plans yet</p>
-          <p className="text-sm text-gray-500 mt-1">Click <span className="text-white">Create plan</span> above to make your first one.</p>
+          <BadgeCheck className="w-10 h-10 text-muted-foreground mx-auto mb-3" />
+          <p className="text-white/70 font-medium">No plans yet</p>
+          <p className="text-sm text-muted-foreground mt-1">Click <span className="text-white">Create plan</span> above to make your first one.</p>
         </div>
       )}
 
@@ -342,22 +342,22 @@ export default function PlanEditorClient({ plans, features, groups }: Props) {
           <div key={id} className={`${cardCls} ${!draft.isActive ? "opacity-60" : ""}`}>
             <div className="flex items-start justify-between gap-4 flex-wrap mb-4">
               <div className="flex items-center gap-3 flex-1 min-w-[240px]">
-                <div className="w-10 h-10 rounded-xl bg-purple-500/20 flex items-center justify-center shrink-0">
-                  <BadgeCheck className="w-5 h-5 text-purple-300" />
+                <div className="w-10 h-10 rounded-xl bg-[#7C3AED]/20 flex items-center justify-center shrink-0">
+                  <BadgeCheck className="w-5 h-5 text-[#C4B5FD]" />
                 </div>
                 <div className="flex-1">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-xs px-2 py-0.5 rounded-full bg-white/10 text-gray-300 border border-white/10">{draft.id}</span>
-                    <span className="text-xs px-2 py-0.5 rounded-full bg-white/10 text-gray-400">
+                    <span className="text-xs px-2 py-0.5 rounded-full bg-white/10 text-white/70 border border-white/10">{draft.id}</span>
+                    <span className="text-xs px-2 py-0.5 rounded-full bg-white/10 text-muted-foreground">
                       Used by {usedBy} restaurant{usedBy === 1 ? "" : "s"}
                     </span>
                     {draft.isVisible ? (
-                      <span className="text-xs px-2 py-0.5 rounded-full bg-green-500/20 text-green-400">Listed</span>
+                      <span className="text-xs px-2 py-0.5 rounded-full bg-[#15803D]/20 text-green-400">Listed</span>
                     ) : (
-                      <span className="text-xs px-2 py-0.5 rounded-full bg-gray-500/20 text-gray-400">Hidden</span>
+                      <span className="text-xs px-2 py-0.5 rounded-full bg-white/10 text-muted-foreground">Hidden</span>
                     )}
                   </div>
-                  <label className="block text-xs text-gray-400 mt-2">Plan name (you choose)</label>
+                  <label className="block text-xs text-muted-foreground mt-2">Plan name (you choose)</label>
                   <input
                     value={draft.name}
                     onChange={(e) => setDraft(draft.id, { name: e.target.value })}
@@ -373,11 +373,11 @@ export default function PlanEditorClient({ plans, features, groups }: Props) {
                 </div>
               </div>
               <div className="flex items-center gap-4 text-sm">
-                <label className="flex items-center gap-1.5 text-gray-300 cursor-pointer" title="Show this plan in the plan list when adding a restaurant.">
+                <label className="flex items-center gap-1.5 text-white/70 cursor-pointer" title="Show this plan in the plan list when adding a restaurant.">
                   <input type="checkbox" checked={draft.isVisible} onChange={(e) => setDraft(draft.id, { isVisible: e.target.checked })} className="w-4 h-4 accent-purple-500" />
                   Visible
                 </label>
-                <label className="flex items-center gap-1.5 text-gray-300 cursor-pointer" title="Apply this plan's rules to the restaurants using it.">
+                <label className="flex items-center gap-1.5 text-white/70 cursor-pointer" title="Apply this plan's rules to the restaurants using it.">
                   <input type="checkbox" checked={draft.isActive} onChange={(e) => setDraft(draft.id, { isActive: e.target.checked })} className="w-4 h-4 accent-purple-500" />
                   Active
                 </label>
@@ -395,7 +395,7 @@ export default function PlanEditorClient({ plans, features, groups }: Props) {
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-4">
               <div className="space-y-1">
-                <label className="text-xs text-gray-400">Monthly price (Rs.)</label>
+                <label className="text-xs text-muted-foreground">Monthly price (Rs.)</label>
                 <input
                   type="number" min={0} step="0.01"
                   value={draft.priceMonthly ?? ""}
@@ -404,7 +404,7 @@ export default function PlanEditorClient({ plans, features, groups }: Props) {
                 />
               </div>
               <div className="space-y-1">
-                <label className="text-xs text-gray-400">Yearly price (Rs.)</label>
+                <label className="text-xs text-muted-foreground">Yearly price (Rs.)</label>
                 <input
                   type="number" min={0} step="0.01"
                   value={draft.priceYearly ?? ""}
@@ -413,7 +413,7 @@ export default function PlanEditorClient({ plans, features, groups }: Props) {
                 />
               </div>
               <div className="space-y-1">
-                <label className="text-xs text-gray-400">Maximum QR tables</label>
+                <label className="text-xs text-muted-foreground">Maximum QR tables</label>
                 <input
                   type="number" min={1} max={500}
                   value={draft.limitKeys.qrTables ?? 0}
@@ -427,31 +427,31 @@ export default function PlanEditorClient({ plans, features, groups }: Props) {
             </div>
 
             <div className="mb-4 flex items-center justify-between">
-              <p className="text-xs text-gray-400 font-medium uppercase tracking-wide">Features in this plan</p>
+              <p className="text-xs text-muted-foreground font-medium uppercase tracking-wide">Features in this plan</p>
               {!allOn && (
-                <button onClick={() => toggleAll(draft, true)} className="text-xs text-purple-300 hover:text-purple-200 underline underline-offset-2">
+                <button onClick={() => toggleAll(draft, true)} className="text-xs text-[#C4B5FD] hover:text-purple-200 underline underline-offset-2">
                   Grant everything
                 </button>
               )}
               {allOn && (
-                <button onClick={() => toggleAll(draft, false)} className="text-xs text-gray-400 hover:text-gray-300 underline underline-offset-2">
+                <button onClick={() => toggleAll(draft, false)} className="text-xs text-muted-foreground hover:text-white/70 underline underline-offset-2">
                   Choose features one by one
                 </button>
               )}
             </div>
 
             {allOn ? (
-              <div className="rounded-xl border border-purple-500/30 bg-purple-500/10 px-4 py-3 text-sm text-purple-200">
+              <div className="rounded-xl border border-purple-500/30 bg-[#7C3AED]/10 px-4 py-3 text-sm text-purple-200">
                 This plan gets every current and future feature automatically.
               </div>
             ) : (
               <div className="space-y-4">
                 {groups.map((group) => (
                   <div key={group.key}>
-                    <p className="text-xs font-medium text-gray-300 mb-2">{group.label}</p>
+                    <p className="text-xs font-medium text-white/70 mb-2">{group.label}</p>
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
                       {features.filter((f) => f.group === group.key).map((feature) => (
-                        <label key={feature.key} className="flex items-center gap-2 text-sm text-gray-200 cursor-pointer rounded-lg border border-white/10 bg-white/5 px-3 py-2 hover:bg-white/10 transition-colors">
+                        <label key={feature.key} className="flex items-center gap-2 text-sm text-white/85 cursor-pointer rounded-lg border border-white/10 bg-white/5 px-3 py-2 hover:bg-white/10 transition-colors">
                           <input
                             type="checkbox"
                             checked={draft.featureKeys.has(feature.key)}
@@ -459,7 +459,7 @@ export default function PlanEditorClient({ plans, features, groups }: Props) {
                             className="w-4 h-4 accent-purple-500"
                           />
                           {feature.label}
-                          <span className="ml-auto text-[10px] text-gray-500">{feature.key}</span>
+                          <span className="ml-auto text-[10px] text-muted-foreground">{feature.key}</span>
                         </label>
                       ))}
                     </div>
@@ -469,11 +469,11 @@ export default function PlanEditorClient({ plans, features, groups }: Props) {
             )}
 
             <div className="flex items-center justify-end gap-3 mt-5">
-              <span className="text-xs text-gray-500 mr-auto">Save stores your changes. Delete only works when no restaurant uses this plan.</span>
+              <span className="text-xs text-muted-foreground mr-auto">Save stores your changes. Delete only works when no restaurant uses this plan.</span>
               <button
                 onClick={() => save(draft)}
                 disabled={savingId === draft.id}
-                className="flex items-center gap-2 px-5 py-2 bg-purple-500 hover:bg-purple-600 text-white rounded-lg font-medium text-sm disabled:opacity-50 transition-colors"
+                className="flex items-center gap-2 px-5 py-2 bg-[#7C3AED] hover:bg-[#6D28D9] text-white rounded-lg font-medium text-sm disabled:opacity-50 transition-colors"
               >
                 {savingId === draft.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
                 Save changes

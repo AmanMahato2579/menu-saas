@@ -25,13 +25,13 @@ export default async function SuperAdminLayout({ children }: { children: React.R
             aria-label="Go to overview"
             className="flex items-center gap-2 rounded-lg -ml-2 px-2 py-1 hover:bg-white/10 transition-colors"
           >
-            <div className="w-7 h-7 rounded-lg bg-purple-500 flex items-center justify-center">
+            <div className="w-7 h-7 rounded-lg bg-[#7C3AED] flex items-center justify-center">
               <BadgeCheck className="w-4 h-4 text-white" />
             </div>
-            <span className="font-bold">MenuQR · Super Admin</span>
+            <span className="font-bold">Qevyra · Super Admin</span>
           </Link>
           <form action={async () => { "use server"; await signOut({ redirectTo: "/login" }); }}>
-            <button type="submit" className="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-white/20 text-gray-300 text-sm hover:border-red-500/40 hover:text-red-400 transition-colors">
+            <button type="submit" className="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-white/20 text-white/70 text-sm hover:border-red-500/40 hover:text-red-400 transition-colors">
               <LogOut className="w-4 h-4" />
               Logout
             </button>
@@ -44,7 +44,7 @@ export default async function SuperAdminLayout({ children }: { children: React.R
             <Link
               key={href}
               href={href}
-              className="whitespace-nowrap px-3.5 py-3 text-sm font-medium text-gray-300 hover:text-white hover:bg-white/5 rounded-t-lg flex items-center gap-2"
+              className="whitespace-nowrap px-3.5 py-3 text-sm font-medium text-white/70 hover:text-white hover:bg-white/5 rounded-t-lg flex items-center gap-2"
             >
               <Icon className="w-4 h-4" />
               {label}

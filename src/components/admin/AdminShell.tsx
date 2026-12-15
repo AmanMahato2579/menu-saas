@@ -26,7 +26,7 @@ export default function AdminShell({
   initialUnreadCount,
   language = "EN",
   bookingsEnabled = false,
-  brandColor = "orange",
+  brandColor = "violet",
   bookingOnly = false,
   basePath = "/admin",
   children,
@@ -51,10 +51,10 @@ export default function AdminShell({
   }, [sidebarOpen]);
 
   return (
-    <div data-brand={validBrandColor(brandColor)} className="flex h-screen bg-gray-50 overflow-hidden">
+    <div data-brand-root data-brand={validBrandColor(brandColor)} className="flex h-screen bg-background overflow-hidden">
       {sidebarOpen && (
         <div
-          className="fixed inset-0 z-40 bg-gray-950/60 md:hidden"
+          className="fixed inset-0 z-40 bg-[rgba(18,18,58,0.45)] md:hidden"
           onClick={closeSidebar}
           aria-hidden="true"
         />
@@ -78,7 +78,7 @@ export default function AdminShell({
           language={language}
           backHref={bookingOnly && pathname !== basePath ? basePath : undefined}
         />
-        <main className="flex-1 overflow-y-auto p-4 md:p-6">
+        <main className="flex-1 overflow-y-auto p-4 md:p-6 bg-muted/40">
           <PushNotificationPrompt language={language} />
           {children}
         </main>

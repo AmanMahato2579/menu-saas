@@ -29,8 +29,8 @@ export default async function BookingOnlyNotificationsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-gray-900">{t(lang, "Notifications", "सूचनाहरू")}</h1>
-        <p className="text-gray-500 text-sm mt-1">
+        <h1 className="text-2xl font-bold text-foreground">{t(lang, "Notifications", "सूचनाहरू")}</h1>
+        <p className="text-muted-foreground text-sm mt-1">
           {unreadCount > 0
             ? `${unreadCount} ${t(lang, "unread notification", "नपढिएका सूचनाहरू")}${unreadCount > 1 ? (lang === "NEP" ? "" : "s") : ""}`
             : t(lang, "You're all caught up", "सबै सूचना पढिसक्नुभयो")}

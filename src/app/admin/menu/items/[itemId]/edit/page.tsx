@@ -7,7 +7,7 @@ interface Props {
   params: Promise<{ itemId: string }>;
 }
 
-export const metadata = { title: "Edit Menu Item – MenuQR Admin" };
+export const metadata = { title: "Edit Menu Item – Qevyra Admin" };
 
 export default async function EditMenuItemPage({ params }: Props) {
   const { itemId } = await params;
@@ -29,8 +29,8 @@ export default async function EditMenuItemPage({ params }: Props) {
   return (
     <div className="max-w-2xl mx-auto space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-gray-900">Edit Menu Item</h1>
-        <p className="text-gray-500 text-sm mt-1">Update &quot;{item.name}&quot;</p>
+        <h1 className="text-2xl font-bold text-foreground">Edit Menu Item</h1>
+        <p className="text-muted-foreground text-sm mt-1">Update &quot;{item.name}&quot;</p>
       </div>
       <MenuItemForm
         categories={JSON.parse(JSON.stringify(categories))}

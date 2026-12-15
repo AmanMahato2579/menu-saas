@@ -77,22 +77,22 @@ export default function PushNotificationPrompt({ language = "EN" }: { language?:
   if (!visible) return null;
 
   return (
-    <div className="flex items-center gap-3 bg-orange-50 border border-orange-200 rounded-lg px-4 py-2.5 text-sm mb-4">
-      <BellPlus className="w-4 h-4 text-orange-600 shrink-0" />
-      <p className="text-orange-800 flex-1">
+    <div className="flex items-center gap-3 bg-muted border border-primary/20 rounded-lg px-4 py-2.5 text-sm mb-4">
+      <BellPlus className="w-4 h-4 text-primary-text shrink-0" />
+      <p className="text-[#B45309] flex-1">
         {t(language, "Turn on notifications to hear about new orders even when this tab isn't open.", "यो ट्याब खुला नहुँदा पनि नयाँ अर्डरको जानकारी पाउन सूचना अन गर्नुहोस्।")}
       </p>
       <button
         onClick={handleEnable}
         disabled={busy}
-        className="text-orange-700 font-semibold hover:text-orange-800 whitespace-nowrap disabled:opacity-50"
+        className="text-primary-text font-semibold hover:text-primary-text whitespace-nowrap disabled:opacity-50"
       >
         {busy ? t(language, "Enabling…", "अन गर्दै…") : t(language, "Enable", "अन गर्नुहोस्")}
       </button>
       <button
         onClick={() => setVisible(false)}
         aria-label="Dismiss"
-        className="text-orange-400 hover:text-orange-600 shrink-0"
+        className="text-primary-text hover:text-primary-text shrink-0"
       >
         <X className="w-4 h-4" />
       </button>

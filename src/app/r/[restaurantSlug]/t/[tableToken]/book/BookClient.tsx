@@ -394,11 +394,11 @@ export default function BookClient({ restaurant, tableToken = "", sessionId = nu
 
   if (!enabled && !readOnly) {
     return (
-      <div className="min-h-screen bg-orange-50 flex flex-col items-center justify-center p-6 text-center">
-        <Package className="w-12 h-12 text-orange-300 mb-4" />
-        <h1 className="text-2xl font-bold text-gray-900">{t(lang, "Bookings unavailable", "बुकिङ उपलब्ध छैन")}</h1>
-        <p className="text-gray-500 mt-2 max-w-sm">{t(lang, "This restaurant does not offer online bookings right now.", "यो रेस्टुरेन्टले अहिले अनलाइन बुकिङ सुविधा दिँदैन।")}</p>
-        <Link href={baseUrl} className="mt-6 inline-flex items-center gap-2 text-sm font-medium text-orange-600 hover:underline">
+      <div className="min-h-screen bg-muted flex flex-col items-center justify-center p-6 text-center">
+        <Package className="w-12 h-12 text-[#B45309] mb-4" />
+        <h1 className="text-2xl font-bold text-foreground">{t(lang, "Bookings unavailable", "बुकिङ उपलब्ध छैन")}</h1>
+        <p className="text-muted-foreground mt-2 max-w-sm">{t(lang, "This restaurant does not offer online bookings right now.", "यो रेस्टुरेन्टले अहिले अनलाइन बुकिङ सुविधा दिँदैन।")}</p>
+        <Link href={baseUrl} className="mt-6 inline-flex items-center gap-2 text-sm font-medium text-primary-text hover:underline">
           <ArrowLeft className="w-4 h-4" /> {t(lang, "Back to menu", "मेनुमा फर्कनुहोस्")}
         </Link>
       </div>
@@ -406,14 +406,14 @@ export default function BookClient({ restaurant, tableToken = "", sessionId = nu
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 pb-16">
-      <header className="sticky top-0 z-30 bg-white border-b border-gray-200 px-4 py-3 flex items-center gap-3">
-        <Link href={baseUrl} className="w-9 h-9 rounded-lg border border-gray-200 flex items-center justify-center text-gray-600 hover:bg-gray-50">
+    <div className="min-h-screen bg-muted/40 pb-16">
+      <header className="sticky top-0 z-30 bg-card border-b border-border px-4 py-3 flex items-center gap-3">
+        <Link href={baseUrl} className="w-9 h-9 rounded-lg border border-border flex items-center justify-center text-muted-foreground hover:bg-muted/40">
           <ArrowLeft className="w-4 h-4" />
         </Link>
         <div className="flex-1 min-w-0">
-          <p className="font-bold text-gray-900 truncate">{t(lang, "Book Services", "सेवा बुक गर्नुहोस्")}</p>
-          <p className="text-xs text-gray-500 truncate">{restaurant.name}</p>
+          <p className="font-bold text-foreground truncate">{t(lang, "Book Services", "सेवा बुक गर्नुहोस्")}</p>
+          <p className="text-xs text-muted-foreground truncate">{restaurant.name}</p>
         </div>
         <LanguageToggle lang={lang} onChange={() => setLang(lang === "EN" ? "NEP" : "EN")} variant="light" />
       </header>
@@ -440,7 +440,7 @@ export default function BookClient({ restaurant, tableToken = "", sessionId = nu
         {!selected ? (
           <>
             {services.length === 0 ? (
-              <div className="bg-white rounded-2xl border border-gray-200 p-10 text-center text-sm text-gray-500">
+              <div className="bg-card rounded-2xl border border-border p-10 text-center text-sm text-muted-foreground">
                 {t(lang, "No services available right now.", "अहिले कुनै सेवा उपलब्ध छैन।")}
               </div>
             ) : (
@@ -454,9 +454,9 @@ export default function BookClient({ restaurant, tableToken = "", sessionId = nu
                     <button
                       key={s.id}
                       onClick={() => selectService(s)}
-                      className="text-left bg-white rounded-2xl border border-gray-200 p-4 flex items-center gap-4 hover:border-orange-300 hover:shadow-sm transition-all"
+                      className="text-left bg-card rounded-2xl border border-border p-4 flex items-center gap-4 hover:border-orange-300 hover:shadow-sm transition-all"
                     >
-                      <div className="w-14 h-14 rounded-xl bg-orange-100 text-orange-600 flex items-center justify-center shrink-0 overflow-hidden">
+                      <div className="w-14 h-14 rounded-xl bg-primary/10 text-primary-text flex items-center justify-center shrink-0 overflow-hidden">
                         {s.imageUrl ? (
                           // eslint-disable-next-line @next/next/no-img-element
                           <img src={s.imageUrl} alt={s.name} className="w-full h-full object-cover" />
@@ -466,25 +466,25 @@ export default function BookClient({ restaurant, tableToken = "", sessionId = nu
                       </div>
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
-                          <p className="font-semibold text-gray-900">{s.name}</p>
+                          <p className="font-semibold text-foreground">{s.name}</p>
                           {infoOnly && (
                             <span className="text-[10px] px-2 py-0.5 rounded-full bg-teal-100 text-teal-700 font-semibold">
                               {t(lang, "Info only", "जानकारी")}
                             </span>
                           )}
                         </div>
-                        <p className="text-xs text-gray-500 mt-0.5">
+                        <p className="text-xs text-muted-foreground mt-0.5">
                           {t(lang, `${s.capacity} guests`, `${s.capacity} जना`)}
                           {plans.length > 0
                             ? ` · ${plans.length} ${t(lang, "plans", "योजना")}`
                             : ` · ${Math.round(s.slotDurationMinutes / 60)}h`}
                           {s.venueCount > 1 && ` · ${s.venueCount} ${t(lang, "at a time", "एकै समयमा")}`}
                         </p>
-                        {s.description && <p className="text-xs text-gray-400 mt-1 line-clamp-1">{s.description}</p>}
+                        {s.description && <p className="text-xs text-muted-foreground mt-1 line-clamp-1">{s.description}</p>}
                       </div>
                       <div className="text-right shrink-0">
-                        {plans.length > 0 && <p className="text-[10px] text-gray-400">{t(lang, "from", "देखि")}</p>}
-                        <span className="font-bold text-orange-600">{restaurant.currency} {fromPrice.toFixed(2)}</span>
+                        {plans.length > 0 && <p className="text-[10px] text-muted-foreground">{t(lang, "from", "देखि")}</p>}
+                        <span className="font-bold text-primary-text">{restaurant.currency} {fromPrice.toFixed(2)}</span>
                       </div>
                     </button>
                   );
@@ -495,15 +495,15 @@ export default function BookClient({ restaurant, tableToken = "", sessionId = nu
         ) : (
           <>
             {/* Service detail / booking form */}
-            <div className="bg-white rounded-2xl border border-gray-200 p-5 space-y-4">
+            <div className="bg-card rounded-2xl border border-border p-5 space-y-4">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
-                  <button onClick={() => setSelected(null)} className="w-8 h-8 rounded-lg border border-gray-200 flex items-center justify-center text-gray-500 hover:bg-gray-50">
+                  <button onClick={() => setSelected(null)} className="w-8 h-8 rounded-lg border border-border flex items-center justify-center text-muted-foreground hover:bg-muted/40">
                     <ArrowLeft className="w-4 h-4" />
                   </button>
                   <div>
-                    <p className="font-semibold text-gray-900">{selected.name}</p>
-                    <p className="text-xs text-gray-500">
+                    <p className="font-semibold text-foreground">{selected.name}</p>
+                    <p className="text-xs text-muted-foreground">
                       {restaurant.currency} {currentPrice.toFixed(2)}
                       {" · "}
                       {chosenPlan ? chosenPlan.name : `${Math.round(selected.slotDurationMinutes / 60)}h`}
@@ -514,8 +514,8 @@ export default function BookClient({ restaurant, tableToken = "", sessionId = nu
                   serviceReadOnly
                     ? "bg-teal-100 text-teal-700"
                     : selected.type === "ROOM"
-                    ? "bg-indigo-100 text-indigo-700"
-                    : "bg-orange-100 text-orange-600"
+                    ? "bg-primary/10 text-primary-text"
+                    : "bg-primary/10 text-primary-text"
                 }`}>
                   {serviceReadOnly
                     ? t(lang, "Info only", "जानकारी")
@@ -527,7 +527,7 @@ export default function BookClient({ restaurant, tableToken = "", sessionId = nu
 
               {activePlans.length > 0 && (
                 <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-gray-500 flex items-center gap-1.5">
+                  <label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
                     <BadgeCheck className="w-3.5 h-3.5" /> {t(lang, "Choose a plan", "योजना छान्नुहोस्")}
                   </label>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -555,13 +555,13 @@ export default function BookClient({ restaurant, tableToken = "", sessionId = nu
                           }}
                           className={`text-left rounded-xl border p-3 transition-colors ${
                             active
-                              ? "border-orange-500 bg-orange-50"
-                              : "border-gray-200 hover:border-orange-300"
+                              ? "border-orange-500 bg-muted"
+                              : "border-border hover:border-orange-300"
                           }`}
                         >
-                          <p className="font-semibold text-sm text-gray-900">{p.name}</p>
-                          <p className="text-xs text-orange-600 font-medium">{restaurant.currency} {Number(p.price).toFixed(2)}</p>
-                          <p className="text-[10px] text-gray-400">
+                          <p className="font-semibold text-sm text-foreground">{p.name}</p>
+                          <p className="text-xs text-primary-text font-medium">{restaurant.currency} {Number(p.price).toFixed(2)}</p>
+                          <p className="text-[10px] text-muted-foreground">
                             {p.durationMinutes >= 1440
                               ? `${Math.round(p.durationMinutes / 1440)} ${t(lang, "days", "दिन")}`
                               : `${Math.round(p.durationMinutes / 60)}h`}
@@ -574,7 +574,7 @@ export default function BookClient({ restaurant, tableToken = "", sessionId = nu
               )}
 
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-gray-500 flex items-center gap-1.5">
+                <label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
                   <CalendarDays className="w-3.5 h-3.5" /> {isLongPlan ? t(lang, "Start date", "सुरु मिति") : t(lang, "Date", "मिति")}
                 </label>
                 <input
@@ -598,7 +598,7 @@ export default function BookClient({ restaurant, tableToken = "", sessionId = nu
                       loadSlots(selected.id, next);
                     }
                   }}
-                  className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
+                  className="w-full rounded-lg border border-border px-3 py-2 text-sm"
                 />
               </div>
 
@@ -616,7 +616,7 @@ export default function BookClient({ restaurant, tableToken = "", sessionId = nu
               ) : (
                 <>
                   {isLongPlan ? (
-                    <div className="rounded-xl bg-orange-50 border border-orange-200 p-4 text-sm text-orange-800">
+                    <div className="rounded-xl bg-muted border border-primary/20 p-4 text-sm text-[#B45309]">
                       {t(
                         lang,
                         `${chosenPlan!.name} membership starts on the selected date and runs for ${planDays} days.`,
@@ -625,11 +625,11 @@ export default function BookClient({ restaurant, tableToken = "", sessionId = nu
                     </div>
                   ) : (
                     <div className="space-y-2">
-                      <label className="text-xs font-medium text-gray-500">{t(lang, "Available time", "उपलब्ध समय")}</label>
+                      <label className="text-xs font-medium text-muted-foreground">{t(lang, "Available time", "उपलब्ध समय")}</label>
                       {slotsLoading ? (
-                        <div className="flex items-center justify-center py-6 text-gray-400"><Loader2 className="w-5 h-5 animate-spin" /></div>
+                        <div className="flex items-center justify-center py-6 text-muted-foreground"><Loader2 className="w-5 h-5 animate-spin" /></div>
                       ) : slots.length === 0 ? (
-                        <p className="text-sm text-gray-400 bg-gray-50 rounded-lg px-3 py-4 text-center">
+                        <p className="text-sm text-muted-foreground bg-muted/40 rounded-lg px-3 py-4 text-center">
                           {isRoom
                             ? t(lang, "No slots free on this date", "यस मितिमा कुनै समय खाली छैन")
                             : t(
@@ -654,8 +654,8 @@ export default function BookClient({ restaurant, tableToken = "", sessionId = nu
                                 }}
                                 className={`px-3 py-1.5 rounded-lg text-sm font-medium border transition-colors ${
                                   active
-                                    ? "bg-orange-500 text-white border-orange-500"
-                                    : "border-gray-200 text-gray-600 hover:border-orange-300"
+                                    ? "bg-primary text-white border-orange-500"
+                                    : "border-border text-muted-foreground hover:border-orange-300"
                                 }`}
                               >
                                 {s.startLabel}–{s.endLabel}
@@ -669,7 +669,7 @@ export default function BookClient({ restaurant, tableToken = "", sessionId = nu
                         <>
                           <div className="grid grid-cols-2 gap-3 pt-1">
                             <div className="space-y-1.5">
-                              <label className="text-[11px] font-medium text-gray-500">
+                              <label className="text-[11px] font-medium text-muted-foreground">
                                 {t(lang, "Start time", "सुरु समय")}
                               </label>
                               <select
@@ -684,7 +684,7 @@ export default function BookClient({ restaurant, tableToken = "", sessionId = nu
                                     return Math.min(next + duration, closingMinutes);
                                   });
                                 }}
-                                className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm"
+                                className="w-full rounded-lg border border-border bg-card px-3 py-2 text-sm"
                               >
                                 {startMinutes == null && <option value="">--:--</option>}
                                 {startOptions.map((m) => (
@@ -693,7 +693,7 @@ export default function BookClient({ restaurant, tableToken = "", sessionId = nu
                               </select>
                             </div>
                             <div className="space-y-1.5">
-                              <label className="text-[11px] font-medium text-gray-500">
+                              <label className="text-[11px] font-medium text-muted-foreground">
                                 {t(lang, "End time", "अन्त्य समय")}
                               </label>
                               {fixedPlanDuration ? (
@@ -702,7 +702,7 @@ export default function BookClient({ restaurant, tableToken = "", sessionId = nu
                                   value={minutesToLabel(
                                     Math.min((startMinutes ?? openingMinutes) + fixedPlanDuration, closingMinutes)
                                   )}
-                                  className="w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-600"
+                                  className="w-full rounded-lg border border-border bg-muted/40 px-3 py-2 text-sm text-muted-foreground"
                                 />
                               ) : (
                                 <select
@@ -711,7 +711,7 @@ export default function BookClient({ restaurant, tableToken = "", sessionId = nu
                                     setChosenSlot(null);
                                     setEndMinutes(Number(e.target.value));
                                   }}
-                                  className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm"
+                                  className="w-full rounded-lg border border-border bg-card px-3 py-2 text-sm"
                                 >
                                   {endMinutes == null && <option value="">--:--</option>}
                                   {endOptions.map((m) => (
@@ -721,7 +721,7 @@ export default function BookClient({ restaurant, tableToken = "", sessionId = nu
                               )}
                             </div>
                           </div>
-                          <p className="text-[11px] text-gray-400">
+                          <p className="text-[11px] text-muted-foreground">
                             {t(
                               lang,
                               `Pick any custom time between ${minutesToLabel(openingMinutes)} and ${minutesToLabel(closingMinutes)}.`,
@@ -729,7 +729,7 @@ export default function BookClient({ restaurant, tableToken = "", sessionId = nu
                             )}
                           </p>
                           {!planFitsHours && (
-                            <p className="text-xs text-red-500 bg-red-50 border border-red-100 rounded-lg px-3 py-2">
+                            <p className="text-xs text-[#DC2626] bg-red-50 border border-red-100 rounded-lg px-3 py-2">
                               {fixedPlanDuration &&
                                 t(
                                   lang,
@@ -744,40 +744,40 @@ export default function BookClient({ restaurant, tableToken = "", sessionId = nu
                   )}
 
                   <div className="space-y-1.5">
-                    <label className="text-xs font-medium text-gray-500 flex items-center gap-1.5"><Users className="w-3.5 h-3.5" /> {t(lang, "Guests", "जना")}</label>
+                    <label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5"><Users className="w-3.5 h-3.5" /> {t(lang, "Guests", "जना")}</label>
                     <div className="flex items-center gap-3">
-                      <button onClick={() => setGuests((g) => Math.max(1, g - 1))} className="w-9 h-9 rounded-lg border border-gray-200 text-gray-600 font-bold">−</button>
-                      <span className="w-10 text-center font-bold text-gray-800">{guests}</span>
-                      <button onClick={() => setGuests((g) => Math.min(selected.capacity, g + 1))} className="w-9 h-9 rounded-lg border border-gray-200 text-gray-600 font-bold">+</button>
-                      <span className="text-xs text-gray-400">{t(lang, `max ${selected.capacity}`, `धेरैमा ${selected.capacity}`)}</span>
+                      <button onClick={() => setGuests((g) => Math.max(1, g - 1))} className="w-9 h-9 rounded-lg border border-border text-muted-foreground font-bold">−</button>
+                      <span className="w-10 text-center font-bold text-foreground">{guests}</span>
+                      <button onClick={() => setGuests((g) => Math.min(selected.capacity, g + 1))} className="w-9 h-9 rounded-lg border border-border text-muted-foreground font-bold">+</button>
+                      <span className="text-xs text-muted-foreground">{t(lang, `max ${selected.capacity}`, `धेरैमा ${selected.capacity}`)}</span>
                     </div>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div className="space-y-1.5">
-                      <label className="text-xs font-medium text-gray-500">{t(lang, "Your name *", "तपाईंको नाम *")}</label>
-                      <input value={name} onChange={(e) => setName(e.target.value)} className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" placeholder={t(lang, "Name", "नाम")} />
+                      <label className="text-xs font-medium text-muted-foreground">{t(lang, "Your name *", "तपाईंको नाम *")}</label>
+                      <input value={name} onChange={(e) => setName(e.target.value)} className="w-full rounded-lg border border-border px-3 py-2 text-sm" placeholder={t(lang, "Name", "नाम")} />
                     </div>
                     <div className="space-y-1.5">
-                      <label className="text-xs font-medium text-gray-500 flex items-center gap-1.5"><Phone className="w-3.5 h-3.5" /> {t(lang, "Phone *", "फोन *")}</label>
-                      <input value={phone} onChange={(e) => setPhone(e.target.value)} type="tel" className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" placeholder="98xxxxxxxx" />
+                      <label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5"><Phone className="w-3.5 h-3.5" /> {t(lang, "Phone *", "फोन *")}</label>
+                      <input value={phone} onChange={(e) => setPhone(e.target.value)} type="tel" className="w-full rounded-lg border border-border px-3 py-2 text-sm" placeholder="98xxxxxxxx" />
                     </div>
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="text-xs font-medium text-gray-500 flex items-center gap-1.5"><StickyNote className="w-3.5 h-3.5" /> {t(lang, "Note (optional)", "टिप्पणी (वैकल्पिक)")}</label>
-                    <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" />
+                    <label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5"><StickyNote className="w-3.5 h-3.5" /> {t(lang, "Note (optional)", "टिप्पणी (वैकल्पिक)")}</label>
+                    <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} className="w-full rounded-lg border border-border px-3 py-2 text-sm" />
                   </div>
 
                   <button
                     onClick={submitBooking}
                     disabled={submitting || (!isLongPlan && !timeSelectionValid)}
-                    className="w-full bg-orange-500 hover:bg-orange-600 disabled:opacity-50 text-white rounded-xl py-3 font-semibold flex items-center justify-center gap-2"
+                    className="w-full bg-primary hover:bg-primary/90 disabled:opacity-50 text-white rounded-xl py-3 font-semibold flex items-center justify-center gap-2"
                   >
                     {submitting ? <Loader2 className="w-5 h-5 animate-spin" /> : <CalendarDays className="w-5 h-5" />}
                     {t(lang, `Request booking · ${restaurant.currency} ${currentPrice.toFixed(2)}`, `बुकिङ अनुरोध · ${restaurant.currency} ${currentPrice.toFixed(2)}`)}
                   </button>
-                  <p className="text-xs text-gray-400 text-center">{t(lang, "Pay at the counter when you arrive.", "आउँदा काउन्टरमा भुक्तानी गर्नुहोस्।")}</p>
+                  <p className="text-xs text-muted-foreground text-center">{t(lang, "Pay at the counter when you arrive.", "आउँदा काउन्टरमा भुक्तानी गर्नुहोस्।")}</p>
                 </>
               )}
             </div>
@@ -785,9 +785,9 @@ export default function BookClient({ restaurant, tableToken = "", sessionId = nu
         )}
 
         {/* My bookings */}
-        <div className="bg-white rounded-2xl border border-gray-200 p-5">
-          <h2 className="flex items-center gap-2 font-semibold text-gray-900 mb-3">
-            <History className="w-4 h-4 text-orange-500" /> {t(lang, "My Bookings", "मेरा बुकिङहरू")}
+        <div className="bg-card rounded-2xl border border-border p-5">
+          <h2 className="flex items-center gap-2 font-semibold text-foreground mb-3">
+            <History className="w-4 h-4 text-primary-text" /> {t(lang, "My Bookings", "मेरा बुकिङहरू")}
           </h2>
           <div className="flex gap-2 mb-4">
             <input
@@ -795,7 +795,7 @@ export default function BookClient({ restaurant, tableToken = "", sessionId = nu
               onChange={(e) => setPhone(e.target.value)}
               type="tel"
               placeholder={t(lang, "Enter the phone you booked with", "बुक गर्दा प्रयोग गरेको फोन लेख्नुहोस्")}
-              className="flex-1 rounded-lg border border-gray-300 px-3 py-2 text-sm min-w-0"
+              className="flex-1 rounded-lg border border-border px-3 py-2 text-sm min-w-0"
             />
             <button
               onClick={searchBookings}
@@ -810,28 +810,28 @@ export default function BookClient({ restaurant, tableToken = "", sessionId = nu
           {phoneShown && (
             <div className="space-y-2">
               {myBookings.length === 0 ? (
-                <p className="text-sm text-gray-400 text-center py-4">{t(lang, "No bookings found for this phone.", "यस फोनको कुनै बुकिङ फेला परेन।")}</p>
+                <p className="text-sm text-muted-foreground text-center py-4">{t(lang, "No bookings found for this phone.", "यस फोनको कुनै बुकिङ फेला परेन।")}</p>
               ) : (
                 myBookings.map((b) => {
                   const Icon = typeIcon(b.service.type);
                   const statusMap: Record<string, string> = {
-                    PENDING: "bg-amber-100 text-amber-700",
-                    ACCEPTED: "bg-green-100 text-green-700",
-                    REJECTED: "bg-red-100 text-red-700",
-                    COMPLETED: "bg-blue-100 text-blue-700",
-                    CANCELLED: "bg-gray-200 text-gray-600",
+                    PENDING: "bg-[#FEF3C7] text-[#B45309]",
+                    ACCEPTED: "bg-[#DCFCE7] text-[#15803D]",
+                    REJECTED: "bg-[#FEE2E2] text-[#DC2626]",
+                    COMPLETED: "bg-primary/10 text-foreground",
+                    CANCELLED: "bg-muted text-muted-foreground",
                   };
                   return (
-                    <div key={b.id} className="border border-gray-100 rounded-xl p-3 flex items-center gap-3">
-                      <div className="w-9 h-9 rounded-lg bg-orange-50 text-orange-500 flex items-center justify-center shrink-0"><Icon className="w-4 h-4" /></div>
+                    <div key={b.id} className="border border-border rounded-xl p-3 flex items-center gap-3">
+                      <div className="w-9 h-9 rounded-lg bg-muted text-primary-text flex items-center justify-center shrink-0"><Icon className="w-4 h-4" /></div>
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center justify-between gap-2">
-                          <p className="font-medium text-gray-800 text-sm truncate">{b.service.name}</p>
-                          <span className={`text-[10px] px-2 py-0.5 rounded-full font-semibold ${statusMap[b.status] ?? "bg-gray-100"}`}>
+                          <p className="font-medium text-foreground text-sm truncate">{b.service.name}</p>
+                          <span className={`text-[10px] px-2 py-0.5 rounded-full font-semibold ${statusMap[b.status] ?? "bg-muted"}`}>
                             {orderStatusLabel(b.status, lang)}
                           </span>
                         </div>
-                        <p className="text-xs text-gray-500 mt-0.5">
+                        <p className="text-xs text-muted-foreground mt-0.5">
                           {b.bookingDate} ·{" "}
                           {b.planName
                             ? b.planName
@@ -844,7 +844,7 @@ export default function BookClient({ restaurant, tableToken = "", sessionId = nu
                   );
                 })
               )}
-              <p className="text-xs text-center text-gray-400 pt-1">{t(lang, "We may call to confirm.", "हामी पुष्टि गर्न फोन गर्न सक्छौं।")}</p>
+              <p className="text-xs text-center text-muted-foreground pt-1">{t(lang, "We may call to confirm.", "हामी पुष्टि गर्न फोन गर्न सक्छौं।")}</p>
             </div>
           )}
         </div>

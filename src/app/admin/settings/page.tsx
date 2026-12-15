@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { t } from "@/lib/i18n";
 import SettingsClient from "./SettingsClient";
 
-export const metadata = { title: "Settings – MenuQR Admin" };
+export const metadata = { title: "Settings – Qevyra Admin" };
 export const dynamic = "force-dynamic";
 
 export default async function SettingsPage() {
@@ -18,10 +18,10 @@ export default async function SettingsPage() {
   return (
     <div className="max-w-2xl space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-gray-900">
+        <h1 className="text-2xl font-bold text-foreground">
           {t(lang, "Restaurant Settings", "रेस्टुरेन्ट सेटिङहरू")}
         </h1>
-        <p className="text-gray-500 text-sm mt-1">
+        <p className="text-muted-foreground text-sm mt-1">
           {t(lang, "Update your restaurant information", "आफ्नो रेस्टुरेन्टको जानकारी अपडेट गर्नुहोस्")}
         </p>
       </div>

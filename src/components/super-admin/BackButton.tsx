@@ -29,7 +29,7 @@ export default function BackButton({ fallbackHref = "/super-admin", label = "Bac
     <button
       type="button"
       onClick={goBack}
-      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-white/20 text-sm text-gray-200 hover:bg-white/10 hover:text-white transition-colors shrink-0 ${className}`}
+      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-white/20 text-sm text-white/70 hover:bg-white/10 hover:text-white transition-colors shrink-0 ${className}`}
     >
       <ArrowLeft className="w-4 h-4" />
       {label}

@@ -30,7 +30,7 @@ export default async function BookingOnlyBookingsPage({
   ]);
 
   if (!restaurant) {
-    return <div className="text-sm text-gray-500">{t("EN", "Restaurant not found.", "रेस्टुरेन्ट भेटिएन।")}</div>;
+    return <div className="text-sm text-muted-foreground">{t("EN", "Restaurant not found.", "रेस्टुरेन्ट भेटिएन।")}</div>;
   }
 
   const lang = restaurant.language ?? "EN";
@@ -38,8 +38,8 @@ export default async function BookingOnlyBookingsPage({
   if (!restaurant.bookingsEnabled) {
     return (
       <div className="space-y-6">
-        <h1 className="text-2xl font-bold text-gray-900">{t(lang, "Bookings", "बुकिङहरू")}</h1>
-        <div className="bg-white rounded-2xl border border-gray-200 p-10 text-center text-sm text-gray-500">
+        <h1 className="text-2xl font-bold text-foreground">{t(lang, "Bookings", "बुकिङहरू")}</h1>
+        <div className="bg-card rounded-2xl border border-border p-10 text-center text-sm text-muted-foreground">
           {t(
             lang,
             "Bookings are currently switched off. Turn them on in Settings to receive requests.",
@@ -53,8 +53,8 @@ export default async function BookingOnlyBookingsPage({
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-gray-900">{t(lang, "Bookings", "बुकिङहरू")}</h1>
-        <p className="text-gray-500 text-sm mt-1">
+        <h1 className="text-2xl font-bold text-foreground">{t(lang, "Bookings", "बुकिङहरू")}</h1>
+        <p className="text-muted-foreground text-sm mt-1">
           {t(
             lang,
             "Review guest requests, confirm reservations and print QR codes for your services.",

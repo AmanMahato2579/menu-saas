@@ -1,69 +1,116 @@
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { QrCode, Utensils, BarChart3, Smartphone } from "lucide-react";
+import { QrCode, Utensils, BarChart3, Smartphone, ArrowRight } from "lucide-react";
+import { BrandMark } from "@/components/admin/BrandMark";
+import { BRAND } from "@/lib/brand-config";
 
 export default function HomePage() {
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-950 via-gray-900 to-gray-800 text-white">
+    <div className="min-h-screen bg-background text-foreground">
       {/* Header */}
-      <header className="border-b border-white/10 backdrop-blur-sm bg-white/5">
-        <div className="container mx-auto px-6 py-4 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-orange-500 flex items-center justify-center">
-              <QrCode className="w-5 h-5 text-white" />
-            </div>
-            <span className="font-bold text-xl">MenuQR</span>
-          </div>
+      <header className="sticky top-0 z-40 border-b border-border bg-background/90 backdrop-blur-sm">
+        <div className="mx-auto max-w-[1200px] px-6 py-4 flex items-center justify-between gap-4">
+          <Link href="/" aria-label={`${BRAND.name} home`} className="rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            <BrandMark wordmarkClassName="text-foreground" />
+          </Link>
           <Link href="/login">
-            <Button className="bg-orange-500 hover:bg-orange-600 text-white">
-              Restaurant Login
+            <Button variant="outline" className="h-11">
+              Log in
             </Button>
           </Link>
         </div>
       </header>
 
       {/* Hero */}
-      <section className="container mx-auto px-6 py-24 text-center">
-        <div className="inline-flex items-center gap-2 bg-orange-500/20 border border-orange-500/30 rounded-full px-4 py-2 text-sm text-orange-400 mb-6">
-          <span>🚀</span> No app required — scan &amp; order instantly
+      <section className="relative overflow-hidden">
+        <div className="absolute inset-0 brand-gradient opacity-[0.07]" aria-hidden="true" />
+        <div className="mx-auto max-w-[1200px] px-6 py-20 md:py-28 relative">
+          <div className="max-w-3xl">
+            <p className="inline-flex items-center gap-2 rounded-full bg-muted px-4 py-2 text-sm font-medium text-primary-text mb-6 border border-border">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#7C3AED]" aria-hidden="true" />
+              Built for service businesses in Nepal
+            </p>
+            <h1 className="font-heading text-[36px] leading-[1.15] md:text-[56px] font-semibold tracking-tight text-foreground mb-6">
+              Digitalization,{" "}
+              <span className="text-primary-text">made simple.</span>
+            </h1>
+            <p className="text-base md:text-lg text-muted-foreground max-w-2xl mb-10 leading-relaxed">
+              {BRAND.name} helps your business go digital with a website and simple tools for
+              order tracking, booking, and QR menu ordering. Clear for your customers, easy for your team.
+            </p>
+            <div className="flex flex-col sm:flex-row gap-4">
+              <Link href="/login">
+                <Button size="lg" className="w-full sm:w-auto">
+                  Get started
+                  <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                </Button>
+              </Link>
+              <a href="#features">
+                <Button size="lg" variant="outline" className="w-full sm:w-auto">
+                  See how it works
+                </Button>
+              </a>
+            </div>
+          </div>
         </div>
-        <h1 className="text-5xl md:text-7xl font-extrabold mb-6 bg-gradient-to-r from-white via-orange-200 to-orange-400 bg-clip-text text-transparent leading-tight">
-          Digital Menus &amp;<br />QR Ordering
-        </h1>
-        <p className="text-xl text-gray-400 max-w-2xl mx-auto mb-10">
-          Your customers scan a QR code, browse your menu, and place orders — instantly. 
-          You manage everything from one dashboard.
-        </p>
-        <div className="flex flex-col sm:flex-row gap-4 justify-center">
-          <Link href="/login">
-            <Button size="lg" className="bg-orange-500 hover:bg-orange-600 text-white px-8">
-              Get Started Free
+      </section>
+
+      {/* Features */}
+      <section id="features" className="mx-auto max-w-[1200px] px-6 py-16 md:py-24">
+        <div className="max-w-2xl mb-12">
+          <p className="text-sm font-medium text-primary-text mb-3">What you get</p>
+          <h2 className="font-heading text-[28px] md:text-[40px] font-semibold text-foreground mb-4">
+            Simple tools that save you time
+          </h2>
+          <p className="text-muted-foreground text-base leading-relaxed">
+            Everything your team needs to take orders, track bookings, and keep customers updated — without the phone calls.
+          </p>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          {[
+            { icon: QrCode, title: "QR ordering", desc: "Each table gets its own QR code. Customers scan, browse, and order from their phone." },
+            { icon: Utensils, title: "Menu control", desc: "Add categories, items, photos, and offers. Update your menu in one place." },
+            { icon: Smartphone, title: "No app needed", desc: "Customers order from any phone browser. Nothing to download." },
+            { icon: BarChart3, title: "Live tracking", desc: "See new orders and bookings as they come in. Keep your team in sync." },
+          ].map(({ icon: Icon, title, desc }) => (
+            <div key={title} className="rounded-[16px] border border-border bg-card p-6">
+              <div className="w-11 h-11 rounded-full bg-muted flex items-center justify-center mb-4 text-primary-text">
+                <Icon className="w-5 h-5" aria-hidden="true" />
+              </div>
+              <h3 className="font-heading font-semibold text-lg mb-2 text-foreground">{title}</h3>
+              <p className="text-muted-foreground text-sm leading-relaxed">{desc}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* CTA band (one accent per page / final CTA) */}
+      <section className="mx-auto max-w-[1200px] px-6 pb-16 md:pb-24">
+        <div className="brand-gradient rounded-[16px] px-8 py-12 md:py-16 text-white flex flex-col md:flex-row items-start md:items-center justify-between gap-8">
+          <div>
+            <h2 className="font-heading text-[28px] md:text-[40px] font-semibold mb-3">Ready to go digital?</h2>
+            <p className="text-white/85 text-base max-w-xl leading-relaxed">
+              Set up your menu and start taking orders with a simple QR code.
+            </p>
+          </div>
+          <Link href="/login" className="shrink-0">
+            <Button size="lg" variant="secondary" className="bg-white text-[#12123A] hover:bg-[#F5F3FF]">
+              Open your dashboard
+              <ArrowRight className="w-4 h-4" aria-hidden="true" />
             </Button>
           </Link>
         </div>
       </section>
 
-      {/* Features */}
-      <section className="container mx-auto px-6 py-16 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        {[
-          { icon: QrCode, title: "QR Per Table", desc: "Each table gets its own unique QR code that identifies both the restaurant and the table." },
-          { icon: Utensils, title: "Full Menu Control", desc: "Add categories, items, images, spice options, and special offers. Everything in one place." },
-          { icon: Smartphone, title: "Works on Any Phone", desc: "Customers scan and order without downloading any app. Works on all smartphones." },
-          { icon: BarChart3, title: "Live Order Dashboard", desc: "See new orders instantly. Update status from Pending → Preparing → Ready → Done." },
-        ].map(({ icon: Icon, title, desc }) => (
-          <div key={title} className="rounded-2xl border border-white/10 bg-white/5 p-6 hover:bg-white/10 transition-colors">
-            <div className="w-12 h-12 rounded-xl bg-orange-500/20 flex items-center justify-center mb-4">
-              <Icon className="w-6 h-6 text-orange-400" />
-            </div>
-            <h3 className="font-semibold text-lg mb-2">{title}</h3>
-            <p className="text-gray-400 text-sm">{desc}</p>
-          </div>
-        ))}
-      </section>
-
       {/* Footer */}
-      <footer className="border-t border-white/10 mt-16 py-8 text-center text-gray-500 text-sm">
-        © {new Date().getFullYear()} MenuQR · All rights reserved
+      <footer className="border-t border-border py-8">
+        <div className="mx-auto max-w-[1200px] px-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-muted-foreground">
+          <div className="flex items-center gap-2">
+            <BrandMark showWordmark={false} iconClassName="h-7 w-7" />
+            <span>© {new Date().getFullYear()} {BRAND.name}</span>
+          </div>
+          <p>{BRAND.tagline}</p>
+        </div>
       </footer>
     </div>
   );

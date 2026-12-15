@@ -2,7 +2,7 @@ import { requireRestaurantAdmin } from "@/lib/auth-guard";
 import { prisma } from "@/lib/prisma";
 import CategoriesClient from "./CategoriesClient";
 
-export const metadata = { title: "Categories – MenuQR Admin" };
+export const metadata = { title: "Categories – Qevyra Admin" };
 export const dynamic = "force-dynamic";
 
 export default async function CategoriesPage() {
@@ -16,8 +16,8 @@ export default async function CategoriesPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-gray-900">Categories</h1>
-        <p className="text-gray-500 text-sm mt-1">Organize your menu into sections</p>
+        <h1 className="text-2xl font-bold text-foreground">Categories</h1>
+        <p className="text-muted-foreground text-sm mt-1">Organize your menu into sections</p>
       </div>
       <CategoriesClient
         categories={JSON.parse(JSON.stringify(categories))}

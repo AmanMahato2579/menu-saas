@@ -141,16 +141,16 @@ export default function TransferTableModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-      <div className="bg-white rounded-3xl shadow-2xl w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden">
+      <div className="bg-card rounded-3xl shadow-2xl w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden">
         <div className="p-5 border-b flex items-start gap-3">
-          <div className="w-10 h-10 rounded-2xl bg-orange-100 text-orange-600 flex items-center justify-center shrink-0">
+          <div className="w-10 h-10 rounded-2xl bg-primary/10 text-primary-text flex items-center justify-center shrink-0">
             <ArrowRightLeft className="w-5 h-5" />
           </div>
           <div className="flex-1">
-            <h2 className="text-lg font-black text-gray-900">
+            <h2 className="text-lg font-black text-foreground">
               {t(lang, "Move / merge table", "टेबल सार्नुहोस् / मिलाउनुहोस्")}
             </h2>
-            <p className="text-xs text-gray-500 mt-0.5">
+            <p className="text-xs text-muted-foreground mt-0.5">
               {t(
                 lang,
                 `Table ${currentTableNumber}'s orders and bill stay together.`,
@@ -160,7 +160,7 @@ export default function TransferTableModal({
           </div>
           <button
             onClick={handleClose}
-            className="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-500"
+            className="w-8 h-8 rounded-full bg-muted hover:bg-muted flex items-center justify-center text-muted-foreground"
           >
             <X className="w-4 h-4" />
           </button>
@@ -168,7 +168,7 @@ export default function TransferTableModal({
 
         <div className="p-5 overflow-y-auto space-y-4 flex-1">
           <div>
-            <label className="text-xs font-bold text-gray-500 uppercase tracking-wider">
+            <label className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
               {t(lang, "Reason (optional)", "कारण (वैकल्पिक)")}
             </label>
             <input
@@ -176,29 +176,29 @@ export default function TransferTableModal({
               onChange={(event) => setReason(event.target.value)}
               maxLength={300}
               placeholder={t(lang, "e.g. guests requested a window table", "जस्तै: पाहुनाले झ्यालको टेबल मागे")}
-              className="mt-1.5 w-full h-10 rounded-xl border border-gray-200 px-3 text-sm outline-none focus:border-orange-400"
+              className="mt-1.5 w-full h-10 rounded-xl border border-border px-3 text-sm outline-none focus:border-orange-400"
             />
           </div>
 
           {error && (
-            <div className="flex items-start gap-2 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm px-3 py-2.5">
+            <div className="flex items-start gap-2 rounded-xl bg-red-50 border border-[#FECACA] text-[#DC2626] text-sm px-3 py-2.5">
               <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0" />
               <span>{error}</span>
             </div>
           )}
 
           {loading ? (
-            <div className="py-10 flex items-center justify-center text-gray-400">
+            <div className="py-10 flex items-center justify-center text-muted-foreground">
               <Loader2 className="w-5 h-5 animate-spin mr-2" /> {t(lang, "Loading tables…", "टेबलहरू लोड हुँदै…")}
             </div>
           ) : (
             <>
               <section className="space-y-2">
-                <h3 className="text-xs font-bold text-gray-500 uppercase tracking-wider flex items-center gap-1.5">
+                <h3 className="text-xs font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
                   <Table2 className="w-3.5 h-3.5" /> {t(lang, "Free tables — move here", "खाली टेबल — यहाँ सार्नुहोस्")}
                 </h3>
                 {free.length === 0 ? (
-                  <p className="text-sm text-gray-400">
+                  <p className="text-sm text-muted-foreground">
                     {t(lang, "No free tables right now.", "अहिले कुनै खाली टेबल छैन।")}
                   </p>
                 ) : (
@@ -208,7 +208,7 @@ export default function TransferTableModal({
                         key={table.id}
                         onClick={() => submit("move", { tableId: table.id }, `move-${table.id}`)}
                         disabled={!!pending}
-                        className="rounded-xl border border-green-200 bg-green-50 hover:bg-green-100 px-3 py-2.5 text-sm font-bold text-green-800 flex items-center justify-between disabled:opacity-60"
+                        className="rounded-xl border border-[#BBF7D0] bg-[#DCFCE7] hover:bg-[#DCFCE7] px-3 py-2.5 text-sm font-bold text-[#15803D] flex items-center justify-between disabled:opacity-60"
                       >
                         <span>{t(lang, "Table", "टेबल")} {table.tableNumber}</span>
                         {pending === `move-${table.id}` ? (
@@ -223,23 +223,23 @@ export default function TransferTableModal({
               </section>
 
               <section className="space-y-2">
-                <h3 className="text-xs font-bold text-gray-500 uppercase tracking-wider flex items-center gap-1.5">
+                <h3 className="text-xs font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
                   <Users className="w-3.5 h-3.5" /> {t(lang, "Occupied tables — swap or merge", "भरिएका टेबल — साट्नुहोस् वा मिलाउनुहोस्")}
                 </h3>
                 {occupied.length === 0 ? (
-                  <p className="text-sm text-gray-400">
+                  <p className="text-sm text-muted-foreground">
                     {t(lang, "No other occupied tables.", "अरू कुनै भरिएको टेबल छैन।")}
                   </p>
                 ) : (
                   <div className="space-y-2">
                     {occupied.map((table) => (
-                      <div key={table.id} className="rounded-xl border border-gray-200 p-3">
+                      <div key={table.id} className="rounded-xl border border-border p-3">
                         <div className="flex items-center justify-between gap-2">
                           <div className="min-w-0">
-                            <p className="text-sm font-bold text-gray-900">
+                            <p className="text-sm font-bold text-foreground">
                               {t(lang, "Table", "टेबल")} {table.tableNumber}
                             </p>
-                            <p className="text-xs text-gray-500 truncate">
+                            <p className="text-xs text-muted-foreground truncate">
                               {table.session?.customerName || t(lang, "Guest", "पाहुना")} ·{" "}
                               {table.session?._count.orders ?? 0} {t(lang, "orders", "अर्डर")}
                             </p>
@@ -248,7 +248,7 @@ export default function TransferTableModal({
                             <button
                               onClick={() => submit("swap", { sessionId: table.session!.id }, `swap-${table.id}`)}
                               disabled={!!pending}
-                              className="h-9 px-3 rounded-lg border border-blue-200 bg-blue-50 text-blue-700 text-xs font-bold hover:bg-blue-100 disabled:opacity-60 flex items-center gap-1"
+                              className="h-9 px-3 rounded-lg border border-primary/20 bg-primary/10 text-foreground text-xs font-bold hover:bg-primary/10 disabled:opacity-60 flex items-center gap-1"
                             >
                               {pending === `swap-${table.id}` && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                               {t(lang, "Swap", "साट्नु")}
@@ -256,7 +256,7 @@ export default function TransferTableModal({
                             <button
                               onClick={() => submit("merge", { sessionId: table.session!.id }, `merge-${table.id}`)}
                               disabled={!!pending}
-                              className="h-9 px-3 rounded-lg border border-orange-200 bg-orange-50 text-orange-700 text-xs font-bold hover:bg-orange-100 disabled:opacity-60 flex items-center gap-1"
+                              className="h-9 px-3 rounded-lg border border-primary/20 bg-muted text-primary-text text-xs font-bold hover:bg-primary/10 disabled:opacity-60 flex items-center gap-1"
                             >
                               {pending === `merge-${table.id}` && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                               {t(lang, "Merge bill", "बिल मिलाउनु")}

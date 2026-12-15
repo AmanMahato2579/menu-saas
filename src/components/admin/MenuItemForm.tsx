@@ -162,14 +162,14 @@ export default function MenuItemForm({ categories, defaultCategoryId, item }: Pr
                 </SelectItem>
               ))}
             </Select>
-            {errors.categoryId && <p className="text-red-500 text-xs">{errors.categoryId.message}</p>}
+            {errors.categoryId && <p className="text-[#DC2626] text-xs">{errors.categoryId.message}</p>}
           </div>
 
           {/* Name */}
           <div className="space-y-1.5">
             <Label htmlFor="name">Name *</Label>
             <Input id="name" placeholder="e.g. Momo / Pizza" {...register("name")} />
-            {errors.name && <p className="text-red-500 text-xs">{errors.name.message}</p>}
+            {errors.name && <p className="text-[#DC2626] text-xs">{errors.name.message}</p>}
           </div>
 
           {/* Description */}
@@ -190,7 +190,7 @@ export default function MenuItemForm({ categories, defaultCategoryId, item }: Pr
                 {watchedVariants && watchedVariants.length > 0 ? "Base Price (Rs.) (Optional)" : "Price (Rs.) *"}
               </Label>
               {watchedVariants && watchedVariants.length > 0 && (
-                <span className="text-[11px] text-orange-600 font-medium bg-orange-50 px-2 py-0.5 rounded border border-orange-200">
+                <span className="text-[11px] text-primary-text font-medium bg-muted px-2 py-0.5 rounded border border-primary/20">
                   Auto-set from 1st variant if left empty
                 </span>
               )}
@@ -204,15 +204,15 @@ export default function MenuItemForm({ categories, defaultCategoryId, item }: Pr
               {...register("price")}
               className="appearance-none [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
             />
-            {errors.price && <p className="text-red-500 text-xs">{errors.price.message}</p>}
+            {errors.price && <p className="text-[#DC2626] text-xs">{errors.price.message}</p>}
           </div>
 
           {/* Variants Block */}
-          <div className="space-y-3 rounded-xl border bg-gray-50 p-4">
+          <div className="space-y-3 rounded-xl border bg-muted/40 p-4">
             <div className="flex items-center justify-between">
               <div>
                 <Label className="text-sm font-semibold">Item Variants (Optional)</Label>
-                <p className="text-xs text-gray-500 mt-0.5">
+                <p className="text-xs text-muted-foreground mt-0.5">
                   Add different portions or types (e.g. Veg / Chicken / Buff, Half / Full, Small / Medium / Large), each with its own price &amp; food type (Veg, Non-Veg, or None/Other).
                 </p>
               </div>
@@ -220,7 +220,7 @@ export default function MenuItemForm({ categories, defaultCategoryId, item }: Pr
                 type="button"
                 variant="outline"
                 size="sm"
-                className="bg-white hover:bg-orange-50 border-orange-200 text-orange-600 font-semibold shrink-0"
+                className="bg-card hover:bg-muted border-primary/20 text-primary-text font-semibold shrink-0"
                 onClick={() => addVariant({ name: "", price: 0, foodType: normalizeFoodType(foodType) })}
               >
                 + Add Variant
@@ -230,7 +230,7 @@ export default function MenuItemForm({ categories, defaultCategoryId, item }: Pr
             {variants.length > 0 && (
               <div className="space-y-2 pt-1">
                 {variants.map((variant, index) => (
-                  <div key={variant.id} className="flex flex-wrap sm:flex-nowrap items-center gap-2 bg-white p-2.5 rounded-lg border shadow-sm">
+                  <div key={variant.id} className="flex flex-wrap sm:flex-nowrap items-center gap-2 bg-card p-2.5 rounded-lg border shadow-sm">
                     <Input
                       placeholder="Variant Name (e.g. Veg Momo / Half)"
                       {...register(`variants.${index}.name`)}
@@ -256,7 +256,7 @@ export default function MenuItemForm({ categories, defaultCategoryId, item }: Pr
                       type="button"
                       variant="ghost"
                       size="sm"
-                      className="text-red-500 hover:text-red-700 hover:bg-red-50 px-2"
+                      className="text-[#DC2626] hover:text-[#DC2626] hover:bg-[#FEE2E2] px-2"
                       onClick={() => removeVariant(index)}
                     >
                       Remove
@@ -265,7 +265,7 @@ export default function MenuItemForm({ categories, defaultCategoryId, item }: Pr
                 ))}
               </div>
             )}
-            {errors.variants && <p className="text-red-500 text-xs mt-1">Check variant names and prices.</p>}
+            {errors.variants && <p className="text-[#DC2626] text-xs mt-1">Check variant names and prices.</p>}
           </div>
 
           {/* Image URL */}
@@ -283,7 +283,7 @@ export default function MenuItemForm({ categories, defaultCategoryId, item }: Pr
           <div className="space-y-1.5">
             <Label htmlFor="ingredients">Ingredients</Label>
             <Input id="ingredients" placeholder="e.g. Chicken, Flour, Spices" {...register("ingredients")} />
-            <p className="text-xs text-gray-400">Comma-separated ingredients</p>
+            <p className="text-xs text-muted-foreground">Comma-separated ingredients</p>
           </div>
 
           {/* Discount */}
@@ -299,18 +299,18 @@ export default function MenuItemForm({ categories, defaultCategoryId, item }: Pr
               {...register("discountPercent")}
               className="appearance-none [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
             />
-            {errors.discountPercent && <p className="text-red-500 text-xs">{errors.discountPercent.message}</p>}
+            {errors.discountPercent && <p className="text-[#DC2626] text-xs">{errors.discountPercent.message}</p>}
           </div>
 
           {/* Food Type */}
-          <div className="space-y-2 rounded-xl border bg-gray-50 p-3">
+          <div className="space-y-2 rounded-xl border bg-muted/40 p-3">
             <Label>Food Type</Label>
             <div className="flex flex-wrap gap-3">
               <label
                 className={`relative flex-1 flex items-center justify-center gap-2 cursor-pointer rounded-lg border-2 py-2.5 text-sm font-medium transition-all ${
                   foodType === "VEG"
-                    ? "border-green-500 bg-green-50 text-green-700"
-                    : "border-gray-200 bg-white text-gray-500 hover:border-gray-300"
+                    ? "border-green-500 bg-[#DCFCE7] text-[#15803D]"
+                    : "border-border bg-card text-muted-foreground hover:border-border"
                 }`}
               >
                 <input
@@ -324,8 +324,8 @@ export default function MenuItemForm({ categories, defaultCategoryId, item }: Pr
               <label
                 className={`relative flex-1 flex items-center justify-center gap-2 cursor-pointer rounded-lg border-2 py-2.5 text-sm font-medium transition-all ${
                   foodType === "NON_VEG"
-                    ? "border-red-500 bg-red-50 text-red-700"
-                    : "border-gray-200 bg-white text-gray-500 hover:border-gray-300"
+                    ? "border-red-500 bg-red-50 text-[#DC2626]"
+                    : "border-border bg-card text-muted-foreground hover:border-border"
                 }`}
               >
                 <input
@@ -339,8 +339,8 @@ export default function MenuItemForm({ categories, defaultCategoryId, item }: Pr
               <label
                 className={`relative flex basis-full sm:basis-0 flex-1 items-center justify-center gap-2 cursor-pointer rounded-lg border-2 py-2.5 text-sm font-medium transition-all ${
                   foodType === "NONE"
-                    ? "border-gray-500 bg-gray-100 text-gray-700"
-                    : "border-gray-200 bg-white text-gray-500 hover:border-gray-300"
+                    ? "border-gray-500 bg-muted text-foreground"
+                    : "border-border bg-card text-muted-foreground hover:border-border"
                 }`}
               >
                 <input
@@ -352,7 +352,7 @@ export default function MenuItemForm({ categories, defaultCategoryId, item }: Pr
                 <span className="text-lg">⚪</span> None / Other
               </label>
             </div>
-            <p className="text-xs text-gray-400 mt-1">
+            <p className="text-xs text-muted-foreground mt-1">
               Use <strong>None / Other</strong> for drinks, beverages, snacks and other non-food items. No Veg/Non-Veg indicator will be shown for these.
             </p>
           </div>
@@ -361,8 +361,8 @@ export default function MenuItemForm({ categories, defaultCategoryId, item }: Pr
           <div className="space-y-3 pt-2 border-t">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-gray-900">Available</p>
-                <p className="text-xs text-gray-400">Show this item to customers</p>
+                <p className="text-sm font-medium text-foreground">Available</p>
+                <p className="text-xs text-muted-foreground">Show this item to customers</p>
               </div>
               <Switch
                 checked={isAvailable}
@@ -372,8 +372,8 @@ export default function MenuItemForm({ categories, defaultCategoryId, item }: Pr
 
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-gray-900">Spicy Option</p>
-                <p className="text-xs text-gray-400">Let customers choose Normal or Spicy</p>
+                <p className="text-sm font-medium text-foreground">Spicy Option</p>
+                <p className="text-xs text-muted-foreground">Let customers choose Normal or Spicy</p>
               </div>
               <Switch
                 checked={hasSpicyOption}
@@ -383,8 +383,8 @@ export default function MenuItemForm({ categories, defaultCategoryId, item }: Pr
 
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-gray-900">Special Instructions</p>
-                <p className="text-xs text-gray-400">Allow customers to add notes</p>
+                <p className="text-sm font-medium text-foreground">Special Instructions</p>
+                <p className="text-xs text-muted-foreground">Allow customers to add notes</p>
               </div>
               <Switch
                 checked={hasNoteOption}
@@ -394,8 +394,8 @@ export default function MenuItemForm({ categories, defaultCategoryId, item }: Pr
 
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-gray-900">Needs Kitchen Preparation</p>
-                <p className="text-xs text-gray-400">
+                <p className="text-sm font-medium text-foreground">Needs Kitchen Preparation</p>
+                <p className="text-xs text-muted-foreground">
                   {requiresPreparation
                     ? "Requires cooking — staff serves it and it appears on the bill as cooking in progress."
                     : "Ready-to-serve item — can be served instantly, no cooking needed."}
@@ -412,7 +412,7 @@ export default function MenuItemForm({ categories, defaultCategoryId, item }: Pr
           <div className="flex gap-3 pt-4">
             <Button
               type="submit"
-              className="flex-1 bg-orange-500 hover:bg-orange-600 text-white"
+              className="flex-1 bg-primary text-primary-foreground hover:bg-primary/90"
               disabled={isSubmitting}
             >
               {isSubmitting ? (

@@ -62,16 +62,16 @@ export interface LanguageToggleProps {
 export function LanguageToggle({ lang, onChange, variant = "dark" }: LanguageToggleProps) {
   const dark = variant === "dark";
   return (
-    <div className={`inline-flex items-center rounded-full p-0.5 text-xs font-semibold border ${dark ? "border-white/30 bg-white/20" : "border-gray-200 bg-gray-100"}`}>
+    <div className={`inline-flex items-center rounded-full p-0.5 text-xs font-semibold border ${dark ? "border-white/30 bg-white/20" : "border-border bg-muted"}`}>
       <button
         onClick={() => onChange("EN")}
-        className={`px-2.5 py-1 rounded-full transition-colors ${lang === "EN" ? (dark ? "bg-white text-gray-900" : "bg-gray-900 text-white") : dark ? "text-white hover:bg-white/20" : "text-gray-500 hover:bg-white"}`}
+        className={`px-2.5 py-1 rounded-full transition-colors ${lang === "EN" ? (dark ? "bg-background text-foreground" : "bg-[#12123A] text-white") : dark ? "text-white hover:bg-white/20" : "text-muted-foreground hover:bg-background"}`}
       >
         EN
       </button>
       <button
         onClick={() => onChange("NEP")}
-        className={`px-2.5 py-1 rounded-full transition-colors ${lang === "NEP" ? (dark ? "bg-white text-gray-900" : "bg-gray-900 text-white") : dark ? "text-white hover:bg-white/20" : "text-gray-500 hover:bg-white"}`}
+        className={`px-2.5 py-1 rounded-full transition-colors ${lang === "NEP" ? (dark ? "bg-background text-foreground" : "bg-[#12123A] text-white") : dark ? "text-white hover:bg-white/20" : "text-muted-foreground hover:bg-background"}`}
       >
         ने
       </button>

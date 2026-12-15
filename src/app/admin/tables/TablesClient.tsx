@@ -151,7 +151,7 @@ async function generateQrPoster(qrUrl: string, tableNumber: number, restaurantNa
   ctx.fillRect(0, 0, W, H);
 
   // Top accent line
-  ctx.fillStyle = "#ff6b35";
+  ctx.fillStyle = "#7C3AED";
   ctx.fillRect(0, 0, W, 12);
 
   // Brand header
@@ -204,7 +204,7 @@ async function generateQrPoster(qrUrl: string, tableNumber: number, restaurantNa
   // Footer divider + brand
   ctx.fillStyle = "rgba(255, 255, 255, 0.12)";
   ctx.fillRect(250, H - 150, W - 500, 1);
-  drawCenteredText(ctx, "Powered by MenuQR", W / 2, H - 92, "600 24px Inter, sans-serif", "#6c7488");
+  drawCenteredText(ctx, "Powered by Qevyra", W / 2, H - 92, "600 24px Inter, sans-serif", "#6c7488");
 
   return canvas;
 }
@@ -291,7 +291,7 @@ export default function TablesClient({ tables, restaurantSlug, restaurantName, l
       {/* Add table */}
       <Card>
         <CardContent className="p-5">
-          <p className="text-sm font-medium text-gray-700 mb-3">{t(lang, "Add New Table", "नयाँ टेबल थप्नुहोस्")}</p>
+          <p className="text-sm font-medium text-foreground mb-3">{t(lang, "Add New Table", "नयाँ टेबल थप्नुहोस्")}</p>
           <div className="flex gap-3 max-w-xs">
             <Input
               type="number"
@@ -304,7 +304,7 @@ export default function TablesClient({ tables, restaurantSlug, restaurantName, l
             <Button
               onClick={addTable}
               disabled={adding}
-              className="bg-orange-500 hover:bg-orange-600 text-white shrink-0"
+              className="bg-primary text-primary-foreground hover:bg-primary/90 shrink-0"
             >
               {adding ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Plus className="w-4 h-4" /> {t(lang, "Add", "थप्नुहोस्")}</>}
             </Button>
@@ -315,9 +315,9 @@ export default function TablesClient({ tables, restaurantSlug, restaurantName, l
       {/* Tables grid */}
       {tables.length === 0 ? (
         <Card className="border-dashed">
-          <CardContent className="py-16 text-center text-gray-400">
+          <CardContent className="py-16 text-center text-muted-foreground">
             <QrCode className="w-12 h-12 mx-auto mb-3 opacity-30" />
-            <p className="font-medium text-gray-500">{t(lang, "No tables yet", "अहिलेसम्म कुनै टेबल छैन")}</p>
+            <p className="font-medium text-muted-foreground">{t(lang, "No tables yet", "अहिलेसम्म कुनै टेबल छैन")}</p>
             <p className="text-sm mt-1">{t(lang, "Add your first table above", "माथि आफ्नो पहिलो टेबल थप्नुहोस्")}</p>
           </CardContent>
         </Card>
@@ -333,13 +333,13 @@ export default function TablesClient({ tables, restaurantSlug, restaurantName, l
                 <CardContent className="p-5 space-y-4">
                   <div className="flex items-start justify-between">
                     <div>
-                      <p className="font-bold text-gray-900 text-xl">{t(lang, "Table", "टेबल")} {table.tableNumber}</p>
+                      <p className="font-bold text-foreground text-xl">{t(lang, "Table", "टेबल")} {table.tableNumber}</p>
                       <Badge variant={table.isActive ? "success" : "secondary"} className="mt-1">
                         {table.isActive ? t(lang, "Active", "सक्रिय") : t(lang, "Inactive", "निष्क्रिय")}
                       </Badge>
                     </div>
                     {hasActiveSession && (
-                      <div className="flex items-center gap-1 text-xs text-green-600 bg-green-50 rounded-full px-2 py-1">
+                      <div className="flex items-center gap-1 text-xs text-[#15803D] bg-[#DCFCE7] rounded-full px-2 py-1">
                         <CheckCircle className="w-3 h-3" />
                         {t(lang, "Occupied", "भरिएको")}
                       </div>
@@ -349,7 +349,7 @@ export default function TablesClient({ tables, restaurantSlug, restaurantName, l
                   {/* QR Code */}
                   <div
                     id={`qr-container-${table.id}`}
-                    className="flex justify-center p-4 bg-white rounded-2xl border-2 border-gray-200 shadow-sm"
+                    className="flex justify-center p-4 bg-card rounded-2xl border-2 border-border shadow-sm"
                   >
                     <QRCodeSVG
                       id={`qr-svg-${table.id}`}
@@ -364,16 +364,16 @@ export default function TablesClient({ tables, restaurantSlug, restaurantName, l
                   </div>
 
                   {/* URL preview */}
-                  <p className="text-xs text-gray-400 truncate text-center" title={qrUrl}>
+                  <p className="text-xs text-muted-foreground truncate text-center" title={qrUrl}>
                     {qrUrl}
                   </p>
 
                   {/* Actions */}
-                  {activeSession && <div className="text-xs rounded-lg bg-gray-50 p-2 space-y-1"><p className="font-medium">{t(lang, "Final bill charges", "अन्तिम बिल शुल्कहरू")}</p><label className="flex gap-2"><input type="checkbox" checked={activeSession.applyTax} onChange={(e) => toggleCharge(table.id, "applyTax", e.target.checked)} /> {t(lang, "VAT / tax", "भ्याट / कर")}</label><label className="flex gap-2"><input type="checkbox" checked={activeSession.applyServiceCharge} onChange={(e) => toggleCharge(table.id, "applyServiceCharge", e.target.checked)} /> {t(lang, "Service charge", "सेवा शुल्क")}</label></div>}
+                  {activeSession && <div className="text-xs rounded-lg bg-muted/40 p-2 space-y-1"><p className="font-medium">{t(lang, "Final bill charges", "अन्तिम बिल शुल्कहरू")}</p><label className="flex gap-2"><input type="checkbox" checked={activeSession.applyTax} onChange={(e) => toggleCharge(table.id, "applyTax", e.target.checked)} /> {t(lang, "VAT / tax", "भ्याट / कर")}</label><label className="flex gap-2"><input type="checkbox" checked={activeSession.applyServiceCharge} onChange={(e) => toggleCharge(table.id, "applyServiceCharge", e.target.checked)} /> {t(lang, "Service charge", "सेवा शुल्क")}</label></div>}
                   <div className="grid grid-cols-2 gap-2">
                     <Button
                       size="sm"
-                      className="bg-orange-500 hover:bg-orange-600 text-white text-xs"
+                      className="bg-primary text-primary-foreground hover:bg-primary/90 text-xs"
                       onClick={() => downloadQR(table)}
                       disabled={downloadingId === table.id}
                     >
@@ -388,7 +388,7 @@ export default function TablesClient({ tables, restaurantSlug, restaurantName, l
                       <Button
                         size="sm"
                         variant="outline"
-                        className="text-xs text-blue-600 border-blue-200"
+                        className="text-xs text-primary-text border-primary/20"
                         onClick={() => closeSession(table.id)}
                       >
                         <RefreshCw className="w-3 h-3 mr-1" />
@@ -398,7 +398,7 @@ export default function TablesClient({ tables, restaurantSlug, restaurantName, l
                     <Button
                       size="sm"
                       variant="outline"
-                      className="text-xs text-red-500 border-red-200 hover:bg-red-50"
+                      className="text-xs text-[#DC2626] border-[#FECACA] hover:bg-[#FEE2E2]"
                       onClick={() => deleteTable(table.id, table.tableNumber)}
                       disabled={deletingId === table.id}
                     >

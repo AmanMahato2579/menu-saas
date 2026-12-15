@@ -61,7 +61,7 @@ export default function MenuItemModal({ item, currency, lang = "EN", onClose, on
       <div className="absolute inset-0 bg-black/50" onClick={onClose} />
 
       {/* Sheet */}
-      <div className="relative w-full max-w-lg bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden max-h-[90vh] overflow-y-auto overscroll-contain">
+      <div className="relative w-full max-w-lg bg-card rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden max-h-[90vh] overflow-y-auto overscroll-contain">
         {/* Image */}
         {item.imageUrl ? (
           <img
@@ -79,27 +79,27 @@ export default function MenuItemModal({ item, currency, lang = "EN", onClose, on
         {/* Close */}
         <button
           onClick={onClose}
-          className="absolute top-4 right-4 w-8 h-8 bg-white/90 backdrop-blur-sm rounded-full flex items-center justify-center shadow"
+          className="absolute top-4 right-4 w-8 h-8 bg-card/90 backdrop-blur-sm rounded-full flex items-center justify-center shadow"
         >
-          <X className="w-4 h-4 text-gray-700" />
+          <X className="w-4 h-4 text-foreground" />
         </button>
 
         <div className="p-6 space-y-5">
           {/* Title + Price */}
           <div className="flex items-start justify-between gap-2">
             <div>
-              <h2 className="text-xl font-bold text-gray-900">{item.name}</h2>
+              <h2 className="text-xl font-bold text-foreground">{item.name}</h2>
               {item.description && (
-                <p className="text-sm text-gray-500 mt-1">{item.description}</p>
+                <p className="text-sm text-muted-foreground mt-1">{item.description}</p>
               )}
             </div>
             <div className="flex flex-col items-end">
               {item.discountPercent > 0 && (
-                <span className="text-sm text-gray-400 line-through">
+                <span className="text-sm text-muted-foreground line-through">
                   {formatCurrency(basePrice, currency)}
                 </span>
               )}
-              <p className="text-xl font-bold text-orange-600 shrink-0">
+              <p className="text-xl font-bold text-primary-text shrink-0">
                 {formatCurrency(price, currency)}
               </p>
             </div>
@@ -107,18 +107,18 @@ export default function MenuItemModal({ item, currency, lang = "EN", onClose, on
 
           {item.variants && item.variants.length > 0 && (
             <div>
-              <p className="text-sm font-semibold text-gray-700 mb-2">{t(lang, "Choose Variant", "भेरियन्ट छान्नुहोस्")}</p>
+              <p className="text-sm font-semibold text-foreground mb-2">{t(lang, "Choose Variant", "भेरियन्ट छान्नुहोस्")}</p>
               <div className="grid grid-cols-2 gap-2">
                 {item.variants.map((entry) => (
                   <button
                     key={entry.id}
                     onClick={() => setVariantId(entry.id)}
                     className={`rounded-xl border-2 p-3 text-left transition-all ${
-                      variantId === entry.id ? "border-orange-500 bg-orange-50" : "border-gray-200 hover:border-gray-300"
+                      variantId === entry.id ? "border-orange-500 bg-muted" : "border-border hover:border-border"
                     }`}
                   >
                     <div className="flex items-center justify-between gap-1">
-                      <p className="font-medium text-sm text-gray-900 truncate">{entry.name}</p>
+                      <p className="font-medium text-sm text-foreground truncate">{entry.name}</p>
                       {entry.foodType === "NON_VEG" && (
                         <span className="text-xs" title="Non-Veg">🔴</span>
                       )}
@@ -126,10 +126,10 @@ export default function MenuItemModal({ item, currency, lang = "EN", onClose, on
                         <span className="text-xs" title="Veg">🟢</span>
                       )}
                       {(!entry.foodType || (entry.foodType !== "VEG" && entry.foodType !== "NON_VEG")) && (
-                        <span className="text-xs text-gray-400" title="Other">⚪</span>
+                        <span className="text-xs text-muted-foreground" title="Other">⚪</span>
                       )}
                     </div>
-                    <p className="text-xs font-semibold text-orange-600 mt-1">{formatCurrency(entry.price, currency)}</p>
+                    <p className="text-xs font-semibold text-primary-text mt-1">{formatCurrency(entry.price, currency)}</p>
                   </button>
                 ))}
               </div>
@@ -138,18 +138,18 @@ export default function MenuItemModal({ item, currency, lang = "EN", onClose, on
 
           {/* Quantity */}
           <div>
-            <p className="text-sm font-semibold text-gray-700 mb-2">{t(lang, "Quantity", "परिमाण")}</p>
+            <p className="text-sm font-semibold text-foreground mb-2">{t(lang, "Quantity", "परिमाण")}</p>
             <div className="flex items-center gap-4">
               <button
                 onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                className="w-10 h-10 rounded-full border-2 border-gray-200 flex items-center justify-center hover:border-orange-400 transition-colors"
+                className="w-10 h-10 rounded-full border-2 border-border flex items-center justify-center hover:border-orange-400 transition-colors"
               >
-                <Minus className="w-4 h-4 text-gray-600" />
+                <Minus className="w-4 h-4 text-muted-foreground" />
               </button>
               <span className="text-xl font-bold w-8 text-center">{quantity}</span>
               <button
                 onClick={() => setQuantity((q) => q + 1)}
-                className="w-10 h-10 rounded-full bg-orange-500 text-white flex items-center justify-center hover:bg-orange-600 transition-colors"
+                className="w-10 h-10 rounded-full bg-primary text-white flex items-center justify-center hover:bg-primary/90 transition-colors"
               >
                 <Plus className="w-4 h-4" />
               </button>
@@ -159,7 +159,7 @@ export default function MenuItemModal({ item, currency, lang = "EN", onClose, on
           {/* Spice */}
           {item.hasSpicyOption && (
             <div>
-              <p className="text-sm font-semibold text-gray-700 mb-2">{t(lang, "Spice Level", "पिरोको मात्रा")}</p>
+              <p className="text-sm font-semibold text-foreground mb-2">{t(lang, "Spice Level", "पिरोको मात्रा")}</p>
               <div className="flex gap-3">
                 {[
                   { value: false, label: t(lang, "🌿 Normal", "🌿 सामान्य") },
@@ -170,8 +170,8 @@ export default function MenuItemModal({ item, currency, lang = "EN", onClose, on
                     onClick={() => setIsSpicy(value)}
                     className={`flex-1 py-2.5 rounded-xl border-2 text-sm font-medium transition-all ${
                       isSpicy === value
-                        ? "border-orange-500 bg-orange-50 text-orange-700"
-                        : "border-gray-200 text-gray-600 hover:border-gray-300"
+                        ? "border-orange-500 bg-muted text-primary-text"
+                        : "border-border text-muted-foreground hover:border-border"
                     }`}
                   >
                     {label}
@@ -184,7 +184,7 @@ export default function MenuItemModal({ item, currency, lang = "EN", onClose, on
           {/* Notes */}
           {item.hasNoteOption && (
             <div>
-              <p className="text-sm font-semibold text-gray-700 mb-2">{t(lang, "Special Instructions", "विशेष निर्देशन")}</p>
+              <p className="text-sm font-semibold text-foreground mb-2">{t(lang, "Special Instructions", "विशेष निर्देशन")}</p>
               <Textarea
                 placeholder={t(lang, "e.g. Less spicy, extra chutney...", "जस्तै: कम पिरो, थप अचार...")}
                 value={note}
@@ -198,7 +198,7 @@ export default function MenuItemModal({ item, currency, lang = "EN", onClose, on
           {/* Add to Cart */}
           <Button
             onClick={handleAdd}
-            className="w-full bg-orange-500 hover:bg-orange-600 text-white h-14 rounded-2xl text-base font-bold shadow-lg shadow-orange-500/30"
+            className="w-full bg-primary text-primary-foreground hover:bg-primary/90 h-14 rounded-2xl text-base font-bold shadow-lg "
           >
             {t(lang, "Add to Cart", "कार्टमा थप्नुहोस्")} · {formatCurrency(total, currency)}
           </Button>

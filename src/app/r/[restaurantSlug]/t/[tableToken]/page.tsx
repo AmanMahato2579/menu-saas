@@ -30,10 +30,10 @@ export default async function MenuPage({ params, searchParams }: Props) {
 
   if (!restaurant.isActive) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center p-4 bg-orange-50">
+      <div className="min-h-screen flex flex-col items-center justify-center p-4 bg-muted">
         <div className="text-5xl mb-4">🔒</div>
-        <h1 className="text-2xl font-bold text-gray-900 mb-2">Account Inactive</h1>
-        <p className="text-gray-600 text-center max-w-sm">
+        <h1 className="text-2xl font-bold text-foreground mb-2">Account Inactive</h1>
+        <p className="text-muted-foreground text-center max-w-sm">
           This restaurant&apos;s menu is currently unavailable. Please contact the administrator to open it.
         </p>
       </div>
@@ -44,11 +44,11 @@ export default async function MenuPage({ params, searchParams }: Props) {
   const table = await getTableByToken(tableToken);
   if (!table || table.restaurantId !== restaurant.id || !table.isActive) {
     return (
-      <div className="min-h-screen flex items-center justify-center p-4 bg-orange-50">
+      <div className="min-h-screen flex items-center justify-center p-4 bg-muted">
         <div className="text-center max-w-sm">
           <div className="text-5xl mb-4">📵</div>
-          <h1 className="text-xl font-bold text-gray-900">Table Not Found</h1>
-          <p className="text-gray-500 mt-2">
+          <h1 className="text-xl font-bold text-foreground">Table Not Found</h1>
+          <p className="text-muted-foreground mt-2">
             This table link is no longer active. Please scan the QR code on your table again.
           </p>
         </div>

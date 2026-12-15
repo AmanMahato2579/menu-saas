@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { notFound } from "next/navigation";
 import ServiceDetailClient from "./ServiceDetailClient";
 
-export const metadata = { title: "Service Details – MenuQR Admin" };
+export const metadata = { title: "Service Details – Qevyra Admin" };
 export const dynamic = "force-dynamic";
 
 interface Props {

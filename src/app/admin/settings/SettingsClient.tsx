@@ -148,7 +148,10 @@ export default function SettingsClient({ restaurant }: Props) {
 
   const pickBrandColor = (key: string) => {
     setValue("brandColor", key, { shouldDirty: true });
-    document.querySelector<HTMLElement>("[data-brand]")?.setAttribute("data-brand", key);
+    // Scope to the admin shell. `querySelector("[data-brand]")` would match
+    // <html> once the preview attribute below is set, leaving the shell stale
+    // on every pick after the first one.
+    document.querySelector<HTMLElement>("[data-brand-root]")?.setAttribute("data-brand", key);
     document.documentElement.dataset.brand = key;
   };
 
@@ -162,11 +165,11 @@ export default function SettingsClient({ restaurant }: Props) {
         <CardContent className="space-y-5">
           <div className="space-y-1.5">
             <Label className="flex items-center gap-1.5">
-              <Languages className="w-4 h-4 text-orange-500" /> Language / भाषा
+              <Languages className="w-4 h-4 text-primary-text" /> Language / भाषा
             </Label>
             <select
               {...register("language")}
-              className="w-full max-w-xs rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
+              className="w-full max-w-xs rounded-lg border border-border bg-card px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
             >
               {LANGUAGE_OPTIONS.map((opt) => (
                 <option key={opt.value} value={opt.value}>
@@ -174,7 +177,7 @@ export default function SettingsClient({ restaurant }: Props) {
                 </option>
               ))}
             </select>
-            <p className="text-xs text-gray-400">
+            <p className="text-xs text-muted-foreground">
               Changes the admin app buttons, status names and notification messages to Nepali.
             </p>
           </div>
@@ -182,7 +185,7 @@ export default function SettingsClient({ restaurant }: Props) {
             <div className="space-y-1.5 sm:col-span-2">
               <Label>Restaurant Name *</Label>
               <Input placeholder="My Restaurant" {...register("name")} />
-              {errors.name && <p className="text-red-500 text-xs">{errors.name.message}</p>}
+              {errors.name && <p className="text-[#DC2626] text-xs">{errors.name.message}</p>}
             </div>
             <div className="space-y-1.5 sm:col-span-2">
               <Label>Description</Label>
@@ -210,13 +213,13 @@ export default function SettingsClient({ restaurant }: Props) {
             </div>
 
             <div className="sm:col-span-2 pt-3 border-t">
-              <h3 className="text-sm font-semibold text-gray-700 flex items-center gap-1.5 mb-3">
-                <Percent className="w-4 h-4 text-orange-500" /> Tax Settings
+              <h3 className="text-sm font-semibold text-foreground flex items-center gap-1.5 mb-3">
+                <Percent className="w-4 h-4 text-primary-text" /> Tax Settings
               </h3>
-              <div className="flex items-center justify-between p-3 bg-gray-50 rounded-xl mb-3">
+              <div className="flex items-center justify-between p-3 bg-muted/40 rounded-xl mb-3">
                 <div>
-                  <p className="text-sm font-medium text-gray-700">Enable Tax on Bills</p>
-                  <p className="text-xs text-gray-400 mt-0.5">Tax is added to every order total</p>
+                  <p className="text-sm font-medium text-foreground">Enable Tax on Bills</p>
+                  <p className="text-xs text-muted-foreground mt-0.5">Tax is added to every order total</p>
                 </div>
                 <Switch
                   checked={isTaxEnabled}
@@ -236,24 +239,24 @@ export default function SettingsClient({ restaurant }: Props) {
                     {...register("taxRate")}
                     className="max-w-xs"
                   />
-                  <p className="text-xs text-gray-400">e.g. 13 for 13% VAT. Will appear on cart and bill pages.</p>
+                  <p className="text-xs text-muted-foreground">e.g. 13 for 13% VAT. Will appear on cart and bill pages.</p>
                 </div>
               )}
-              <div className="flex items-center justify-between p-3 bg-gray-50 rounded-xl mt-3">
-                <div><p className="text-sm font-medium text-gray-700">Enable Service Charge</p><p className="text-xs text-gray-400 mt-0.5">Added as a separate line on bills</p></div>
+              <div className="flex items-center justify-between p-3 bg-muted/40 rounded-xl mt-3">
+                <div><p className="text-sm font-medium text-foreground">Enable Service Charge</p><p className="text-xs text-muted-foreground mt-0.5">Added as a separate line on bills</p></div>
                 <Switch checked={isServiceChargeEnabled} onCheckedChange={(val) => setValue("isServiceChargeEnabled", val)} />
               </div>
               {isServiceChargeEnabled && <div className="space-y-1.5 mt-3"><Label htmlFor="serviceChargeRate">Service Charge (%)</Label><Input id="serviceChargeRate" type="number" step="0.5" min="0" max="100" {...register("serviceChargeRate")} className="max-w-xs" /></div>}
             </div>
 
             <div className="sm:col-span-2 pt-3 border-t">
-              <h3 className="text-sm font-semibold text-gray-700 flex items-center gap-1.5 mb-3">
-                <CalendarCheck className="w-4 h-4 text-orange-500" /> Booking Settings
+              <h3 className="text-sm font-semibold text-foreground flex items-center gap-1.5 mb-3">
+                <CalendarCheck className="w-4 h-4 text-primary-text" /> Booking Settings
               </h3>
-              <div className="flex items-center justify-between p-3 bg-gray-50 rounded-xl mb-3">
+              <div className="flex items-center justify-between p-3 bg-muted/40 rounded-xl mb-3">
                 <div>
-                  <p className="text-sm font-medium text-gray-700">Enable Bookings</p>
-                  <p className="text-xs text-gray-400 mt-0.5">Lets customers book services (rooms, pool, adventures) from the menu</p>
+                  <p className="text-sm font-medium text-foreground">Enable Bookings</p>
+                  <p className="text-xs text-muted-foreground mt-0.5">Lets customers book services (rooms, pool, adventures) from the menu</p>
                 </div>
                 <Switch
                   checked={bookingsEnabled}
@@ -261,17 +264,17 @@ export default function SettingsClient({ restaurant }: Props) {
                 />
               </div>
               {bookingsEnabled && (
-                <p className="text-xs text-gray-400">
+                <p className="text-xs text-muted-foreground">
                   Super-admin has approved this feature. Manage your bookable services and incoming requests under Bookings in the sidebar.
                 </p>
               )}
             </div>
 
             <div className="sm:col-span-2 pt-3 border-t">
-              <h3 className="text-sm font-semibold text-gray-700 flex items-center gap-1.5 mb-1">
-                <Palette className="w-4 h-4 text-orange-500" /> {t(lang, "Brand Color", "ब्रान्ड रंग")}
+              <h3 className="text-sm font-semibold text-foreground flex items-center gap-1.5 mb-1">
+                <Palette className="w-4 h-4 text-primary-text" /> {t(lang, "Brand Color", "ब्रान्ड रंग")}
               </h3>
-              <p className="text-xs text-gray-400 mb-3">
+              <p className="text-xs text-muted-foreground mb-3">
                 {t(lang, "Pick the accent color. It flows through the admin panel and the customer menu — buttons, highlights and the menu banner.", "एक्सेन्ट रंग छनोट गर्नुहोस्। यो एडमिन प्यानल र ग्राहक मेनु — बटन, हाइलाइट र मेनु ब्यानरमा लागू हुन्छ।")}
               </p>
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
@@ -285,7 +288,7 @@ export default function SettingsClient({ restaurant }: Props) {
                       aria-pressed={selected}
                       className={cn(
                         "group relative flex items-center gap-2 rounded-xl border px-3 py-2 text-left transition-all",
-                        selected ? "border-gray-900 ring-2 ring-gray-900/10 shadow-sm" : "border-gray-200 hover:border-gray-300"
+                        selected ? "border-gray-900 ring-2 ring-gray-900/10 shadow-sm" : "border-border hover:border-border"
                       )}
                     >
                       <span className="flex rounded-lg overflow-hidden shrink-0 border border-black/10" aria-hidden="true">
@@ -294,7 +297,7 @@ export default function SettingsClient({ restaurant }: Props) {
                         ))}
                       </span>
                       <span className="min-w-0">
-                        <span className="block text-sm font-medium text-gray-800 truncate">{palette.label}</span>
+                        <span className="block text-sm font-medium text-foreground truncate">{palette.label}</span>
                         <span className="block h-1.5 w-full rounded-full mt-1" style={{ backgroundColor: palette.primary }} />
                       </span>
                       {selected && (
@@ -310,15 +313,15 @@ export default function SettingsClient({ restaurant }: Props) {
           </div>
 
           <div className="pt-2 border-t">
-            <p className="text-xs text-gray-400 mb-3">
+            <p className="text-xs text-muted-foreground mb-3">
               Restaurant slug (used in QR URLs):{" "}
-              <code className="bg-gray-100 px-1.5 py-0.5 rounded text-gray-700">{restaurant.slug}</code>
+              <code className="bg-muted px-1.5 py-0.5 rounded text-foreground">{restaurant.slug}</code>
             </p>
           </div>
 
           <Button
             type="submit"
-            className="w-full bg-orange-500 hover:bg-orange-600 text-white"
+            className="w-full bg-primary text-primary-foreground hover:bg-primary/90"
             disabled={isSubmitting}
           >
             {isSubmitting ? (
@@ -343,13 +346,13 @@ export default function SettingsClient({ restaurant }: Props) {
           <div className="space-y-1.5">
             <Label htmlFor="newPassword">New Password</Label>
             <Input id="newPassword" type="password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} />
-            <p className="text-xs text-gray-400">At least 8 characters. You will be signed out after changing it.</p>
+            <p className="text-xs text-muted-foreground">At least 8 characters. You will be signed out after changing it.</p>
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="confirmPassword">Confirm New Password</Label>
             <Input id="confirmPassword" type="password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} />
           </div>
-          <Button type="button" onClick={handleChangePassword} disabled={changingPassword} className="bg-orange-500 hover:bg-orange-600 text-white">
+          <Button type="button" onClick={handleChangePassword} disabled={changingPassword} className="bg-primary text-primary-foreground hover:bg-primary/90">
             {changingPassword ? <><Loader2 className="w-4 h-4 animate-spin" /> Updating...</> : "Update Password"}
           </Button>
         </CardContent>

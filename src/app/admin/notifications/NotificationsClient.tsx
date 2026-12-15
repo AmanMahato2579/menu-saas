@@ -31,27 +31,27 @@ function formatDate(dateStr: string) {
 function NotificationIcon({ type }: { type: string }) {
   if (type === "NEW_ORDER") {
     return (
-      <div className="w-10 h-10 rounded-full bg-orange-100 text-orange-600 flex items-center justify-center shrink-0">
+      <div className="w-10 h-10 rounded-full bg-primary/10 text-primary-text flex items-center justify-center shrink-0">
         <PackageCheck className="w-5 h-5" />
       </div>
     );
   }
   if (type === "NEW_TABLE_SESSION") {
     return (
-      <div className="w-10 h-10 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center shrink-0">
+      <div className="w-10 h-10 rounded-full bg-primary/10 text-primary-text flex items-center justify-center shrink-0">
         <Table2 className="w-5 h-5" />
       </div>
     );
   }
   if (type === "TABLE_TRANSFER") {
     return (
-      <div className="w-10 h-10 rounded-full bg-purple-100 text-purple-600 flex items-center justify-center shrink-0">
+      <div className="w-10 h-10 rounded-full bg-primary/10 text-primary-text flex items-center justify-center shrink-0">
         <ArrowRightLeft className="w-5 h-5" />
       </div>
     );
   }
   return (
-    <div className="w-10 h-10 rounded-full bg-gray-100 text-gray-600 flex items-center justify-center shrink-0">
+    <div className="w-10 h-10 rounded-full bg-muted text-muted-foreground flex items-center justify-center shrink-0">
       <RefreshCw className="w-5 h-5" />
     </div>
   );
@@ -103,41 +103,41 @@ export default function NotificationsClient({ notifications, unreadCount: initia
       </div>
 
       {items.length === 0 ? (
-        <div className="text-center py-20 text-gray-400">
-          <div className="w-16 h-16 bg-gray-100 rounded-2xl flex items-center justify-center mx-auto">
-            <Bell className="w-8 h-8 text-gray-300" />
+        <div className="text-center py-20 text-muted-foreground">
+          <div className="w-16 h-16 bg-muted rounded-2xl flex items-center justify-center mx-auto">
+            <Bell className="w-8 h-8 text-muted-foreground" />
           </div>
-          <p className="text-lg font-medium text-gray-500 mt-4">{t(lang, "No notifications", "कुनै सूचना छैन")}</p>
+          <p className="text-lg font-medium text-muted-foreground mt-4">{t(lang, "No notifications", "कुनै सूचना छैन")}</p>
           <p className="text-sm mt-1">
             {t(lang, "Notifications about new orders and table activity will appear here.", "नयाँ अर्डर र टेबल गतिविधिका सूचनाहरू यहाँ देखिनेछन्।")}
           </p>
         </div>
       ) : (
-        <div className="bg-white rounded-xl border border-gray-200 overflow-hidden divide-y divide-gray-100">
+        <div className="bg-card rounded-xl border border-border overflow-hidden divide-y divide-border">
           {items.map((n) => (
             <div
               key={n.id}
               className={cn(
                 "flex items-start gap-4 p-4",
-                !n.read && "bg-orange-50/50"
+                !n.read && "bg-muted/50"
               )}
             >
               <NotificationIcon type={n.type} />
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2">
-                  <p className="text-sm font-semibold text-gray-900">{n.title}</p>
+                  <p className="text-sm font-semibold text-foreground">{n.title}</p>
                   {!n.read && (
-                    <span className="w-2 h-2 rounded-full bg-orange-500 shrink-0" />
+                    <span className="w-2 h-2 rounded-full bg-primary shrink-0" />
                   )}
                 </div>
-                <p className="text-sm text-gray-600 mt-0.5">{n.message}</p>
-                <p className="text-xs text-gray-400 mt-1">{formatDate(n.createdAt)}</p>
+                <p className="text-sm text-muted-foreground mt-0.5">{n.message}</p>
+                <p className="text-xs text-muted-foreground mt-1">{formatDate(n.createdAt)}</p>
               </div>
               {n.link && (
                 <Link
                   href={n.link}
                   onClick={() => markOneRead(n)}
-                  className="text-xs font-medium text-orange-600 hover:text-orange-700 mt-1 shrink-0"
+                  className="text-xs font-medium text-primary-text hover:text-primary-text mt-1 shrink-0"
                 >
                   {t(lang, "View", "हेर्नुहोस्")}
                 </Link>

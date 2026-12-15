@@ -66,7 +66,7 @@ export default function BookingsHub({
 
   return (
     <div className="space-y-5">
-      <div className="inline-flex items-center gap-1 rounded-xl border border-gray-200 bg-white p-1">
+      <div className="inline-flex items-center gap-1 rounded-xl border border-border bg-card p-1">
         {tabs.map(({ value, label, icon: Icon }) => (
           <button
             key={value}
@@ -75,8 +75,8 @@ export default function BookingsHub({
             className={cn(
               "flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors",
               tab === value
-                ? "bg-orange-500 text-white shadow-sm"
-                : "text-gray-600 hover:bg-gray-50"
+                ? "bg-primary text-white shadow-sm"
+                : "text-muted-foreground hover:bg-muted/40"
             )}
           >
             <Icon className="w-4 h-4" />

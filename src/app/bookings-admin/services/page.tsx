@@ -21,8 +21,8 @@ export default async function BookingOnlyServicesPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-gray-900">{t(language, "Services", "सेवाहरू")}</h1>
-        <p className="text-gray-500 text-sm mt-1">
+        <h1 className="text-2xl font-bold text-foreground">{t(language, "Services", "सेवाहरू")}</h1>
+        <p className="text-muted-foreground text-sm mt-1">
           {t(
             language,
             "The experiences guests can book — rooms, pools, courts, adventures and more.",
