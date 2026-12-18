@@ -150,7 +150,7 @@ export default function BillClient({ restaurant, table, orders, subtotal, taxAmo
 
         <Link
           href={baseUrl}
-          className="block bg-primary text-white rounded-2xl p-4 text-center font-bold hover:bg-primary/90 transition-colors"
+          className="block bg-primary text-primary-foreground rounded-2xl p-4 text-center font-bold hover:bg-primary/90 transition-colors"
         >
           ← {t(lang, "Back to Menu", "मेनुमा फर्कनुहोस्")}
         </Link>

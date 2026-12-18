@@ -1,6 +1,6 @@
 import { auth } from "@/lib/auth";
 import { NextResponse } from "next/server";
-import { getAdminBookings } from "@/lib/db";
+import { getAdminBookings, getAwaitingPaymentBookings } from "@/lib/db";
 
 async function getRestaurantId(): Promise<string | null> {
   const session = await auth();
@@ -12,6 +12,11 @@ export async function GET(req: Request) {
   if (!restaurantId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const { searchParams } = new URL(req.url);
+  const status = searchParams.get("status");
+  if (status === "awaiting-payment") {
+    const bookings = await getAwaitingPaymentBookings(restaurantId);
+    return NextResponse.json(bookings);
+  }
   const date = searchParams.get("date");
   const bookings = await getAdminBookings(restaurantId, date && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : undefined);
   return NextResponse.json(bookings);

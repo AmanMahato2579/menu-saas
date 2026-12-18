@@ -654,7 +654,7 @@ export default function BookClient({ restaurant, tableToken = "", sessionId = nu
                                 }}
                                 className={`px-3 py-1.5 rounded-lg text-sm font-medium border transition-colors ${
                                   active
-                                    ? "bg-primary text-white border-orange-500"
+                                    ? "bg-primary text-primary-foreground border-orange-500"
                                     : "border-border text-muted-foreground hover:border-orange-300"
                                 }`}
                               >
@@ -772,7 +772,7 @@ export default function BookClient({ restaurant, tableToken = "", sessionId = nu
                   <button
                     onClick={submitBooking}
                     disabled={submitting || (!isLongPlan && !timeSelectionValid)}
-                    className="w-full bg-primary hover:bg-primary/90 disabled:opacity-50 text-white rounded-xl py-3 font-semibold flex items-center justify-center gap-2"
+                    className="w-full bg-primary hover:bg-primary/90 disabled:opacity-50 text-primary-foreground rounded-xl py-3 font-semibold flex items-center justify-center gap-2"
                   >
                     {submitting ? <Loader2 className="w-5 h-5 animate-spin" /> : <CalendarDays className="w-5 h-5" />}
                     {t(lang, `Request booking · ${restaurant.currency} ${currentPrice.toFixed(2)}`, `बुकिङ अनुरोध · ${restaurant.currency} ${currentPrice.toFixed(2)}`)}

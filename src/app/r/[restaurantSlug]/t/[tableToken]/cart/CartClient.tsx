@@ -143,7 +143,7 @@ export default function CartClient({ restaurant, table, tableSession }: Props) {
             <p className="text-lg font-medium text-muted-foreground">{t(lang, "Your cart is empty", "तपाईंको कार्ट खाली छ")}</p>
             <p className="text-sm text-muted-foreground mt-1">{t(lang, "Add some delicious items from the menu", "मेनुबाट केही स्वादिलो परिकार थप्नुहोस्")}</p>
             <Link href={baseUrl}>
-              <Button className="mt-6 bg-primary text-white hover:bg-primary/90">
+              <Button className="mt-6 bg-primary text-primary-foreground hover:bg-primary/90">
                 {t(lang, "Browse Menu", "मेनु हेर्नुहोस्")}
               </Button>
             </Link>
@@ -178,7 +178,7 @@ export default function CartClient({ restaurant, table, tableSession }: Props) {
                     <span className="font-bold text-lg w-6 text-center">{item.quantity}</span>
                     <button
                       onClick={() => updateQuantity(idx, 1)}
-                      className="w-8 h-8 rounded-full bg-primary text-white flex items-center justify-center hover:bg-primary/90"
+                      className="w-8 h-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center hover:bg-primary/90"
                     >
                       <Plus className="w-3 h-3" />
                     </button>
@@ -231,7 +231,7 @@ export default function CartClient({ restaurant, table, tableSession }: Props) {
             <Button
               onClick={placeOrder}
               disabled={placing}
-              className="w-full bg-primary text-white hover:bg-primary/90 h-14 rounded-2xl text-base font-bold shadow-xl "
+              className="w-full bg-primary text-primary-foreground hover:bg-primary/90 h-14 rounded-2xl text-base font-bold shadow-xl "
             >
               {placing ? (
                 <><Loader2 className="w-5 h-5 animate-spin mr-2" /> {t(lang, "Placing Order...", "अर्डर राख्दै...")}</>

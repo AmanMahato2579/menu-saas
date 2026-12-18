@@ -241,7 +241,7 @@ export default function OrdersPageClient({ restaurant, table, orders: initialOrd
             </Link>
             <Link
               href={`${baseUrl}/bill`}
-              className="block bg-primary text-white rounded-2xl p-4 text-center font-bold hover:bg-primary/90 transition-colors shadow-lg  mt-4"
+              className="block bg-primary text-primary-foreground rounded-2xl p-4 text-center font-bold hover:bg-primary/90 transition-colors shadow-lg  mt-4"
             >
               {t(lang, "View Full Bill →", "पूरा बिल हेर्नुहोस् →")}
             </Link>

@@ -6,8 +6,13 @@ import OrdersClient from "./OrdersClient";
 export const metadata = { title: "Orders & Checkout – Qevyra Admin" };
 export const dynamic = "force-dynamic";
 
-export default async function OrdersPage() {
+export default async function OrdersPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ session?: string }>;
+}) {
   const user = await requireRestaurantAdmin();
+  const { session } = await searchParams;
   const [sessions, restaurant] = await Promise.all([
     getAdminSessionOverview(user.restaurantId!),
     getRestaurantById(user.restaurantId!),
@@ -26,6 +31,7 @@ export default async function OrdersPage() {
       <OrdersClient
         sessions={JSON.parse(JSON.stringify(sessions))}
         restaurant={JSON.parse(JSON.stringify(restaurant))}
+        focusSessionId={session}
       />
     </div>
   );

@@ -7,32 +7,22 @@ import { formatCurrency, formatDateShort, cn } from "@/lib/utils";
 import { t, orderStatusLabel } from "@/lib/i18n";
 import { Card, CardContent } from "@/components/ui/card";
 import PendingBookingActions from "./PendingBookingActions";
+import ServiceThumb from "@/components/admin/ServiceThumb";
+import StatusChip from "@/components/admin/StatusChip";
 import {
   ArrowRight,
   BadgeCheck,
-  BedDouble,
   CalendarDays,
   CheckCircle2,
   Clock,
-  Gamepad2,
-  Mountain,
   Package,
   QrCode,
   Users,
   Wallet,
-  Waves,
 } from "lucide-react";
 
 export const metadata = { title: "Bookings Dashboard – Qevyra" };
 export const dynamic = "force-dynamic";
-
-const STATUS_STYLES: Record<string, string> = {
-  PENDING: "bg-[#FEF3C7] text-[#B45309]",
-  ACCEPTED: "bg-[#DCFCE7] text-[#15803D]",
-  REJECTED: "bg-[#FEE2E2] text-[#DC2626]",
-  COMPLETED: "bg-primary/10 text-foreground",
-  CANCELLED: "bg-muted text-muted-foreground",
-};
 
 /** Start of the rolling 30-day revenue window (kept outside render for purity). */
 function last30DaysStart() {
@@ -48,27 +38,12 @@ function dayLabel(date: string, today: string, lang: string) {
   return formatDateShort(`${date}T00:00:00.000Z`);
 }
 
-function serviceIcon(type: string) {
-  switch (type) {
-    case "ROOM":
-      return BedDouble;
-    case "POOL":
-      return Waves;
-    case "TABLE_GAME":
-      return Gamepad2;
-    case "ADVENTURE":
-      return Mountain;
-    default:
-      return Package;
-  }
-}
-
 export default async function BookingsDashboardPage() {
   const user = await requireRestaurantAdmin();
   const restaurantId = user.restaurantId!;
   const today = todayInRestaurantTz();
 
-  const [restaurant, todayBookings, pendingCount, pendingBookings, revenueToday, monthRevenue, services] =
+  const [restaurant, todayBookings, pendingCount, pendingBookings, awaitingPaymentCount, awaitingPaymentBookings, revenueToday, monthRevenue, services] =
     await Promise.all([
       prisma.restaurant.findUnique({
         where: { id: restaurantId },
@@ -91,6 +66,13 @@ export default async function BookingsDashboardPage() {
         where: { restaurantId, status: "PENDING" },
         orderBy: [{ bookingDate: "asc" }, { startMinutes: "asc" }],
         take: 50,
+        include: { service: { select: { name: true, type: true } } },
+      }),
+      prisma.booking.count({ where: { restaurantId, status: "ACCEPTED" } }),
+      prisma.booking.findMany({
+        where: { restaurantId, status: "ACCEPTED" },
+        orderBy: [{ bookingDate: "asc" }, { startMinutes: "asc" }],
+        take: 8,
         include: { service: { select: { name: true, type: true } } },
       }),
       prisma.payment.aggregate({
@@ -116,6 +98,7 @@ export default async function BookingsDashboardPage() {
   const currency = restaurant?.currency ?? "Rs.";
   const planName = planRow?.name ?? restaurant?.plan?.replace(/_/g, " ") ?? "Bookings";
   const activeServices = services.filter((service) => service.isActive);
+  const firstName = (user.name ?? "Admin").trim().split(/\s+/)[0];
 
   const todayRevenue = Number(revenueToday._sum.amount ?? 0);
   const monthRevenueValue = Number(monthRevenue._sum.amount ?? 0);
@@ -132,8 +115,8 @@ export default async function BookingsDashboardPage() {
       value: formatCurrency(todayRevenue, currency),
       hint: t(lang, "Paid bookings today", "आज भुक्तानी भएका बुकिङ"),
       icon: Wallet,
-      color: "text-emerald-600",
-      bg: "bg-emerald-50",
+      color: "text-success",
+      bg: "bg-success/10",
       href: "/bookings-admin/revenue",
     },
     {
@@ -150,17 +133,26 @@ export default async function BookingsDashboardPage() {
       value: String(pendingCount),
       hint: pendingHint,
       icon: Clock,
-      color: "text-[#B45309]",
-      bg: "bg-[#FEF3C7]",
+      color: "text-warning",
+      bg: "bg-warning/10",
       href: "#pending-requests",
+    },
+    {
+      label: t(lang, "Awaiting payment", "भुक्तानी पर्खिरहेको"),
+      value: String(awaitingPaymentCount),
+      hint: t(lang, "Accepted, not marked paid (all dates)", "स्वीकृत, भुक्तानी नचिन्हिएको (सबै मिति)"),
+      icon: Wallet,
+      color: "text-primary-text",
+      bg: "bg-primary/10",
+      href: "/bookings-admin/bookings?view=awaiting-payment",
     },
     {
       label: t(lang, "Active services", "सक्रिय सेवाहरू"),
       value: String(activeServices.length),
       hint: t(lang, "Manage services", "सेवाहरू व्यवस्थापन"),
       icon: Package,
-      color: "text-primary-text",
-      bg: "bg-primary/5",
+      color: "text-muted-foreground",
+      bg: "bg-muted",
       href: "/bookings-admin/services",
     },
   ];
@@ -196,12 +188,17 @@ export default async function BookingsDashboardPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-foreground">{t(lang, "Booking dashboard", "बुकिङ ड्यासबोर्ड")}</h1>
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-primary-text">
+            {t(lang, "Today at your venue", "आज तपाईंको स्थानमा")}
+          </p>
+          <h1 className="mt-1 text-2xl font-semibold text-foreground font-heading">
+            {t(lang, `Here's what's happening, ${firstName}`, `${firstName}जी, आज यो भइरहेको छ`)}
+          </h1>
           <p className="text-muted-foreground text-sm mt-1">
             {t(
               lang,
-              "Overview of today's reservations, services and money collected.",
-              "आजका आरक्षण, सेवा र संकलित रकमको अवलोकन।"
+              "A calm view of today's reservations, services and payments.",
+              "आजका आरक्षण, सेवा र भुक्तानीको शान्त अवलोकन।"
             )}
           </p>
         </div>
@@ -245,7 +242,7 @@ export default async function BookingsDashboardPage() {
           <Link
             key={href}
             href={href}
-            className="group rounded-2xl border border-border bg-card p-4 hover:border-orange-300 hover:shadow-sm transition-all"
+            className="group rounded-2xl border border-border bg-card p-4 transition-[border-color,box-shadow] duration-150 hover:border-primary/30 hover:shadow-sm"
           >
             <div className="flex items-center justify-between">
               <div className="w-9 h-9 rounded-lg bg-muted text-primary-text flex items-center justify-center">
@@ -265,11 +262,14 @@ export default async function BookingsDashboardPage() {
         <CardContent className="p-0">
           <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 border-b border-border">
             <div>
-              <p className="font-semibold text-foreground flex items-center gap-2">
-                <Clock className="w-4 h-4 text-[#B45309]" />
+              <p className="font-semibold text-foreground flex flex-wrap items-center gap-2">
+                <Clock className="w-4 h-4 text-warning" />
                 {t(lang, "Awaiting confirmation", "पुष्टि पर्खंदै")}
-                <span className="text-xs px-2 py-0.5 rounded-full bg-[#FEF3C7] text-[#B45309] font-semibold">
+                <span className="text-xs px-2 py-0.5 rounded-full bg-warning/10 text-warning font-semibold">
                   {pendingCount}
+                </span>
+                <span className="step-pill" data-state="current">
+                  {t(lang, "Needs action", "कार्य आवश्यक")}
                 </span>
               </p>
               <p className="text-xs text-muted-foreground mt-0.5">
@@ -288,8 +288,8 @@ export default async function BookingsDashboardPage() {
 
           {pendingBookings.length === 0 ? (
             <div className="px-5 py-10 text-center">
-              <div className="w-12 h-12 rounded-2xl bg-[#DCFCE7] flex items-center justify-center mx-auto mb-3">
-                <CheckCircle2 className="w-6 h-6 text-[#15803D]" />
+              <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-success/10">
+                <CheckCircle2 className="h-6 w-6 text-success" />
               </div>
               <p className="text-sm text-muted-foreground">
                 {t(lang, "You're all caught up — no pending requests.", "तपाईं अपडेट छ — कुनै पेन्डिङ अनुरोध छैन।")}
@@ -297,19 +297,15 @@ export default async function BookingsDashboardPage() {
             </div>
           ) : (
             <div className="divide-y divide-border">
-              {pendingBookings.map((booking) => {
-                const Icon = serviceIcon(booking.service.type);
-                return (
+              {pendingBookings.map((booking) => (
                   <div key={booking.id} className="flex flex-wrap items-center gap-3 px-5 py-3">
-                    <div className="w-9 h-9 rounded-lg bg-[#FEF3C7] text-[#B45309] flex items-center justify-center shrink-0">
-                      <Icon className="w-4 h-4" />
-                    </div>
+                    <ServiceThumb name={booking.service.name} type={booking.service.type} />
                     <div className="flex-1 min-w-[12rem]">
                       <div className="flex items-center gap-2 flex-wrap">
                         <p className="text-sm font-medium text-foreground truncate">
                           {booking.contactName}
                         </p>
-                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#FEF3C7] text-[#B45309] font-semibold">
+                        <span className="status-pending text-[10px] font-semibold">
                           {dayLabel(booking.bookingDate, today, lang)} ·{" "}
                           {minutesToLabel(booking.startMinutes)}
                         </span>
@@ -338,8 +334,7 @@ export default async function BookingsDashboardPage() {
                       <PendingBookingActions bookingId={booking.id} language={lang} />
                     </div>
                   </div>
-                );
-              })}
+              ))}
             </div>
           )}
 
@@ -361,7 +356,83 @@ export default async function BookingsDashboardPage() {
       </Card>
 
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
-        {/* Today's schedule */}
+        {/* Accepted but not paid yet — visible across ALL dates so nothing is forgotten. */}
+      <Card className="scroll-mt-6">
+        <CardContent className="p-0">
+          <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 border-b border-border">
+            <div>
+              <p className="font-semibold text-foreground flex flex-wrap items-center gap-2">
+                <Wallet className="w-4 h-4 text-primary-text" />
+                {t(lang, "Awaiting payment", "भुक्तानी पर्खिरहेको")}
+                <span className="text-xs px-2 py-0.5 rounded-full bg-primary/10 text-primary-text font-semibold">
+                  {awaitingPaymentCount}
+                </span>
+                <span className="step-pill" data-state="current">
+                  {t(lang, "Needs action", "कार्य आवश्यक")}
+                </span>
+              </p>
+              <p className="text-xs text-muted-foreground mt-0.5">
+                {t(lang, "Accepted bookings not marked paid yet (all dates).", "स्वीकृत तर भुक्तानी नचिन्हिएका बुकिङ (सबै मिति)।")}
+              </p>
+            </div>
+            <Link
+              href="/bookings-admin/bookings?view=awaiting-payment"
+              className="text-xs font-medium text-primary-text hover:underline"
+            >
+              {t(lang, "View all", "सबै हेर्नुहोस्")} →
+            </Link>
+          </div>
+
+          {awaitingPaymentBookings.length === 0 ? (
+            <div className="px-5 py-10 text-center">
+              <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-success/10">
+                <CheckCircle2 className="h-6 w-6 text-success" />
+              </div>
+              <p className="text-sm text-muted-foreground">
+                {t(lang, "No accepted bookings waiting for payment.", "भुक्तानी पर्खिरहेको कुनै स्वीकृत बुकिङ छैन।")}
+              </p>
+            </div>
+          ) : (
+            <div className="divide-y divide-border">
+              {awaitingPaymentBookings.map((booking) => (
+                <Link
+                  key={booking.id}
+                  href="/bookings-admin/bookings?view=awaiting-payment"
+                  className="flex flex-wrap items-center gap-3 px-5 py-3 hover:bg-muted/30 transition-colors"
+                >
+                  <ServiceThumb name={booking.service.name} type={booking.service.type} />
+                  <div className="flex-1 min-w-[12rem]">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <p className="text-sm font-medium text-foreground truncate">
+                        {booking.contactName}
+                      </p>
+                      <StatusChip status="ACCEPTED" label={orderStatusLabel("ACCEPTED", lang)} />
+                      <span className="text-[11px] text-muted-foreground">
+                        {dayLabel(booking.bookingDate, today, lang)} · {minutesToLabel(booking.startMinutes)}
+                      </span>
+                    </div>
+                    <p className="text-xs text-muted-foreground truncate">
+                      {booking.service.name}
+                      {booking.planName ? ` · ${booking.planName}` : ""}
+                      {" · "}
+                      {booking.guests} {t(lang, "guests", "जना")}
+                      {booking.amount ? ` · ${formatCurrency(String(booking.amount), currency)}` : ""}
+                    </p>
+                  </div>
+                  <span className="text-xs font-medium text-primary-text">{t(lang, "Mark paid", "भुक्तानी भयो")} →</span>
+                </Link>
+              ))}
+              {awaitingPaymentCount > awaitingPaymentBookings.length && (
+                <div className="px-5 py-3 text-xs text-muted-foreground">
+                  +{awaitingPaymentCount - awaitingPaymentBookings.length} {t(lang, "more — open the full list", "थप — पूरा सूची खोल्नुहोस्")}
+                </div>
+              )}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Today's schedule */}
         <Card>
           <CardContent className="p-0">
             <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-border">
@@ -397,25 +468,24 @@ export default async function BookingsDashboardPage() {
               </div>
             ) : (
               <div className="divide-y divide-border">
-                {todayBookings.map((booking) => {
-                  const Icon = serviceIcon(booking.service.type);
-                  return (
+                {todayBookings.map((booking) => (
                     <div key={booking.id} className="flex items-center gap-3 px-5 py-3">
-                      <div className="w-9 h-9 rounded-lg bg-muted text-primary-text flex items-center justify-center shrink-0">
-                        <Icon className="w-4 h-4" />
-                      </div>
+                      <ServiceThumb name={booking.service.name} type={booking.service.type} />
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
                           <p className="text-sm font-medium text-foreground truncate">
                             {booking.contactName}
                           </p>
+                          <StatusChip status={booking.status} label={orderStatusLabel(booking.status, lang)} />
                           <span
-                            className={cn(
-                              "text-[10px] px-2 py-0.5 rounded-full font-semibold",
-                              STATUS_STYLES[booking.status] ?? "bg-muted text-muted-foreground"
-                            )}
+                            className="step-pill"
+                            data-state={booking.status === "PENDING" ? "current" : booking.status === "ACCEPTED" ? "todo" : "done"}
                           >
-                            {orderStatusLabel(booking.status, lang)}
+                            {booking.status === "PENDING"
+                              ? t(lang, "Needs action", "कार्य आवश्यक")
+                              : booking.status === "ACCEPTED"
+                                ? t(lang, "Waiting", "पर्खिरहेको")
+                                : t(lang, "Done", "सम्पन्न")}
                           </span>
                         </div>
                         <p className="text-xs text-muted-foreground truncate">
@@ -431,8 +501,7 @@ export default async function BookingsDashboardPage() {
                         </span>
                       )}
                     </div>
-                  );
-                })}
+              ))}
               </div>
             )}
           </CardContent>
@@ -477,18 +546,10 @@ export default async function BookingsDashboardPage() {
             ) : (
               <div className="divide-y divide-border">
                 {activeServices.slice(0, 6).map((service) => {
-                  const Icon = serviceIcon(service.type);
                   const activePlans = service.plans.filter((plan) => plan.isActive).length;
                   return (
                     <div key={service.id} className="flex items-center gap-3 px-5 py-3">
-                      <div className="w-9 h-9 rounded-lg bg-muted text-primary-text flex items-center justify-center shrink-0 overflow-hidden">
-                        {service.imageUrl ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img src={service.imageUrl} alt={service.name} className="w-full h-full object-cover" />
-                        ) : (
-                          <Icon className="w-4 h-4" />
-                        )}
-                      </div>
+                      <ServiceThumb name={service.name} type={service.type} imageUrl={service.imageUrl} />
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
                           <p className="text-sm font-medium text-foreground truncate">{service.name}</p>
@@ -530,21 +591,21 @@ export default async function BookingsDashboardPage() {
         </Card>
       </div>
 
-      <div className="rounded-2xl border border-emerald-200 bg-emerald-50 px-5 py-4 flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card px-5 py-4">
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-lg bg-card text-emerald-600 flex items-center justify-center border border-emerald-200">
-            <CheckCircle2 className="w-5 h-5" />
+          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-success/10 text-success">
+            <CheckCircle2 className="h-5 w-5" />
           </div>
           <div>
-            <p className="text-sm font-semibold text-emerald-800">
+            <p className="text-sm font-semibold text-foreground">
               {t(lang, "Last 30 days", "पछिल्ला ३० दिन")}
             </p>
-            <p className="text-xs text-emerald-700">
+            <p className="text-xs text-muted-foreground">
               {t(lang, "Paid booking revenue", "भुक्तानी भएको बुकिङ आय")}
             </p>
           </div>
         </div>
-        <p className="text-2xl font-bold text-emerald-700">{formatCurrency(monthRevenueValue, currency)}</p>
+        <p className="font-heading text-2xl font-semibold text-foreground">{formatCurrency(monthRevenueValue, currency)}</p>
       </div>
     </div>
   );

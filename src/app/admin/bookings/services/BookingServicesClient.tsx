@@ -4,11 +4,14 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { t } from "@/lib/i18n";
+import { formatCurrency } from "@/lib/utils";
 import { useToast } from "@/components/ui/toast";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Loader2, Plus, Pencil, Trash2, X, CalendarCheck, ChevronRight, QrCode } from "lucide-react";
-import { formatPrice, minutesLabel, timeValueToMinutes, SERVICE_TYPES, typeIcon, typeLabel } from "./service-utils";
+import ServiceThumb from "@/components/admin/ServiceThumb";
+import StatusChip from "@/components/admin/StatusChip";
+import { Loader2, Plus, Pencil, Trash2, X, CalendarCheck, ChevronRight, QrCode, Sparkles, Eye, EyeOff } from "lucide-react";
+import { minutesLabel, timeValueToMinutes, SERVICE_TYPES, typeLabel } from "./service-utils";
 
 interface BookableServicePlan {
   id: string;
@@ -41,11 +44,12 @@ interface BookableService {
 interface Props {
   initialServices: BookableService[];
   language?: string;
+  currency?: string;
   /** Root of the booking admin workspace, e.g. /admin/bookings or /bookings-admin. */
   basePath?: string;
 }
 
-export default function BookingServicesClient({ initialServices, language = "EN", basePath = "/admin/bookings" }: Props) {
+export default function BookingServicesClient({ initialServices, language = "EN", currency = "Rs.", basePath = "/admin/bookings" }: Props) {
   const router = useRouter();
   const { toast } = useToast();
   const [services, setServices] = React.useState<BookableService[]>(initialServices);
@@ -150,7 +154,7 @@ export default function BookingServicesClient({ initialServices, language = "EN"
         </select>
       </div>
       <div className="space-y-1.5">
-        <label className="text-xs font-medium text-muted-foreground">{t(language, "Price (Rs.) *", "मूल्य (रु.) *")}</label>
+        <label className="text-xs font-medium text-muted-foreground">{t(language, `Price (${currency}) *`, `मूल्य (${currency}) *`)}</label>
         <Input name="price" type="number" min="0" step="0.01" required />
       </div>
       <div className="space-y-1.5">
@@ -239,8 +243,26 @@ export default function BookingServicesClient({ initialServices, language = "EN"
       )}
 
       {services.length === 0 ? (
-        <div className="bg-card rounded-2xl border border-border p-10 text-center text-sm text-muted-foreground">
-          {t(language, "No services yet. Add your first bookable service above.", "अहिलेसम्म कुनै सेवा छैन। माथि पहिलो बुक हुने सेवा थप्नुहोस्।")}
+        <div className="bg-card rounded-2xl border border-dashed border-border p-10 text-center">
+          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary-text">
+            <Sparkles className="h-6 w-6" aria-hidden="true" />
+          </div>
+          <h3 className="text-lg font-semibold text-foreground">
+            {t(language, "Your service lineup starts here", "तपाईंको सेवा सूची यहाँबाट सुरु हुन्छ")}
+          </h3>
+          <p className="mx-auto mt-1 max-w-md text-sm text-muted-foreground">
+            {t(
+              language,
+              "Add a room, pool, hall or experience with a price and capacity. Guests will see it on your booking page right away.",
+              "मूल्य र क्षमतासहित कोठा, पोखरी, हल वा अनुभव थप्नुहोस्। ग्राहकहरूले यसलाई बुकिङ पृष्ठमा तुरुन्त देख्नेछन्।"
+            )}
+          </p>
+          <button
+            onClick={() => setShowAdd(true)}
+            className="mt-5 inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+          >
+            <Plus className="h-4 w-4" /> {t(language, "Add your first service", "पहिलो सेवा थप्नुहोस्")}
+          </button>
         </div>
       ) : (
         <div className="grid gap-3">
@@ -248,64 +270,75 @@ export default function BookingServicesClient({ initialServices, language = "EN"
             const canDelete = !s._count || s._count.bookings === 0;
             const planCount = (s.plans ?? []).filter((p) => p.isActive).length;
             const detailHref = `${basePath}/services/${s.id}`;
+            const bookingCount = s._count?.bookings ?? 0;
             return (
-              <div key={s.id} className="bg-card rounded-2xl border border-border p-5 hover:border-orange-300 hover:shadow-sm transition-all">
-                <div className="flex items-start gap-4">
-                  <Link href={detailHref} className="flex flex-1 min-w-0 items-start gap-4 group">
-                    <div className="w-11 h-11 rounded-xl bg-primary/10 text-primary-text flex items-center justify-center shrink-0 overflow-hidden">
-                      {s.imageUrl ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img src={s.imageUrl} alt={s.name} className="w-full h-full object-cover" />
-                      ) : (
-                        React.createElement(typeIcon(s.type), { className: "w-5 h-5" })
-                      )}
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <p className="font-semibold text-foreground group-hover:text-primary-text">{s.name}</p>
-                        <span className="text-xs px-2 py-0.5 rounded-full font-medium bg-[#DCFCE7] text-[#15803D]">
+              <div key={s.id} className="bg-card rounded-2xl border border-border p-4 hover:border-primary/30 hover:shadow-sm transition-[border-color,box-shadow] duration-150">
+                <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
+                  <Link href={detailHref} className="flex min-w-0 flex-1 items-start gap-4 group">
+                    <ServiceThumb name={s.name} type={s.type} imageUrl={s.imageUrl} />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h3 className="text-base font-semibold text-foreground group-hover:text-primary-text">{s.name}</h3>
+                        <span className="inline-flex items-center rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-semibold text-primary-text">
                           {typeLabel(s.type, language)}
                         </span>
-                        {!s.isActive && (
-                          <span className="text-xs px-2 py-0.5 rounded-full bg-muted text-muted-foreground">{t(language, "hidden", "लुकाइएको")}</span>
+                        <StatusChip
+                          status={s.isActive ? "ACCEPTED" : "HIDDEN"}
+                          label={t(language, s.isActive ? "Active" : "Hidden", s.isActive ? "सक्रिय" : "लुकाइएको")}
+                        />
+                        {!s.imageUrl && (
+                          <span className="step-pill">{t(language, "No photo yet", "फोटो छैन")}</span>
+                        )}
+                        {s.isActive && s.isBookable && (
+                          <span className="step-pill" data-state="done">{t(language, "Available today", "आज उपलब्ध")}</span>
                         )}
                         {!s.isBookable && (
-                          <span className="text-xs px-2 py-0.5 rounded-full bg-teal-100 text-teal-700">{t(language, "info only", "जानकारी मात्र")}</span>
+                          <span className="step-pill">{t(language, "Info only", "जानकारी मात्र")}</span>
+                        )}
+                        {bookingCount === 0 && (
+                          <span className="step-pill" data-state="current">{t(language, "New", "नयाँ")}</span>
                         )}
                       </div>
-                      <p className="text-sm text-muted-foreground mt-0.5">
-                        <span className="font-semibold text-foreground">Rs. {formatPrice(s.price).toFixed(2)}</span>
-                        {" · "}
-                        {s.capacity} {t(language, "guests", "जना")} · {s.venueCount} {t(language, "at a time", "एकै समयमा")} · {Math.round(s.slotDurationMinutes / 60)}h slot
-                        {planCount > 0 && <> · {planCount} {t(language, "plans", "योजना")}</>}
-                        {(s._count?.bookings ?? 0) > 0 && <> · {s._count!.bookings} {t(language, "bookings", "बुकिङ")}</>}
-                      </p>
-                      {s.description && <p className="text-sm text-muted-foreground mt-1 line-clamp-2">{s.description}</p>}
+                      <div className="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm text-muted-foreground">
+                        <span className="text-xl font-semibold text-foreground font-heading">{formatCurrency(Number(s.price), currency)}</span>
+                        <span>{s.capacity} {t(language, "guests", "जना")}</span>
+                        <span aria-hidden="true">·</span>
+                        <span>{Math.round(s.slotDurationMinutes / 60)}h {t(language, "slot", "स्लट")}</span>
+                        <span aria-hidden="true">·</span>
+                        <span>{s.venueCount} {t(language, "at a time", "एकै समयमा")}</span>
+                        {planCount > 0 && <><span aria-hidden="true">·</span><span>{planCount} {t(language, "plans", "योजना")}</span></>}
+                        {bookingCount > 0 && <><span aria-hidden="true">·</span><span>{bookingCount} {t(language, "bookings", "बुकिङ")}</span></>}
+                      </div>
+                      {s.description && <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{s.description}</p>}
                     </div>
-                    <ChevronRight className="w-4 h-4 text-muted-foreground group-hover:text-primary-text mt-3 shrink-0" />
+                    <ChevronRight className="mt-1 hidden h-4 w-4 shrink-0 text-muted-foreground group-hover:text-primary-text sm:block" />
                   </Link>
-                  <div className="flex flex-col gap-1.5 shrink-0">
-                    <Link href={detailHref} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-border text-muted-foreground hover:bg-muted/40">
-                      <Pencil className="w-3.5 h-3.5" /> {t(language, "Edit", "सम्पादन")}
+                  <div className="flex flex-wrap gap-1.5 sm:w-32 sm:flex-col">
+                    <Link href={detailHref} className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-muted-foreground hover:bg-muted/40">
+                      <Pencil className="h-3.5 w-3.5" /> {t(language, "Edit", "सम्पादन")}
                     </Link>
                     {basePath.startsWith("/bookings-admin") && (
                       <Link
                         href={`${basePath}/bookings?tab=qr&service=${s.id}`}
-                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-border text-muted-foreground hover:bg-muted/40"
+                        className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-muted-foreground hover:bg-muted/40"
                       >
-                        <QrCode className="w-3.5 h-3.5" /> {t(language, "QR code", "QR कोड")}
+                        <QrCode className="h-3.5 w-3.5" /> {t(language, "QR", "QR")}
                       </Link>
                     )}
-                    <button onClick={() => toggleActive(s)} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-border text-muted-foreground hover:bg-muted/40">
-                      {s.isActive ? t(language, "Hide", "लुकाउनुहोस्") : t(language, "Show", "देखाउनुहोस्")}
+                    <button
+                      onClick={() => toggleActive(s)}
+                      className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-muted-foreground hover:bg-muted/40"
+                    >
+                      {s.isActive ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                      {t(language, s.isActive ? "Hide" : "Show", s.isActive ? "लुकाउनुहोस्" : "देखाउनुहोस्")}
                     </button>
                     <button
                       onClick={() => remove(s)}
                       disabled={!canDelete || deletingId === s.id}
-                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-[#FECACA] text-[#DC2626] hover:bg-[#FEE2E2] disabled:opacity-40"
+                      className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-[#FECACA] px-3 py-1.5 text-xs font-medium text-[#DC2626] hover:bg-[#FEE2E2] disabled:opacity-40"
                       title={canDelete ? undefined : t(language, "Deactivate this service instead", "यसको सट्टा सेवा बन्द गर्नुहोस्")}
                     >
-                      {deletingId === s.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
+                      {deletingId === s.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
                       {t(language, "Delete", "मेट्नुहोस्")}
                     </button>
                   </div>

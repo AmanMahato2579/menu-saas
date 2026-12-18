@@ -63,7 +63,7 @@ export default function PendingBookingActions({ bookingId, language = "EN" }: Pr
         type="button"
         onClick={() => update("ACCEPTED")}
         disabled={updating !== null}
-        className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-green-600 text-white text-xs font-medium hover:bg-green-700 disabled:opacity-50"
+        className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#166534] text-white text-xs font-medium hover:bg-[#14532d] disabled:opacity-50"
       >
         {updating === "ACCEPTED" ? (
           <Loader2 className="w-3.5 h-3.5 animate-spin" />

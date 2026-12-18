@@ -238,7 +238,7 @@ export default function NotificationBell({ initialUnreadCount = 0, language = "E
         >
           <Bell className="w-4 h-4 text-muted-foreground" />
           {unreadCount > 0 && (
-            <span className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-primary text-white text-[10px] font-bold flex items-center justify-center shadow">
+            <span className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-primary text-primary-foreground text-[10px] font-bold flex items-center justify-center shadow">
               {unreadCount > 99 ? "99+" : unreadCount}
             </span>
           )}
@@ -349,7 +349,7 @@ export default function NotificationBell({ initialUnreadCount = 0, language = "E
             )}
             <button
               onClick={acceptAttention}
-              className={`rounded-xl bg-primary px-4 py-4 text-base font-bold text-white hover:bg-primary/90 ${attentionNotification.type === "NEW_ORDER" ? "w-2/3" : "w-full"}`}
+              className={`rounded-xl bg-primary px-4 py-4 text-base font-bold text-primary-foreground hover:bg-primary/90 ${attentionNotification.type === "NEW_ORDER" ? "w-2/3" : "w-full"}`}
             >
               {t(language, "Accept & view details", "स्वीकार गरेर विवरण हेर्नुहोस्")}
             </button>

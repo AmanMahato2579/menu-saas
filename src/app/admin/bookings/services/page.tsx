@@ -12,7 +12,7 @@ export default async function BookingServicesPage() {
   const [restaurant, services] = await Promise.all([
     prisma.restaurant.findUnique({
       where: { id: user.restaurantId! },
-      select: { language: true, bookingsEnabled: true },
+      select: { language: true, bookingsEnabled: true, currency: true },
     }),
     getAdminBookableServices(user.restaurantId!),
   ]);
@@ -35,7 +35,11 @@ export default async function BookingServicesPage() {
           {t(lang, "Rooms, pools, games and adventures customers can reserve", "ग्राहकले बुक गर्न सक्ने कोठा, पोखरी, खेल र साहसिक सेवाहरू")}
         </p>
       </div>
-      <BookingServicesClient initialServices={JSON.parse(JSON.stringify(services))} language={lang} />
+      <BookingServicesClient
+        initialServices={JSON.parse(JSON.stringify(services))}
+        language={lang}
+        currency={restaurant?.currency ?? "Rs."}
+      />
     </div>
   );
 }

@@ -16,6 +16,19 @@ interface AdminHeaderProps {
   backHref?: string;
 }
 
+function greeting(language: string): string {
+  const hour = Number(
+    new Intl.DateTimeFormat("en-US", {
+      hour: "numeric",
+      hour12: false,
+      timeZone: "Asia/Kathmandu",
+    }).format(new Date())
+  );
+  if (hour < 12) return t(language, "Good morning", "शुभ बिहान");
+  if (hour < 17) return t(language, "Good afternoon", "शुभ दिउँसो");
+  return t(language, "Good evening", "शुभ साँझ");
+}
+
 export default function AdminHeader({ user, initialUnreadCount = 0, onMenuClick, language = "EN", backHref }: AdminHeaderProps) {
   const displayName = user.name?.trim() || "Admin";
   const firstName = displayName.split(" ")[0];
@@ -42,8 +55,8 @@ export default function AdminHeader({ user, initialUnreadCount = 0, onMenuClick,
           </Link>
         )}
         <div className="min-w-0">
-          <h2 className="text-base sm:text-lg font-semibold text-foreground truncate font-heading">
-            {t(language, `Welcome back, ${firstName}`, `${firstName}जी, स्वागत छ`)}
+          <h2 className="text-base sm:text-lg font-semibold text-foreground truncate font-heading" suppressHydrationWarning>
+            {t(language, `${greeting(language)}, ${firstName}`, `${firstName}जी, ${greeting(language)}`)}
           </h2>
           <p className="hidden sm:block text-sm text-muted-foreground" suppressHydrationWarning>
             {new Date().toLocaleDateString("en-US", {
@@ -59,7 +72,7 @@ export default function AdminHeader({ user, initialUnreadCount = 0, onMenuClick,
       <div className="flex items-center gap-2 sm:gap-3 shrink-0">
         <ThemeToggle language={language} />
         <NotificationBell initialUnreadCount={initialUnreadCount} language={language} />
-        <div className="w-10 h-10 rounded-full bg-primary flex items-center justify-center text-white font-semibold text-sm shrink-0" aria-hidden="true">
+        <div className="w-10 h-10 rounded-full bg-primary flex items-center justify-center text-primary-foreground font-semibold text-sm shrink-0" aria-hidden="true">
           {displayName.charAt(0).toUpperCase()}
         </div>
       </div>

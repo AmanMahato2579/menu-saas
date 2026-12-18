@@ -3,7 +3,9 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { t, orderStatusLabel } from "@/lib/i18n";
+import { formatCurrency } from "@/lib/utils";
 import { useToast } from "@/components/ui/toast";
+import StatusChip from "@/components/admin/StatusChip";
 import { downloadCsv, todayStamp } from "@/lib/csv";
 import { Loader2, Phone, Users, Clock, StickyNote, Check, X, Trash2, CheckCheck, CalendarDays, Download } from "lucide-react";
 
@@ -29,11 +31,14 @@ interface Booking {
   service: BookingService;
 }
 
+type ViewMode = "date" | "awaiting-payment";
+
 interface Props {
   initialDate: string;
   initialBookings: Booking[];
   language?: string;
   currency?: string;
+  initialView?: ViewMode;
 }
 
 function timeLabel(minutes: number): string {
@@ -42,14 +47,17 @@ function timeLabel(minutes: number): string {
   return `${h}:${m}`;
 }
 
-export default function BookingsClient({ initialDate, initialBookings, language = "EN", currency = "Rs." }: Props) {
+export default function BookingsClient({ initialDate, initialBookings, language = "EN", currency = "Rs.", initialView = "date" }: Props) {
   const router = useRouter();
   const { toast } = useToast();
   const [date, setDate] = React.useState(initialDate);
+  const [view, setView] = React.useState<ViewMode>(initialView);
   const [bookings, setBookings] = React.useState<Booking[]>(initialBookings);
   const [loading, setLoading] = React.useState(false);
   const [updatingId, setUpdatingId] = React.useState<string | null>(null);
   const [selectedId, setSelectedId] = React.useState<string | null>(null);
+
+
 
   const selected = React.useMemo(
     () => bookings.find((b) => b.id === selectedId) ?? null,
@@ -60,7 +68,10 @@ export default function BookingsClient({ initialDate, initialBookings, language 
     let cancelled = false;
     const timer = setTimeout(() => {
       setLoading(true);
-      fetch(`/api/admin/bookings?date=${date}`)
+      const url = view === "awaiting-payment"
+        ? `/api/admin/bookings?status=awaiting-payment`
+        : `/api/admin/bookings?date=${date}`;
+      fetch(url)
         .then((res) => (res.ok ? res.json() : Promise.reject()))
         .then((data) => {
           if (!cancelled) {
@@ -75,7 +86,16 @@ export default function BookingsClient({ initialDate, initialBookings, language 
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [date, router]);
+  }, [date, view, router]);
+
+  // Keep the URL shareable (so dashboard links / refresh land on the same view).
+  React.useEffect(() => {
+    const params = new URLSearchParams();
+    if (view === "awaiting-payment") params.set("view", "awaiting-payment");
+    else params.set("date", date);
+    const base = window.location.pathname.startsWith("/bookings-admin") ? "/bookings-admin/bookings" : "/admin/bookings";
+    router.replace(`${base}?${params.toString()}`);
+  }, [date, view, router]);
 
   const changeStatus = async (booking: Booking, status: "ACCEPTED" | "REJECTED" | "CANCELLED" | "COMPLETED") => {
     setUpdatingId(booking.id);
@@ -87,7 +107,13 @@ export default function BookingsClient({ initialDate, initialBookings, language 
       });
       if (res.ok) {
         toast({ title: `Booking ${status.toLowerCase().replace("_", " ")}`, variant: "success" });
-        setBookings((prev) => prev.map((b) => (b.id === booking.id ? { ...b, status } : b)));
+        setBookings((prev) => {
+          // In "awaiting payment" view, paid/cancelled bookings no longer belong here.
+          if (view === "awaiting-payment" && status !== "ACCEPTED") {
+            return prev.filter((b) => b.id !== booking.id);
+          }
+          return prev.map((b) => (b.id === booking.id ? { ...b, status } : b));
+        });
         router.refresh();
       } else {
         const err = await res.json();
@@ -100,20 +126,9 @@ export default function BookingsClient({ initialDate, initialBookings, language 
     }
   };
 
-  const statusBadge = (status: string) => {
-    const map: Record<string, string> = {
-      PENDING: "bg-[#FEF3C7] text-[#B45309]",
-      ACCEPTED: "bg-[#DCFCE7] text-[#15803D]",
-      REJECTED: "bg-[#FEE2E2] text-[#DC2626]",
-      COMPLETED: "bg-primary/10 text-foreground",
-      CANCELLED: "bg-muted text-muted-foreground",
-    };
-    return (
-      <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold ${map[status] ?? "bg-muted text-muted-foreground"}`}>
-        {orderStatusLabel(status, language)}
-      </span>
-    );
-  };
+  const statusBadge = (status: string) => (
+    <StatusChip status={status} label={orderStatusLabel(status, language)} />
+  );
 
   const formatRange = (b: Booking) =>
     `${timeLabel(b.startMinutes)}–${timeLabel(b.startMinutes + b.durationMinutes)}`;
@@ -130,6 +145,15 @@ export default function BookingsClient({ initialDate, initialBookings, language 
     ).length;
     const pendingUpcoming = bookings.filter((b) => b.status === "PENDING").length;
     return { pendingUpcoming, upcoming };
+  }, [bookings]);
+
+  const orderedBookings = React.useMemo(() => {
+    const priority = (b: Booking) =>
+      b.status === "PENDING" ? 0 : b.status === "ACCEPTED" ? 1 : 2;
+    return [...bookings].sort((a, b) => {
+      if (priority(a) !== priority(b)) return priority(a) - priority(b);
+      return a.startMinutes - b.startMinutes;
+    });
   }, [bookings]);
 
   const exportBookings = () => {
@@ -155,19 +179,51 @@ export default function BookingsClient({ initialDate, initialBookings, language 
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-4">
-        <div className="flex items-center gap-2 bg-card rounded-xl border border-border px-3 py-2">
-          <CalendarDays className="w-4 h-4 text-muted-foreground" />
-          <input
-            type="date"
-            value={date}
-            onChange={(e) => setDate(e.target.value)}
-            className="text-sm text-foreground focus:outline-none"
-          />
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="inline-flex items-center gap-1 rounded-xl border border-border bg-card p-1">
+          <button
+            type="button"
+            onClick={() => setView("date")}
+            className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${view === "date" ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:bg-muted/40"}`}
+          >
+            {t(language, "By date", "मिति अनुसार")}
+          </button>
+          <button
+            type="button"
+            onClick={() => setView("awaiting-payment")}
+            className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${view === "awaiting-payment" ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:bg-muted/40"}`}
+          >
+            {t(language, "Awaiting payment", "भुक्तानी पर्खिरहेको")}
+          </button>
         </div>
+
+        {view === "date" ? (
+          <div className="flex items-center gap-2 bg-card rounded-xl border border-border px-3 py-2">
+            <CalendarDays className="w-4 h-4 text-muted-foreground" />
+            <input
+              type="date"
+              value={date}
+              onChange={(e) => setDate(e.target.value)}
+              className="text-sm text-foreground focus:outline-none"
+            />
+          </div>
+        ) : (
+          <p className="text-sm text-muted-foreground">
+            {t(language, "Accepted bookings across all dates that are not marked paid yet.", "सबै मितिका स्वीकृत बुकिङ जसको भुक्तानी अझै चिन्ह लगाइएको छैन।")}
+          </p>
+        )}
+
         <div className="text-sm text-muted-foreground">
-          <span className="font-semibold text-[#B45309]">{totals.pendingUpcoming}</span> {t(language, "awaiting decision", "निर्णय पर्खंदै")} ·{" "}
-          <span className="font-semibold text-foreground">{totals.upcoming}</span> {t(language, "open", "खुला")}
+          {view === "awaiting-payment" ? (
+            <>
+              <span className="font-semibold text-primary-text">{bookings.length}</span> {t(language, "awaiting payment", "भुक्तानी पर्खिरहेको")}
+            </>
+          ) : (
+            <>
+              <span className="font-semibold text-[#B45309]">{totals.pendingUpcoming}</span> {t(language, "awaiting decision", "निर्णय पर्खंदै")} ·{" "}
+              <span className="font-semibold text-foreground">{totals.upcoming}</span> {t(language, "open", "खुला")}
+            </>
+          )}
         </div>
         <button
           onClick={exportBookings}
@@ -184,12 +240,22 @@ export default function BookingsClient({ initialDate, initialBookings, language 
           <Loader2 className="w-6 h-6 animate-spin" />
         </div>
       ) : bookings.length === 0 ? (
-        <div className="bg-card rounded-2xl border border-border p-10 text-center text-sm text-muted-foreground">
-          {t(language, "No bookings on this date", "यस मितिको कुनै बुकिङ छैन")}
+        <div className="bg-card rounded-2xl border border-dashed border-border p-10 text-center">
+          <CalendarDays className="mx-auto h-8 w-8 text-primary-text" aria-hidden="true" />
+          <p className="mt-3 text-base font-semibold text-foreground">
+            {view === "awaiting-payment"
+              ? t(language, "No bookings awaiting payment", "भुक्तानी पर्खिरहेको कुनै बुकिङ छैन")
+              : t(language, "No bookings on this date", "यस मितिको कुनै बुकिङ छैन")}
+          </p>
+          <p className="mx-auto mt-1 max-w-md text-sm text-muted-foreground">
+            {view === "awaiting-payment"
+              ? t(language, "Accepted bookings that still need to be marked paid will show up here, from any date.", "कुनै पनि मितिका स्वीकृत तर भुक्तानी नचिन्हिएका बुकिङ यहाँ देखिनेछन्।")
+              : t(language, "Pick another date, or share your booking page so guests can request a slot.", "अर्को मिति छान्नुहोस्, वा ग्राहकहरूले स्लट अनुरोध गर्न बुकिङ पृष्ठ सेयर गर्नुहोस्।")}
+          </p>
         </div>
       ) : (
         <div className="grid gap-3">
-          {bookings.map((b) => (
+          {orderedBookings.map((b) => (
             <div
               key={b.id}
               role="button"
@@ -208,6 +274,16 @@ export default function BookingsClient({ initialDate, initialBookings, language 
                   <div className="flex items-center gap-2 flex-wrap">
                     <p className="font-semibold text-foreground">{b.contactName || t(language, "Guest", "पाहुना")}</p>
                     {statusBadge(b.status)}
+                    <span
+                      className="step-pill"
+                      data-state={b.status === "PENDING" ? "current" : b.status === "ACCEPTED" ? "todo" : "done"}
+                    >
+                      {b.status === "PENDING"
+                        ? t(language, "Needs action", "कार्य आवश्यक")
+                        : b.status === "ACCEPTED"
+                          ? t(language, "Waiting", "पर्खिरहेको")
+                          : t(language, "Done", "सम्पन्न")}
+                    </span>
                   </div>
                   <p className="text-sm text-muted-foreground mt-0.5">
                     {b.bookingDate} · {formatRange(b)}
@@ -223,7 +299,7 @@ export default function BookingsClient({ initialDate, initialBookings, language 
                       <button
                         onClick={() => changeStatus(b, "ACCEPTED")}
                         disabled={updatingId === b.id}
-                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#15803D] hover:bg-green-600 text-white text-xs font-medium"
+                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#166534] hover:bg-[#14532d] text-white text-xs font-medium"
                       >
                         {updatingId === b.id ? <Loader2 className="w-3 h-3 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
                         {t(language, "Accept", "स्वीकार गर्नुहोस्")}
@@ -271,7 +347,7 @@ export default function BookingsClient({ initialDate, initialBookings, language 
                   <Clock className="w-4 h-4 text-muted-foreground" /> {formatRange(b)}
                 </span>
                 {b.amount != null && (
-                  <span className="font-medium text-foreground">{currency} {Number(b.amount).toFixed(2)}</span>
+                  <span className="font-semibold text-foreground">{formatCurrency(Number(b.amount), currency)}</span>
                 )}
               </div>
               {b.note && (
@@ -369,7 +445,7 @@ export default function BookingsClient({ initialDate, initialBookings, language 
                   <button
                     onClick={() => changeStatus(selected, "ACCEPTED")}
                     disabled={updatingId === selected.id}
-                    className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#15803D] hover:bg-green-600 text-white text-sm font-medium disabled:opacity-60"
+                    className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#166534] hover:bg-[#14532d] text-white text-sm font-medium disabled:opacity-60"
                   >
                     {updatingId === selected.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
                     {t(language, "Accept", "स्वीकार गर्नुहोस्")}

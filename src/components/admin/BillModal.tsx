@@ -205,7 +205,7 @@ export default function BillModal({
             <button
               onClick={() => setConfirming(true)}
               disabled={closing}
-              className="flex-1 h-12 rounded-2xl bg-green-600 hover:bg-green-700 text-white font-extrabold text-sm shadow-lg disabled:opacity-60 flex items-center justify-center gap-2"
+              className="flex-1 h-12 rounded-2xl bg-[#166534] hover:bg-[#14532d] text-white font-extrabold text-sm shadow-lg disabled:opacity-60 flex items-center justify-center gap-2"
             >
               <Receipt className="w-5 h-5" />
               {lang === "NEP" ? "चेकआउट गर्नुहोस्" : "Checkout Table"} {tableNumber}
@@ -223,7 +223,7 @@ export default function BillModal({
               <button
                 onClick={closeSession}
                 disabled={closing}
-                className="flex-1 h-12 rounded-2xl bg-green-600 hover:bg-green-700 text-white font-extrabold text-sm shadow-lg flex items-center justify-center gap-2"
+                className="flex-1 h-12 rounded-2xl bg-[#166534] hover:bg-[#14532d] text-white font-extrabold text-sm shadow-lg flex items-center justify-center gap-2"
               >
                 {closing ? (
                   <Loader2 className="w-5 h-5 animate-spin" />

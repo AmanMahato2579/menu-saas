@@ -4,9 +4,12 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { t, orderStatusLabel } from "@/lib/i18n";
+import { formatCurrency } from "@/lib/utils";
 import { useToast } from "@/components/ui/toast";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import ServiceThumb from "@/components/admin/ServiceThumb";
+import StatusChip from "@/components/admin/StatusChip";
 import {
   ArrowLeft,
   Loader2,
@@ -18,10 +21,13 @@ import {
   Clock,
   BadgeCheck,
   ExternalLink,
+  QrCode,
+  Eye,
+  EyeOff,
   Plus,
   Info,
 } from "lucide-react";
-import { formatPlanDuration, formatPrice, minutesLabel, planUnitToMinutes, timeValueToMinutes, SERVICE_TYPES, typeIcon, typeLabel } from "../service-utils";
+import { formatPlanDuration, formatPrice, minutesLabel, planUnitToMinutes, timeValueToMinutes, SERVICE_TYPES, typeLabel } from "../service-utils";
 
 interface BookableServicePlan {
   id: string;
@@ -74,14 +80,6 @@ interface Props {
   /** Root of the booking admin workspace, e.g. /admin/bookings or /bookings-admin. */
   basePath?: string;
 }
-
-const STATUS_STYLES: Record<string, string> = {
-  PENDING: "bg-[#FEF3C7] text-[#B45309]",
-  ACCEPTED: "bg-[#DCFCE7] text-[#15803D]",
-  REJECTED: "bg-[#FEE2E2] text-[#DC2626]",
-  COMPLETED: "bg-primary/10 text-foreground",
-  CANCELLED: "bg-muted text-muted-foreground",
-};
 
 export default function ServiceDetailClient({ service: initialService, recentBookings, restaurant, language, initialEdit = false, basePath = "/admin/bookings" }: Props) {
   const router = useRouter();
@@ -362,46 +360,96 @@ export default function ServiceDetailClient({ service: initialService, recentBoo
         <ArrowLeft className="w-4 h-4" /> {tr("All services", "सबै सेवाहरू")}
       </Link>
 
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="flex items-start gap-3">
-          <div className="w-12 h-12 rounded-xl bg-primary/10 text-primary-text flex items-center justify-center shrink-0 overflow-hidden">
-            {service.imageUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={service.imageUrl} alt={service.name} className="w-full h-full object-cover" />
-            ) : (
-              React.createElement(typeIcon(service.type), { className: "w-6 h-6" })
-            )}
-          </div>
-          <div>
-            <div className="flex items-center gap-2 flex-wrap">
-              <h1 className="text-2xl font-bold text-foreground">{service.name}</h1>
-              <span className="text-xs px-2 py-0.5 rounded-full font-medium bg-[#DCFCE7] text-[#15803D]">{typeLabel(service.type, language)}</span>
-              {!service.isActive && <span className="text-xs px-2 py-0.5 rounded-full bg-muted text-muted-foreground">{tr("hidden", "लुकाइएको")}</span>}
-              {!service.isBookable && <span className="text-xs px-2 py-0.5 rounded-full bg-teal-100 text-teal-700">{tr("info only", "जानकारी मात्र")}</span>}
+      <div className="bg-card rounded-2xl border border-border overflow-hidden">
+        <ServiceThumb
+          name={service.name}
+          type={service.type}
+          imageUrl={service.imageUrl}
+          size="wide"
+          className="rounded-none border-0 border-b border-border"
+        />
+        <div className="p-5 sm:p-6">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="text-2xl font-semibold text-foreground">{service.name}</h1>
+                <span className="inline-flex items-center rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-semibold text-primary-text">
+                  {typeLabel(service.type, language)}
+                </span>
+                <StatusChip
+                  status={service.isActive ? "ACCEPTED" : "HIDDEN"}
+                  label={tr(service.isActive ? "Active" : "Hidden", service.isActive ? "सक्रिय" : "लुकाइएको")}
+                />
+                {!service.isBookable && (
+                  <span className="step-pill">{tr("Info only", "जानकारी मात्र")}</span>
+                )}
+                {!service.imageUrl && (
+                  <span className="step-pill">{tr("No photo yet", "फोटो छैन")}</span>
+                )}
+              </div>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {tr("Service details, availability and booking settings", "सेवा विवरण, उपलब्धता र बुकिङ सेटिङहरू")}
+              </p>
+              <div className="mt-4 flex flex-wrap items-baseline gap-x-5 gap-y-2">
+                <div>
+                  <p className="text-[11px] uppercase tracking-wide text-muted-foreground">{tr("Starting price", "सुरुवाती मूल्य")}</p>
+                  <p className="text-2xl font-semibold text-foreground font-heading">{formatCurrency(Number(service.price), currency)}</p>
+                </div>
+                <div>
+                  <p className="text-[11px] uppercase tracking-wide text-muted-foreground">{tr("Capacity", "क्षमता")}</p>
+                  <p className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
+                    <Users className="h-3.5 w-3.5 text-muted-foreground" /> {service.capacity} {tr("guests", "जना")}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-[11px] uppercase tracking-wide text-muted-foreground">{tr("Duration", "अवधि")}</p>
+                  <p className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
+                    <Clock className="h-3.5 w-3.5 text-muted-foreground" /> {Math.round(service.slotDurationMinutes / 60)}h
+                  </p>
+                </div>
+                <div>
+                  <p className="text-[11px] uppercase tracking-wide text-muted-foreground">{tr("Today", "आज")}</p>
+                  <p className="text-sm font-semibold text-foreground">
+                    {service.isActive && service.isBookable
+                      ? tr("Available for booking", "बुकिङका लागि उपलब्ध")
+                      : tr("Not bookable online", "अनलाइन बुक गर्न सकिँदैन")}
+                  </p>
+                </div>
+              </div>
             </div>
-            <p className="text-sm text-muted-foreground mt-1">
-              {currency} {formatPrice(service.price).toFixed(2)}
-              {" · "}
-              {tr("Service details and settings", "सेवा विवरण र सेटिङहरू")}
-            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <Link
+                href={`/r/${restaurant.slug}/book`}
+                target="_blank"
+                rel="noreferrer"
+                className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-muted/40"
+              >
+                <ExternalLink className="h-4 w-4" /> {tr("Preview", "पूर्वावलोकन")}
+              </Link>
+              {basePath.startsWith("/bookings-admin") && (
+                <Link
+                  href={`${basePath}/bookings?tab=qr&service=${service.id}`}
+                  className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-muted/40"
+                >
+                  <QrCode className="h-4 w-4" /> {tr("Open QR", "QR खोल्नुहोस्")}
+                </Link>
+              )}
+              <button
+                onClick={() => setEditing((v) => !v)}
+                className="flex items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+              >
+                {editing ? <X className="h-4 w-4" /> : <Pencil className="h-4 w-4" />}
+                {editing ? tr("Cancel", "रद्द गर्नुहोस्") : tr("Edit details", "विवरण सम्पादन")}
+              </button>
+              <button
+                onClick={toggleActive}
+                className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-muted/40"
+              >
+                {service.isActive ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                {tr(service.isActive ? "Hide" : "Show", service.isActive ? "लुकाउनुहोस्" : "देखाउनुहोस्")}
+              </button>
+            </div>
           </div>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Link
-            href={`/r/${restaurant.slug}/book`}
-            target="_blank"
-            rel="noreferrer"
-            className="flex items-center gap-1.5 px-3 py-2 rounded-lg border border-border text-sm font-medium text-muted-foreground hover:bg-muted/40"
-          >
-            <ExternalLink className="w-4 h-4" /> {tr("Preview booking page", "बुकिङ पृष्ठ हेर्नुहोस्")}
-          </Link>
-          <button
-            onClick={() => setEditing((v) => !v)}
-            className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 text-sm font-medium"
-          >
-            {editing ? <X className="w-4 h-4" /> : <Pencil className="w-4 h-4" />}
-            {editing ? tr("Cancel", "रद्द गर्नुहोस्") : tr("Edit details", "विवरण सम्पादन")}
-          </button>
         </div>
       </div>
 
@@ -677,9 +725,7 @@ export default function ServiceDetailClient({ service: initialService, recentBoo
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2">
                     <p className="text-sm font-medium text-foreground truncate">{b.contactName}</p>
-                    <span className={`text-[10px] px-2 py-0.5 rounded-full font-semibold ${STATUS_STYLES[b.status] ?? "bg-muted text-muted-foreground"}`}>
-                      {orderStatusLabel(b.status, language)}
-                    </span>
+                    <StatusChip status={b.status} label={orderStatusLabel(b.status, language)} />
                   </div>
                   <p className="text-xs text-muted-foreground mt-0.5">
                     {b.bookingDate} · {minutesLabel(b.startMinutes)}–{minutesLabel(b.startMinutes + b.durationMinutes)}

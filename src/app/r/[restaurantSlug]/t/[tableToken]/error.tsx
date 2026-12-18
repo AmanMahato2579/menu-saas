@@ -20,7 +20,7 @@ export default function CustomerMenuError({
         )}
         <button
           onClick={reset}
-          className="mt-4 w-full h-12 bg-primary text-white hover:bg-primary/90 font-bold rounded-xl"
+          className="mt-4 w-full h-12 bg-primary text-primary-foreground hover:bg-primary/90 font-bold rounded-xl"
         >
           Try again
         </button>

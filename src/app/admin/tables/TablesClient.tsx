@@ -6,8 +6,8 @@ import { QRCodeSVG } from "qrcode.react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/components/ui/toast";
+import StatusChip from "@/components/admin/StatusChip";
 import { t } from "@/lib/i18n";
 import {
   QrCode,
@@ -315,10 +315,12 @@ export default function TablesClient({ tables, restaurantSlug, restaurantName, l
       {/* Tables grid */}
       {tables.length === 0 ? (
         <Card className="border-dashed">
-          <CardContent className="py-16 text-center text-muted-foreground">
-            <QrCode className="w-12 h-12 mx-auto mb-3 opacity-30" />
-            <p className="font-medium text-muted-foreground">{t(lang, "No tables yet", "अहिलेसम्म कुनै टेबल छैन")}</p>
-            <p className="text-sm mt-1">{t(lang, "Add your first table above", "माथि आफ्नो पहिलो टेबल थप्नुहोस्")}</p>
+          <CardContent className="py-16 text-center">
+            <QrCode className="mx-auto h-10 w-10 text-primary-text" aria-hidden="true" />
+            <p className="mt-3 font-medium text-foreground">{t(lang, "No tables yet", "अहिलेसम्म कुनै टेबल छैन")}</p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {t(lang, "Add your first table above, then download its QR code for guests to scan.", "माथि आफ्नो पहिलो टेबल थप्नुहोस्, त्यसपछि पाहुनाहरूले स्क्यान गर्न QR कोड डाउनलोड गर्नुहोस्।")}
+            </p>
           </CardContent>
         </Card>
       ) : (
@@ -329,21 +331,24 @@ export default function TablesClient({ tables, restaurantSlug, restaurantName, l
             const activeSession = table.tableSessions[0];
 
             return (
-              <Card key={table.id} className="hover:shadow-md transition-shadow overflow-hidden">
+              <Card key={table.id} className="overflow-hidden transition-[border-color,box-shadow] duration-150 hover:border-primary/25 hover:shadow-sm">
                 <CardContent className="p-5 space-y-4">
-                  <div className="flex items-start justify-between">
+                  <div className="flex items-start justify-between gap-2">
                     <div>
-                      <p className="font-bold text-foreground text-xl">{t(lang, "Table", "टेबल")} {table.tableNumber}</p>
-                      <Badge variant={table.isActive ? "success" : "secondary"} className="mt-1">
-                        {table.isActive ? t(lang, "Active", "सक्रिय") : t(lang, "Inactive", "निष्क्रिय")}
-                      </Badge>
-                    </div>
-                    {hasActiveSession && (
-                      <div className="flex items-center gap-1 text-xs text-[#15803D] bg-[#DCFCE7] rounded-full px-2 py-1">
-                        <CheckCircle className="w-3 h-3" />
-                        {t(lang, "Occupied", "भरिएको")}
+                      <p className="text-xl font-semibold text-foreground font-heading">{t(lang, "Table", "टेबल")} {table.tableNumber}</p>
+                      <div className="mt-1 flex flex-wrap items-center gap-2">
+                        <StatusChip
+                          status={table.isActive ? "ACCEPTED" : "COMPLETED"}
+                          label={t(lang, table.isActive ? "Active" : "Inactive", table.isActive ? "सक्रिय" : "निष्क्रिय")}
+                        />
+                        <span className="step-pill" data-state={hasActiveSession ? "current" : "done"}>
+                          {hasActiveSession
+                            ? t(lang, "In service", "सेवामा")
+                            : t(lang, "Available", "उपलब्ध")}
+                        </span>
                       </div>
-                    )}
+                    </div>
+                    {hasActiveSession && <CheckCircle className="h-4 w-4 shrink-0 text-success" aria-hidden="true" />}
                   </div>
 
                   {/* QR Code */}

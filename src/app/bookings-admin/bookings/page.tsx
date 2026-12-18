@@ -1,7 +1,7 @@
 import { requireRestaurantAdmin } from "@/lib/auth-guard";
 import { prisma } from "@/lib/prisma";
 import { t } from "@/lib/i18n";
-import { getAdminBookings, getAdminBookableServices, todayInRestaurantTz } from "@/lib/db";
+import { getAdminBookings, getAdminBookableServices, getAwaitingPaymentBookings, todayInRestaurantTz } from "@/lib/db";
 import BookingsHub from "./BookingsHub";
 
 export const metadata = { title: "Bookings & QR – Bookings Admin" };
@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 export default async function BookingOnlyBookingsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ date?: string; tab?: string; service?: string }>;
+  searchParams: Promise<{ date?: string; tab?: string; service?: string; view?: string }>;
 }) {
   const user = await requireRestaurantAdmin();
   const params = await searchParams;
@@ -19,13 +19,16 @@ export default async function BookingOnlyBookingsPage({
     : todayInRestaurantTz();
   const initialTab = params.tab === "qr" ? "qr" : "requests";
   const selectedService = params.service?.trim() || null;
+  const initialView = params.view === "awaiting-payment" ? "awaiting-payment" as const : "date" as const;
 
   const [restaurant, bookings, services] = await Promise.all([
     prisma.restaurant.findUnique({
       where: { id: user.restaurantId! },
       select: { language: true, bookingsEnabled: true, currency: true, slug: true },
     }),
-    getAdminBookings(user.restaurantId!, bookingDate),
+    initialView === "awaiting-payment"
+      ? getAwaitingPaymentBookings(user.restaurantId!)
+      : getAdminBookings(user.restaurantId!, bookingDate),
     getAdminBookableServices(user.restaurantId!),
   ]);
 
@@ -72,6 +75,7 @@ export default async function BookingOnlyBookingsPage({
         services={JSON.parse(JSON.stringify(services))}
         initialTab={initialTab}
         initialServiceId={selectedService}
+        initialView={initialView}
       />
     </div>
   );

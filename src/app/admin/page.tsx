@@ -1,13 +1,55 @@
 import { requireRestaurantAdmin } from "@/lib/auth-guard";
 import { getDashboardStats, getRestaurantById } from "@/lib/db";
+import { getDashboardOverview } from "@/lib/dashboard";
 import { prisma } from "@/lib/prisma";
-import { formatCurrency } from "@/lib/utils";
+import { cn, formatCurrency } from "@/lib/utils";
 import { t } from "@/lib/i18n";
 import Link from "next/link";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Wallet, CalendarDays, Armchair, LayoutGrid, Clock, ChefHat, ArrowRight } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
+import {
+  ArrowRight,
+  Armchair,
+  CalendarDays,
+  Check,
+  CheckCircle2,
+  ChefHat,
+  CircleAlert,
+  ClipboardList,
+  Clock,
+  ExternalLink,
+  Plus,
+  QrCode,
+  Receipt,
+  Sparkles,
+  TrendingUp,
+  Wallet,
+  type LucideIcon,
+} from "lucide-react";
 
 export const metadata = { title: "Dashboard" };
+export const dynamic = "force-dynamic";
+
+const PRIORITY: Record<string, { en: string; nep: string; state: "current" | "done" | "todo" }> = {
+  violet: { en: "Needs action", nep: "कार्य आवश्यक", state: "current" },
+  amber: { en: "Waiting", nep: "पर्खिरहेको", state: "todo" },
+  green: { en: "On track", nep: "ठीक चलिरहेको", state: "done" },
+  muted: { en: "In progress", nep: "चलिरहेको", state: "todo" },
+};
+
+const TONE_SURFACE: Record<string, string> = {
+  violet: "bg-primary/10 text-primary-text",
+  amber: "bg-warning/10 text-warning",
+  green: "bg-success/10 text-success",
+  muted: "bg-muted text-muted-foreground",
+};
+
+const TONE_DOT: Record<string, string> = {
+  violet: "bg-primary",
+  amber: "bg-warning",
+  green: "bg-success",
+  muted: "bg-muted-foreground",
+};
 
 export default async function AdminDashboard() {
   const user = await requireRestaurantAdmin();
@@ -16,82 +58,321 @@ export default async function AdminDashboard() {
     getRestaurantById(user.restaurantId!),
   ]);
 
-  const planId = restaurant?.plan ?? "";
-  const planRow = planId
-    ? await prisma.plan.findUnique({ where: { id: planId }, select: { name: true } })
-    : null;
-  const plan = planRow?.name ?? (planId ? planId.replace(/_/g, " ") : "No plan");
   const lang = restaurant?.language ?? "EN";
+  const currency = restaurant?.currency ?? "Rs.";
+  const bookingsEnabled = Boolean(restaurant?.bookingsEnabled);
+  const firstName = (user.name ?? "Admin").trim().split(/\s+/)[0];
 
-  const statCards = [
-    { label: t(lang, "Revenue today", "आजको कमाइ"), value: formatCurrency(Number(stats.todaySales)), icon: Wallet, color: "text-[#15803D]", bg: "bg-[#DCFCE7]" },
-    { label: t(lang, "Sessions today", "आजका सेसनहरू"), value: stats.todaySessions, icon: CalendarDays, color: "text-primary-text", bg: "bg-primary/10" },
-    { label: t(lang, "Active tables", "चालू टेबलहरू"), value: stats.activeTables, icon: Armchair, color: "text-[#B45309]", bg: "bg-[#FEF3C7]" },
-    { label: t(lang, "Total tables", "जम्मा टेबलहरू"), value: stats.totalTables, icon: LayoutGrid, color: "text-primary-text", bg: "bg-primary/5" },
+  const [planRow, overview] = await Promise.all([
+    restaurant?.plan
+      ? prisma.plan.findUnique({ where: { id: restaurant.plan }, select: { name: true } })
+      : Promise.resolve(null),
+    getDashboardOverview(user.restaurantId!, {
+      currency,
+      bookingsEnabled,
+      restaurantName: restaurant?.name ?? "",
+    }),
+  ]);
+
+  const plan = planRow?.name ?? (restaurant?.plan ? restaurant.plan.replace(/_/g, " ") : "No plan");
+  const dineInShare = stats.todaySales > 0 ? Math.round((stats.itemSalesToday / stats.todaySales) * 100) : 0;
+
+  const quickActions: { labelEn: string; labelNep: string; href: string; icon: LucideIcon; primary?: boolean; external?: boolean }[] = [
+    { labelEn: "Take order", labelNep: "अर्डर लिनुहोस्", href: "/admin/service", icon: Plus, primary: true },
+    ...(bookingsEnabled
+      ? [
+          { labelEn: "Add service", labelNep: "सेवा थप्नुहोस्", href: "/admin/bookings/services", icon: Sparkles },
+          { labelEn: "Today's bookings", labelNep: "आजका बुकिङ", href: "/admin/bookings", icon: CalendarDays },
+          { labelEn: "Create booking", labelNep: "बुकिङ गर्नुहोस्", href: `/r/${restaurant?.slug}/book`, icon: ExternalLink, external: true },
+        ]
+      : []),
+    { labelEn: "Open QR codes", labelNep: "QR कोड खोल्नुहोस्", href: "/admin/tables", icon: QrCode },
+    { labelEn: "Mark ready", labelNep: "तयार चिन्ह लगाउनुहोस्", href: "/admin/orders", icon: ChefHat },
+    { labelEn: "Generate bill", labelNep: "बिल बनाउनुहोस्", href: "/admin/tables", icon: Receipt },
   ];
+
+  const smallStats: { labelEn: string; labelNep: string; value: string | number; noteEn: string; noteNep: string; icon: LucideIcon; href: string }[] = [
+    {
+      labelEn: "Orders today",
+      labelNep: "आजका अर्डर",
+      value: stats.todayOrders,
+      noteEn: stats.pendingCount > 0 ? `${stats.pendingCount} waiting for a reply` : "All replies sent",
+      noteNep: stats.pendingCount > 0 ? `${stats.pendingCount} वटा जवाफ पर्खिरहेका` : "सबै जवाफ पठाइयो",
+      icon: ClipboardList,
+      href: "/admin/orders",
+    },
+    {
+      labelEn: "Sessions today",
+      labelNep: "आजका सेसन",
+      value: stats.todaySessions,
+      noteEn: `${stats.activeTables} active right now`,
+      noteNep: `अहिले ${stats.activeTables} चालू`,
+      icon: Clock,
+      href: "/admin/tables",
+    },
+    {
+      labelEn: "Active tables",
+      labelNep: "चालू टेबल",
+      value: stats.activeTables,
+      noteEn: `${stats.totalTables} tables configured`,
+      noteNep: `${stats.totalTables} टेबल कन्फिगर गरिएको`,
+      icon: Armchair,
+      href: "/admin/tables",
+    },
+    ...(bookingsEnabled
+      ? [
+          {
+            labelEn: "Bookings today",
+            labelNep: "आजका बुकिङ",
+            value: overview.bookingsToday,
+            noteEn: `${overview.attention.find((item) => item.id === "bookings")?.count ?? 0} awaiting confirmation`,
+            noteNep: `${overview.attention.find((item) => item.id === "bookings")?.count ?? 0} पुष्टि पर्खिरहेको`,
+            icon: CalendarDays,
+            href: "/admin/bookings",
+          },
+        ]
+      : [
+          {
+            labelEn: "Items served",
+            labelNep: "सेवा गरिएका वस्तु",
+            value: stats.servedToday,
+            noteEn: `${stats.preparingItems} in the kitchen right now`,
+            noteNep: `अहिले किचनमा ${stats.preparingItems}`,
+            icon: ChefHat,
+            href: "/admin/orders",
+          },
+        ]),
+  ];
+
+  const setupRemaining = overview.setup.filter((step) => !step.done);
 
   return (
     <div className="space-y-6">
-      <div className="flex items-start justify-between gap-4 flex-wrap">
+      <section className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold text-foreground font-heading">{t(lang, "Dashboard", "ड्यासबोर्ड")}</h1>
-          <p className="text-muted-foreground text-sm mt-1">{t(lang, "An overview of your business today.", "आज तपाईंको व्यवसायको अवलोकन।")}</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-primary-text">
+            {t(lang, "Today at your venue", "आज तपाईंको स्थानमा")}
+          </p>
+          <h1 className="mt-1 text-2xl font-semibold text-foreground font-heading">
+            {t(lang, `Here's what's happening, ${firstName}`, `${firstName}जी, आज यो भइरहेको छ`)}
+          </h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {t(lang, "A calm view of the work that needs you right now.", "अहिले तपाईंको ध्यान चाहिने कामको शान्त अवलोकन।")}
+          </p>
         </div>
-        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium border border-border bg-muted text-foreground">
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-sm font-medium text-foreground">
           {plan}
           <span className="text-xs font-normal text-muted-foreground">{t(lang, "plan", "योजना")}</span>
         </span>
-      </div>
+      </section>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {statCards.map(({ label, value, icon: Icon, color, bg }) => (
-          <Card key={label}>
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between gap-4">
-                <div className="min-w-0">
-                  <p className="text-sm text-muted-foreground font-medium">{label}</p>
-                  <p className={`text-3xl font-semibold mt-1 font-heading ${color}`}>{value}</p>
-                </div>
-                <div className={`w-12 h-12 rounded-full ${bg} flex items-center justify-center shrink-0`}>
-                  <Icon className={`w-6 h-6 ${color}`} aria-hidden="true" />
-                </div>
+      <section aria-label={t(lang, "Quick actions", "द्रुत कार्य")}>
+        <div className="flex flex-wrap gap-2">
+          {quickActions.map(({ labelEn, labelNep, href, icon: Icon, primary, external }) => (
+            <Link
+              key={labelEn}
+              href={href}
+              {...(external ? { target: "_blank", rel: "noreferrer" } : {})}
+              className={cn(
+                buttonVariants({ size: "sm" }),
+                primary ? "shadow-none" : "border border-border bg-card text-foreground hover:bg-muted"
+              )}
+            >
+              <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+              {t(lang, labelEn, labelNep)}
+              {external && <ExternalLink className="h-3 w-3 opacity-60" aria-hidden="true" />}
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      <section aria-label={t(lang, "Today's numbers", "आजका तथ्याङ्क")} className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <Card className="sm:col-span-2">
+          <CardContent className="p-5 sm:p-6">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <p className="text-sm font-medium text-muted-foreground">{t(lang, "Revenue today", "आजको कमाइ")}</p>
+                <p className="mt-1 text-4xl font-semibold text-foreground font-heading tracking-tight">
+                  {formatCurrency(stats.todaySales, currency)}
+                </p>
               </div>
-            </CardContent>
-          </Card>
+              <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-success/10 text-success">
+                <Wallet className="h-5 w-5" aria-hidden="true" />
+              </div>
+            </div>
+            <div className="mt-5 space-y-2">
+              <div className="flex h-2 w-full overflow-hidden rounded-full bg-muted" aria-hidden="true">
+                {stats.todaySales > 0 && stats.itemSalesToday > 0 && (
+                  <span className="bg-primary" style={{ width: `${dineInShare}%` }} />
+                )}
+                {stats.todaySales > 0 && stats.bookingSalesToday > 0 && (
+                  <span className="bg-success" style={{ width: `${100 - dineInShare}%` }} />
+                )}
+              </div>
+              <div className="flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted-foreground">
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-2 w-2 rounded-full bg-primary" aria-hidden="true" />
+                  {t(lang, "Dine-in items", "डाइन-इन वस्तु")} · {formatCurrency(stats.itemSalesToday, currency)}
+                </span>
+                {bookingsEnabled && (
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="h-2 w-2 rounded-full bg-success" aria-hidden="true" />
+                    {t(lang, "Bookings", "बुकिङ")} · {formatCurrency(stats.bookingSalesToday, currency)}
+                  </span>
+                )}
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {smallStats.map(({ labelEn, labelNep, value, noteEn, noteNep, icon: Icon, href }) => (
+          <Link key={labelEn} href={href} className="group rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            <Card className="h-full transition-[border-color,box-shadow] duration-150 group-hover:border-primary/30 group-hover:shadow-sm">
+              <CardContent className="p-5">
+                <div className="flex items-center justify-between gap-3">
+                  <p className="text-sm font-medium text-muted-foreground">{t(lang, labelEn, labelNep)}</p>
+                  <Icon className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                </div>
+                <p className="mt-2 text-3xl font-semibold text-foreground font-heading">{value}</p>
+                <p className="mt-1 text-xs text-muted-foreground">{t(lang, noteEn, noteNep)}</p>
+              </CardContent>
+            </Card>
+          </Link>
         ))}
-      </div>
+      </section>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <section className="grid grid-cols-1 gap-4 xl:grid-cols-[1.1fr_0.9fr]">
         <Card>
-          <CardHeader className="pb-2">
+          <CardHeader className="flex flex-row items-center justify-between gap-3 pb-3">
             <CardTitle className="text-base text-foreground flex items-center gap-2 font-heading">
-              <Clock className="w-4 h-4 text-primary-text" aria-hidden="true" /> {t(lang, "Pending orders", "पेन्डिङ अर्डरहरू")}
+              <CircleAlert className="h-4 w-4 text-primary-text" aria-hidden="true" />
+              {t(lang, "Needs your attention", "तपाईंको ध्यान चाहिने कुरा")}
             </CardTitle>
+            <span className="text-xs text-muted-foreground">
+              {overview.attention.length} {t(lang, "items", "वस्तु")}
+            </span>
           </CardHeader>
-          <CardContent>
-            <p className="text-4xl font-semibold text-primary-text font-heading">{stats.pendingCount}</p>
-            <p className="text-sm text-muted-foreground mt-1">{t(lang, "Orders waiting for your reply.", "तपाईंको जवाफ पर्खिरहेका अर्डरहरू।")}</p>
-            <Link href="/admin/orders" className="inline-flex items-center gap-1.5 mt-4 text-sm font-medium text-primary-text hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm">
-              {t(lang, "Review orders", "अर्डर हेर्नुहोस्")} <ArrowRight className="w-4 h-4" aria-hidden="true" />
-            </Link>
+          <CardContent className="space-y-2">
+            {overview.attention.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-border p-6 text-center">
+                <CheckCircle2 className="mx-auto h-7 w-7 text-success" aria-hidden="true" />
+                <p className="mt-2 text-sm font-medium text-foreground">
+                  {t(lang, "Nothing needs your attention right now", "अहिले कुनै कुराले ध्यान मागिरहेको छैन")}
+                </p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {t(lang, "New orders, bookings and payments will show up here.", "नयाँ अर्डर, बुकिङ र भुक्तानी यहाँ देखिनेछन्।")}
+                </p>
+              </div>
+            ) : (
+              overview.attention.map((item) => {
+                // Pending requests need a decision even though their status
+                // colour is amber; keep the colour but label the action clearly.
+                const priority =
+                  item.id === "orders" || item.id === "bookings"
+                    ? PRIORITY.violet
+                    : PRIORITY[item.tone] ?? PRIORITY.muted;
+                return (
+                  <Link
+                    key={item.id}
+                    href={item.href}
+                    className="group block rounded-xl border border-border p-3 transition-[border-color,background-color] duration-150 hover:border-primary/30 hover:bg-muted/40"
+                  >
+                    <span className="flex items-center gap-3">
+                      <span className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-sm font-semibold", TONE_SURFACE[item.tone])}>
+                        {item.count}
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="flex flex-wrap items-center gap-2">
+                          <span className="text-sm font-medium text-foreground">{t(lang, item.labelEn, item.labelNep)}</span>
+                          <span className="step-pill" data-state={priority.state}>
+                            {t(lang, priority.en, priority.nep)}
+                          </span>
+                        </span>
+                        <span className="mt-0.5 block text-xs text-muted-foreground">{t(lang, item.hintEn, item.hintNep)}</span>
+                      </span>
+                      <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground group-hover:text-primary-text" aria-hidden="true" />
+                    </span>
+                    {item.details.length > 0 && (
+                      <span className="mt-3 block space-y-2 border-t border-border/70 pt-3">
+                        {item.details.map((detail) => (
+                          <span key={detail.id} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 text-xs">
+                            <span className="font-medium text-foreground/90">{detail.primary}</span>
+                            <span className="text-muted-foreground">
+                              {detail.secondary}
+                              {detail.pastDue && (
+                                <span className="step-pill ml-2" data-state="current">
+                                  {t(lang, "Past date", "मिति बित्यो")}
+                                </span>
+                              )}
+                            </span>
+                          </span>
+                        ))}
+                      </span>
+                    )}
+                  </Link>
+                );
+              })
+            )}
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader className="pb-2">
+          <CardHeader className="pb-3">
             <CardTitle className="text-base text-foreground flex items-center gap-2 font-heading">
-              <ChefHat className="w-4 h-4 text-primary-text" aria-hidden="true" /> {t(lang, "In kitchen", "किचनमा")}
+              <TrendingUp className="h-4 w-4 text-primary-text" aria-hidden="true" />
+              {t(lang, "Recent activity", "हालको गतिविधि")}
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-4xl font-semibold text-primary-text font-heading">{stats.preparingItems}</p>
-            <p className="text-sm text-muted-foreground mt-1">{t(lang, "Items being prepared right now.", "अहिले तयार भइरहेका परिकारहरू।")}</p>
-            <Link href="/admin/service" className="inline-flex items-center gap-1.5 mt-4 text-sm font-medium text-primary-text hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm">
-              {t(lang, "Open service desk", "सेवा डेस्क खोल्नुहोस्")} <ArrowRight className="w-4 h-4" aria-hidden="true" />
-            </Link>
+            {overview.timeline.length === 0 ? (
+              <p className="rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
+                {t(lang, "Today's orders, bookings and payments will appear here as they happen.", "आजका अर्डर, बुकिङ र भुक्तानी यहाँ देखिनेछन्।")}
+              </p>
+            ) : (
+              <ol className="relative space-y-4 before:absolute before:bottom-2 before:left-[5px] before:top-2 before:w-px before:bg-border">
+                {overview.timeline.map((item) => (
+                  <li key={item.id} className="relative flex gap-3 pl-0">
+                    <span className={cn("relative z-10 mt-1.5 h-[11px] w-[11px] shrink-0 rounded-full ring-4 ring-card", TONE_DOT[item.tone])} aria-hidden="true" />
+                    <Link href={item.href} className="min-w-0 flex-1 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                      <div className="flex flex-wrap items-baseline justify-between gap-2">
+                        <p className="text-sm font-medium text-foreground">{t(lang, item.titleEn, item.titleNep)}</p>
+                        <span className="text-[11px] text-muted-foreground">{t(lang, item.relativeEn, item.relativeNep)}</span>
+                      </div>
+                      <p className="text-xs text-muted-foreground">{t(lang, item.detailEn, item.detailNep)}</p>
+                      <p className="mt-0.5 text-[11px] text-muted-foreground/80">{item.time}</p>
+                    </Link>
+                  </li>
+                ))}
+              </ol>
+            )}
           </CardContent>
         </Card>
-      </div>
+      </section>
+
+      {setupRemaining.length > 0 && (
+        <Card className="border-primary/20">
+          <CardContent className="flex flex-wrap items-center gap-4 p-5">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary-text">
+              <Sparkles className="h-5 w-5" aria-hidden="true" />
+            </div>
+            <div className="min-w-[220px] flex-1">
+              <p className="text-sm font-semibold text-foreground">{t(lang, "A few things will make today smoother", "आजलाई सजिलो बनाउने केही कुराहरू")}</p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {setupRemaining.map((step) => (
+                  <Link key={step.id} href={step.href} className="step-pill hover:border-primary/40">
+                    <span className="h-1.5 w-1.5 rounded-full bg-primary" aria-hidden="true" />
+                    {t(lang, step.labelEn, step.labelNep)}
+                  </Link>
+                ))}
+              </div>
+            </div>
+            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+              <Check className="h-3.5 w-3.5 text-success" aria-hidden="true" />
+              {overview.setup.length - setupRemaining.length}/{overview.setup.length} {t(lang, "ready", "तयार")}
+            </span>
+          </CardContent>
+        </Card>
+      )}
     </div>
   );
 }

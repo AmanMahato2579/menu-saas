@@ -2,16 +2,18 @@
 
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { formatCurrency } from "@/lib/utils";
+import Link from "next/link";
+import { cn, formatCurrency } from "@/lib/utils";
 import { t } from "@/lib/i18n";
-import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/components/ui/toast";
 import { computeBill, flattenSessionOrders } from "@/lib/session-math";
 import type { SessionBill, SessionOrder } from "@/lib/session-math";
 import { downloadCsv, todayStamp } from "@/lib/csv";
 import ItemActions from "@/components/admin/ItemActions";
 import BillModal from "@/components/admin/BillModal";
-import { Check, Loader2, Users, Receipt, ClipboardList, AlertTriangle, Download } from "lucide-react";
+import StatusChip from "@/components/admin/StatusChip";
+import StatusSteps from "@/components/admin/StatusSteps";
+import { Check, Loader2, Users, Receipt, ClipboardList, AlertTriangle, Download, Plus } from "lucide-react";
 
 interface SessionItemData {
   id: string;
@@ -61,9 +63,11 @@ interface Restaurant {
 interface Props {
   sessions: SessionData[];
   restaurant?: Restaurant;
+  /** Session to bring into view when the dashboard links to a specific table. */
+  focusSessionId?: string;
 }
 
-export default function OrdersClient({ sessions, restaurant }: Props) {
+export default function OrdersClient({ sessions, restaurant, focusSessionId }: Props) {
   const router = useRouter();
   const { toast } = useToast();
   const lang = restaurant?.language ?? "EN";
@@ -117,21 +121,44 @@ export default function OrdersClient({ sessions, restaurant }: Props) {
         applyTax: s.applyTax,
         applyServiceCharge: s.applyServiceCharge,
       });
-      return { session: s, items, bill };
+      const pendingOrders = s.orders.filter((o) => o.status === "PENDING").length;
+      // Priority is derived from real work: unaccepted orders first, then
+      // kitchen waiters, then on-track tables, then closed sessions.
+      const priority = pendingOrders > 0
+        ? 0
+        : s.status === "ACTIVE" && bill.unservedCount > 0
+          ? 1
+          : s.status === "ACTIVE"
+            ? 2
+            : 3;
+      return { session: s, items, bill, pendingOrders, priority };
     });
     withStats.sort((a, b) => {
-      const aUnserved = a.bill.unservedCount;
-      const bUnserved = b.bill.unservedCount;
-      if (aUnserved > 0 && bUnserved === 0) return -1;
-      if (bUnserved > 0 && aUnserved === 0) return 1;
-      if (aUnserved !== bUnserved) return bUnserved - aUnserved;
+      if (a.priority !== b.priority) return a.priority - b.priority;
+      if (a.bill.unservedCount !== b.bill.unservedCount) return b.bill.unservedCount - a.bill.unservedCount;
       return new Date(b.session.startedAt).getTime() - new Date(a.session.startedAt).getTime();
     });
+    // A dashboard row links to the exact session it describes.
+    if (focusSessionId) {
+      const index = withStats.findIndex((x) => x.session.id === focusSessionId);
+      if (index > 0) withStats.unshift(...withStats.splice(index, 1));
+    }
     const totalUnserved = withStats.filter((x) => x.session.status === "ACTIVE").reduce((sum, x) => sum + x.bill.unservedCount, 0);
     return { withStats, totalUnserved, visibleCount: withStats.length };
-  }, [sessions, view, restaurant]);
+  }, [sessions, view, restaurant, focusSessionId]);
 
   const open = derived.withStats;
+
+  useEffect(() => {
+    if (!focusSessionId) return;
+    const frame = requestAnimationFrame(() => {
+      const target = Array.from(document.querySelectorAll<HTMLElement>("[data-session-id]")).find(
+        (node) => node.dataset.sessionId === focusSessionId
+      );
+      target?.scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [focusSessionId, view, open.length]);
 
   const exportOrders = () => {
     const rows: (string | number | null | undefined)[][] = [
@@ -198,9 +225,12 @@ export default function OrdersClient({ sessions, restaurant }: Props) {
     const pendingOrders = s.orders.filter((o) => o.status === "PENDING");
     if (pendingOrders.length === 0) return null;
     return (
-      <div className="bg-yellow-50 border border-yellow-200 rounded-xl p-3 space-y-2">
+      <div className="status-pending rounded-xl p-3 space-y-2">
         <p className="text-xs font-bold text-[#B45309] flex items-center gap-1.5">
           <AlertTriangle className="w-4 h-4" /> {t(lang, "Awaiting acceptance — customer order(s)", "स्वीकारको पर्खाइमा — ग्राहकको अर्डर")}
+          <span className="step-pill ml-auto" data-state="current">
+            {t(lang, "Needs action", "कार्य आवश्यक")}
+          </span>
         </p>
         {pendingOrders.map((order) => (
           <div key={order.id} className="flex items-center justify-between gap-2">
@@ -214,7 +244,7 @@ export default function OrdersClient({ sessions, restaurant }: Props) {
               <button
                 onClick={() => changeOrderStatus(order.id, "ACCEPTED")}
                 disabled={updatingOrderId === order.id}
-                className="h-9 px-4 rounded-lg bg-green-600 hover:bg-green-700 text-white text-xs font-bold flex items-center gap-1 disabled:opacity-50"
+                className="h-9 px-4 rounded-lg bg-[#166534] hover:bg-[#14532d] text-white text-xs font-bold flex items-center gap-1 disabled:opacity-50"
               >
                 {updatingOrderId === order.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
                 {t(lang, "Accept", "स्वीकार गर्नुहोस्")}
@@ -261,7 +291,7 @@ export default function OrdersClient({ sessions, restaurant }: Props) {
         <button
           onClick={() => setView("running")}
           className={`px-4 py-2 rounded-full text-sm font-semibold transition-all ${
-            view === "running" ? "bg-primary text-white shadow-md" : "bg-muted text-foreground hover:bg-muted"
+            view === "running" ? "bg-primary text-primary-foreground shadow-md" : "bg-muted text-foreground hover:bg-muted"
           }`}
         >
           {t(lang, "Running", "चालू")} {derived.visibleCount > 0 && view === "running" && `(${derived.visibleCount})`}
@@ -269,7 +299,7 @@ export default function OrdersClient({ sessions, restaurant }: Props) {
         <button
           onClick={() => setView("all")}
           className={`px-4 py-2 rounded-full text-sm font-semibold transition-all ${
-            view === "all" ? "bg-primary text-white shadow-md" : "bg-muted text-foreground hover:bg-muted"
+            view === "all" ? "bg-primary text-primary-foreground shadow-md" : "bg-muted text-foreground hover:bg-muted"
           }`}
         >
           {t(lang, "All Sessions (24h)", "सबै सेसनहरू (२४ घण्टा)")} {view === "all" && `(${derived.visibleCount})`}
@@ -290,33 +320,76 @@ export default function OrdersClient({ sessions, restaurant }: Props) {
       )}
 
       {open.length === 0 ? (
-        <div className="text-center py-20 bg-card rounded-2xl border border-dashed border-border">
-          <ClipboardList className="w-12 h-12 text-[#B45309] mx-auto mb-3" />
-          <p className="text-base font-semibold text-muted-foreground">
+        <div className="text-center py-16 bg-card rounded-2xl border border-dashed border-border">
+          <ClipboardList className="h-10 w-10 text-primary-text mx-auto mb-3" />
+          <p className="text-base font-semibold text-foreground">
             {view === "running"
               ? t(lang, "No active orders right now", "अहिले कुनै चालू अर्डर छैन")
               : t(lang, "No sessions in the last 24 hours", "पछिल्लो २४ घण्टामा कुनै सेसन छैन")}
           </p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {t(lang, "Start a session from the service desk when guests are ready to order.", "पाहुनाहरू अर्डर गर्न तयार भएपछि सेवा डेस्कबाट सेसन सुरु गर्नुहोस्।")}
+          </p>
+          <Link
+            href="/admin/service"
+            className="mt-4 inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+          >
+            <Plus className="h-4 w-4" /> {t(lang, "Take an order", "अर्डर लिनुहोस्")}
+          </Link>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 items-start">
-          {open.map(({ session, items, bill }) => (
-            <div key={session.id} className="rounded-2xl border-2 bg-card p-4 space-y-3">
+          {open.map(({ session, items, bill, pendingOrders }) => (
+            <div
+              key={session.id}
+              data-session-id={session.id}
+              className={cn(
+                "rounded-2xl border bg-card p-4 space-y-3 transition-[border-color,box-shadow] duration-150 hover:border-primary/30 hover:shadow-sm",
+                session.id === focusSessionId ? "border-primary/60 ring-2 ring-primary/15" : "border-border"
+              )}
+            >
               {/* Session header */}
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <span className="text-lg font-extrabold text-foreground">#{session.table.tableNumber}</span>
-                  <Badge className={`${session.status === "ACTIVE" ? "bg-[#DCFCE7] text-[#15803D] border-[#BBF7D0]" : "bg-muted text-muted-foreground border-border"} border`}>
-                    {session.status === "ACTIVE" ? t(lang, "Open", "खुला") : t(lang, "Closed", "बन्द")}
-                  </Badge>
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-lg font-semibold text-foreground font-heading">Table {session.table.tableNumber}</span>
+                  <StatusChip
+                    status={session.status === "ACTIVE" ? "READY" : "COMPLETED"}
+                    label={t(lang, session.status === "ACTIVE" ? "Open" : "Closed", session.status === "ACTIVE" ? "खुला" : "बन्द")}
+                  />
                   {session.customerName && (
                     <span className="text-xs text-primary-text bg-muted px-2 py-0.5 rounded-full flex items-center gap-1">
                       <Users className="w-3 h-3" /> {session.customerName}
                     </span>
                   )}
+                  <span
+                    className="step-pill"
+                    data-state={pendingOrders > 0 ? "current" : session.status === "ACTIVE" && bill.unservedCount > 0 ? "todo" : "done"}
+                  >
+                    {pendingOrders > 0
+                      ? t(lang, "Needs action", "कार्य आवश्यक")
+                      : session.status === "ACTIVE" && bill.unservedCount > 0
+                        ? t(lang, "Waiting", "पर्खिरहेको")
+                        : session.status === "ACTIVE"
+                          ? t(lang, "On track", "ठीक चलिरहेको")
+                          : t(lang, "Done", "सम्पन्न")}
+                  </span>
                 </div>
-                <span className="text-xs text-muted-foreground font-medium">{session.orders.length} {session.orders.length !== 1 ? "orders" : "order"}</span>
+                <span className="text-xs text-muted-foreground font-medium">{session.orders.length} {session.orders.length === 1 ? t(lang, "order", "अर्डर") : t(lang, "orders", "अर्डरहरू")}</span>
               </div>
+
+              <StatusSteps
+                steps={[
+                  { label: t(lang, "Received", "प्राप्त"), state: items.length > 0 ? "done" : "todo" },
+                  {
+                    label: t(lang, "Preparing", "तयारीमा"),
+                    state: bill.preparing.length > 0 ? "current" : bill.served.length > 0 || items.length === 0 ? "done" : "todo",
+                  },
+                  {
+                    label: t(lang, "Served", "सेवा भयो"),
+                    state: bill.served.length > 0 && bill.unservedCount === 0 ? "done" : bill.served.length > 0 ? "current" : "todo",
+                  },
+                ]}
+              />
 
               {/* Pending acceptance */}
               {renderPendingCallout(session)}
@@ -339,7 +412,7 @@ export default function OrdersClient({ sessions, restaurant }: Props) {
                 </span>
                 <button
                   onClick={() => setBillFor({ session, bill })}
-                  className="h-9 px-3.5 rounded-lg bg-green-600 hover:bg-green-700 text-white text-xs font-bold flex items-center gap-1.5"
+                  className="h-9 px-3.5 rounded-lg bg-[#166534] hover:bg-[#14532d] text-white text-xs font-bold flex items-center gap-1.5"
                 >
                   <Receipt className="w-4 h-4" /> {t(lang, "Bill", "बिल")}
                 </button>

@@ -47,28 +47,81 @@ export default function AdminSidebar({
 }: AdminSidebarProps) {
   const pathname = usePathname();
 
-  const navItems = bookingOnly
+  type NavItem = {
+    href: string;
+    label: string;
+    icon: typeof LayoutDashboard;
+    exact?: boolean;
+  };
+  type NavGroup = { label: string; items: NavItem[] };
+
+  const navGroups: NavGroup[] = bookingOnly
     ? [
-        { href: basePath, label: t(language, "Dashboard", "ड्यासबोर्ड"), icon: LayoutDashboard, exact: true },
-        { href: `${basePath}/services`, label: t(language, "Services", "सेवाहरू"), icon: Package },
-        { href: `${basePath}/bookings`, label: t(language, "Bookings & QR", "बुकिङ र QR"), icon: QrCode },
-        { href: `${basePath}/revenue`, label: t(language, "Revenue", "आय"), icon: Wallet },
-        { href: `${basePath}/notifications`, label: t(language, "Notifications", "सूचनाहरू"), icon: Bell },
-        { href: `${basePath}/settings`, label: t(language, "Settings", "सेटिङहरू"), icon: Settings },
+        {
+          label: t(language, "Workspace", "कार्यक्षेत्र"),
+          items: [
+            { href: basePath, label: t(language, "Dashboard", "ड्यासबोर्ड"), icon: LayoutDashboard, exact: true },
+          ],
+        },
+        {
+          label: t(language, "Bookings", "बुकिङ"),
+          items: [
+            { href: `${basePath}/services`, label: t(language, "Services", "सेवाहरू"), icon: Package },
+            { href: `${basePath}/bookings`, label: t(language, "Bookings & QR", "बुकिङ र QR"), icon: QrCode },
+            { href: `${basePath}/revenue`, label: t(language, "Revenue", "आय"), icon: Wallet },
+          ],
+        },
+        {
+          label: t(language, "Manage", "व्यवस्थापन"),
+          items: [
+            { href: `${basePath}/notifications`, label: t(language, "Notifications", "सूचनाहरू"), icon: Bell },
+            { href: `${basePath}/settings`, label: t(language, "Settings", "सेटिङहरू"), icon: Settings },
+          ],
+        },
       ]
     : [
-        { href: "/admin", label: t(language, "Dashboard", "ड्यासबोर्ड"), icon: LayoutDashboard, exact: true },
-        { href: "/admin/service", label: t(language, "Take Order", "अर्डर लिनुहोस्"), icon: HandPlatter },
-        { href: "/admin/orders", label: t(language, "Orders", "अर्डरहरू"), icon: ClipboardList },
-        { href: "/admin/revenue", label: t(language, "Revenue", "आय"), icon: Wallet },
-        { href: "/admin/menu", label: t(language, "Menu", "मेनु"), icon: UtensilsCrossed },
-        { href: "/admin/tables", label: t(language, "Tables", "टेबलहरू"), icon: QrCode },
-        ...(bookingsEnabled
-          ? [{ href: "/admin/bookings", label: t(language, "Bookings", "बुकिङहरू"), icon: CalendarCheck } as const]
-          : []),
-        { href: "/admin/notifications", label: t(language, "Notifications", "सूचनाहरू"), icon: Bell },
-        { href: "/admin/settings", label: t(language, "Settings", "सेटिङहरू"), icon: Settings },
+        {
+          label: t(language, "Workspace", "कार्यक्षेत्र"),
+          items: [
+            { href: "/admin", label: t(language, "Dashboard", "ड्यासबोर्ड"), icon: LayoutDashboard, exact: true },
+          ],
+        },
+        {
+          label: t(language, "Operations", "सञ्चालन"),
+          items: [
+            { href: "/admin/service", label: t(language, "Take Order", "अर्डर लिनुहोस्"), icon: HandPlatter },
+            { href: "/admin/orders", label: t(language, "Orders", "अर्डरहरू"), icon: ClipboardList },
+            { href: "/admin/tables", label: t(language, "Tables", "टेबलहरू"), icon: QrCode },
+            { href: "/admin/menu", label: t(language, "Menu", "मेनु"), icon: UtensilsCrossed },
+          ],
+        },
+        {
+          label: t(language, "Bookings & money", "बुकिङ र आय"),
+          items: [
+            ...(bookingsEnabled
+              ? ([
+                  { href: "/admin/bookings/services", label: t(language, "Services", "सेवाहरू"), icon: Package },
+                  { href: "/admin/bookings", label: t(language, "Bookings", "बुकिङहरू"), icon: CalendarCheck },
+                ] satisfies NavItem[])
+              : []),
+            { href: "/admin/revenue", label: t(language, "Revenue", "आय"), icon: Wallet },
+          ],
+        },
+        {
+          label: t(language, "Manage", "व्यवस्थापन"),
+          items: [
+            { href: "/admin/notifications", label: t(language, "Notifications", "सूचनाहरू"), icon: Bell },
+            { href: "/admin/settings", label: t(language, "Settings", "सेटिङहरू"), icon: Settings },
+          ],
+        },
       ];
+
+  const venueInitials = (user.restaurantName ?? "")
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((word) => word.charAt(0).toUpperCase())
+    .join("") || "Q";
 
   return (
     <aside
@@ -96,33 +149,54 @@ export default function AdminSidebar({
       </div>
 
       {user.restaurantName && (
-        <div className="px-6 py-3 border-b border-white/10">
-          <p className="text-[11px] text-white/45 uppercase tracking-[0.08em] mb-1">{t(language, "Venue", "स्थान")}</p>
-          <p className="text-sm font-medium text-white/85 truncate">{user.restaurantName}</p>
+        <div className="px-5 py-3 border-b border-white/10 flex items-center gap-3">
+          <div
+            className="h-9 w-9 shrink-0 rounded-xl bg-[rgba(167,139,250,0.20)] text-violet-100 border border-white/10 flex items-center justify-center text-xs font-bold tracking-wide"
+            aria-hidden="true"
+          >
+            {venueInitials}
+          </div>
+          <div className="min-w-0">
+            <p className="text-[10px] text-white/45 uppercase tracking-[0.1em]">{t(language, "Your venue", "तपाईंको स्थान")}</p>
+            <p className="text-sm font-medium text-white/90 truncate">{user.restaurantName}</p>
+          </div>
         </div>
       )}
 
-      <nav className="flex-1 p-4 space-y-1 overflow-y-auto" aria-label={t(language, "Main navigation", "मुख्य नेभिगेसन")}>
-        {navItems.map(({ href, label, icon: Icon, exact }) => {
-          const isActive = exact ? pathname === href : pathname.startsWith(href);
-          return (
-            <Link
-              key={href}
-              href={href}
-              onClick={onNavigate}
-              className={cn(
-                "flex items-center gap-3 px-3 py-2.5 rounded-[10px] text-sm font-medium transition-[background-color,color] duration-150",
-                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                isActive
-                  ? "bg-primary text-white"
-                  : "text-white/70 hover:text-white hover:bg-white/10"
-              )}
-            >
-              <Icon className="w-5 h-5 shrink-0" aria-hidden="true" />
-              {label}
-            </Link>
-          );
-        })}
+      <nav className="flex-1 px-3 py-4 space-y-4 overflow-y-auto" aria-label={t(language, "Main navigation", "मुख्य नेभिगेसन")}>
+        {navGroups.map((group) => (
+          <div key={group.label} className="space-y-1">
+            <p className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-white/35">
+              {group.label}
+            </p>
+            {group.items.map(({ href, label, icon: Icon, exact }) => {
+              const isActive = exact
+                ? pathname === href
+                : pathname === href ||
+                  (pathname.startsWith(href) &&
+                    !(href === "/admin/bookings" && pathname.startsWith("/admin/bookings/services")));
+              return (
+                <Link
+                  key={href}
+                  href={href}
+                  onClick={onNavigate}
+                  aria-current={isActive ? "page" : undefined}
+                  className={cn(
+                    "flex items-center gap-3 px-3 py-2.5 rounded-[10px] text-sm font-medium transition-[background-color,color] duration-150",
+                    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    isActive
+                      ? "bg-[rgba(167,139,250,0.18)] text-white ring-1 ring-inset ring-white/10"
+                      : "text-white/70 hover:text-white hover:bg-white/10"
+                  )}
+                >
+                  <Icon className="w-5 h-5 shrink-0" aria-hidden="true" />
+                  <span className="min-w-0 flex-1 truncate">{label}</span>
+                  {isActive && <span className="h-1.5 w-1.5 rounded-full bg-violet-300" aria-hidden="true" />}
+                </Link>
+              );
+            })}
+          </div>
+        ))}
       </nav>
 
       <InstallPWA language={language} />

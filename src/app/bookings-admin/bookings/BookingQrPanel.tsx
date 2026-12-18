@@ -155,7 +155,7 @@ export default function BookingQrPanel({
           <div className="flex-1 min-w-0 text-center sm:text-left">
             <div className="flex items-center justify-center sm:justify-start gap-2 flex-wrap">
               <h3 className="font-bold text-foreground">{t(language, "All services", "सबै सेवाहरू")}</h3>
-              <span className="text-[10px] px-2 py-0.5 rounded-full bg-primary text-white font-semibold">
+              <span className="text-[10px] px-2 py-0.5 rounded-full bg-primary text-primary-foreground font-semibold">
                 {t(language, "Main QR", "मुख्य QR")}
               </span>
             </div>
@@ -186,7 +186,7 @@ export default function BookingQrPanel({
                 href={mainUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary text-white text-xs font-medium hover:bg-primary/90"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary text-primary-foreground text-xs font-medium hover:bg-primary/90"
               >
                 <ExternalLink className="w-3.5 h-3.5" /> {t(language, "Preview", "पूर्वावलोकन")}
               </a>

@@ -18,7 +18,7 @@ interface ItemActionsProps {
 }
 
 const STATUS_BADGE: Record<string, string> = {
-  NEW: "bg-sky-100 text-sky-800 border-sky-200",
+  NEW: "bg-sky-100 text-sky-800 border-sky-200 dark:bg-sky-950/50 dark:text-sky-200 dark:border-sky-800",
   PREPARING: "bg-primary/10 text-[#B45309] border-primary/20",
   SERVED: "bg-[#DCFCE7] text-[#15803D] border-[#BBF7D0]",
   CANCELLED: "bg-[#FEE2E2] text-[#DC2626] border-[#FECACA]",
@@ -218,7 +218,7 @@ export default function ItemActions({ item, currency, lang = "EN", onChange }: I
                 {item.status === "NEW" && (
                   <button
                     onClick={() => mutate("quantity", { quantity: item.quantity + 1 })}
-                    className="w-8 h-8 rounded-full bg-primary text-white flex items-center justify-center hover:bg-primary/90 disabled:opacity-50"
+                    className="w-8 h-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center hover:bg-primary/90 disabled:opacity-50"
                     disabled={busy}
                     aria-label="Increase quantity"
                   >

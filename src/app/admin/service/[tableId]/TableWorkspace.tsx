@@ -264,7 +264,7 @@ export default function TableWorkspace({
               {sessionMeta && !isClosed && (
                 <button
                   onClick={() => setBillOpen(true)}
-                  className="h-11 px-4 rounded-xl text-sm font-bold text-white bg-green-600 hover:bg-green-700 flex items-center gap-1.5 shadow-lg shadow-green-600/30 transition-transform active:scale-95"
+                  className="h-11 px-4 rounded-xl text-sm font-bold text-white bg-[#166534] hover:bg-[#14532d] flex items-center gap-1.5 shadow-lg shadow-green-600/30 transition-transform active:scale-95"
                 >
                   <Receipt className="w-4 h-4" /> {lang === "NEP" ? "बिल" : "Bill"}
                 </button>

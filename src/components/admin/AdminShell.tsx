@@ -78,7 +78,7 @@ export default function AdminShell({
           language={language}
           backHref={bookingOnly && pathname !== basePath ? basePath : undefined}
         />
-        <main className="flex-1 overflow-y-auto p-4 md:p-6 bg-muted/40">
+        <main className="app-canvas flex-1 overflow-y-auto p-4 md:p-6">
           <PushNotificationPrompt language={language} />
           {children}
         </main>

@@ -44,3 +44,4 @@ next-env.d.ts
 # local runtime artifacts (previously tracked by mistake)
 dev-server.log
 .dev-srv.pid
+.artifacts/

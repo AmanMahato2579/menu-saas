@@ -35,6 +35,7 @@ interface Props {
   services: Service[];
   initialTab?: "requests" | "qr";
   initialServiceId?: string | null;
+  initialView?: "date" | "awaiting-payment";
 }
 
 export default function BookingsHub({
@@ -46,6 +47,7 @@ export default function BookingsHub({
   services,
   initialTab = "requests",
   initialServiceId = null,
+  initialView = "date",
 }: Props) {
   const [tab, setTab] = React.useState<"requests" | "qr">(
     initialTab === "qr" ? "qr" : "requests"
@@ -75,7 +77,7 @@ export default function BookingsHub({
             className={cn(
               "flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors",
               tab === value
-                ? "bg-primary text-white shadow-sm"
+                ? "bg-primary text-primary-foreground shadow-sm"
                 : "text-muted-foreground hover:bg-muted/40"
             )}
           >
@@ -87,10 +89,12 @@ export default function BookingsHub({
 
       {tab === "requests" ? (
         <BookingsClient
+          key={`${initialView}:${initialDate}`}
           initialDate={initialDate}
           initialBookings={initialBookings}
           language={language}
           currency={currency}
+          initialView={initialView}
         />
       ) : (
         <BookingQrPanel

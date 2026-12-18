@@ -137,7 +137,7 @@ export default function AddFoodModal({ open, onClose, tableId, tableNumber, curr
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm">
       <div className="relative w-full max-w-lg bg-muted/40 rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col max-h-[92vh] overflow-hidden">
         {/* Header */}
-        <div className="bg-primary text-white px-5 py-4 flex items-center justify-between">
+        <div className="bg-primary text-primary-foreground px-5 py-4 flex items-center justify-between">
           <div>
             <h2 className="text-lg font-extrabold">{t(lang, "Add Food", "खाना थप्नुहोस्")}</h2>
             <p className="text-xs text-orange-100">{t(lang, `Table ${tableNumber}`, `टेबल ${tableNumber}`)}</p>
@@ -155,7 +155,7 @@ export default function AddFoodModal({ open, onClose, tableId, tableNumber, curr
               onClick={() => setActiveCategory(cat.id)}
               className={`shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all ${
                 activeCategory === cat.id
-                  ? "bg-primary text-white shadow-sm"
+                  ? "bg-primary text-primary-foreground shadow-sm"
                   : "bg-muted text-muted-foreground hover:bg-muted"
               }`}
             >
@@ -188,7 +188,7 @@ export default function AddFoodModal({ open, onClose, tableId, tableNumber, curr
                   </div>
                   <button
                     onClick={() => setSelectedModalItem(item)}
-                    className="w-9 h-9 rounded-full bg-primary text-white font-bold text-lg hover:bg-primary/90 flex items-center justify-center shrink-0"
+                    className="w-9 h-9 rounded-full bg-primary text-primary-foreground font-bold text-lg hover:bg-primary/90 flex items-center justify-center shrink-0"
                   >
                     +
                   </button>
@@ -215,7 +215,7 @@ export default function AddFoodModal({ open, onClose, tableId, tableNumber, curr
                     <Minus className="w-3 h-3" />
                   </button>
                   <span className="font-bold text-sm w-5 text-center">{sel.quantity}</span>
-                  <button onClick={() => changeQty(idx, 1)} className="w-7 h-7 rounded-full bg-primary text-white flex items-center justify-center">
+                  <button onClick={() => changeQty(idx, 1)} className="w-7 h-7 rounded-full bg-primary text-primary-foreground flex items-center justify-center">
                     <Plus className="w-3 h-3" />
                   </button>
                   <button onClick={() => removeSelected(idx)} className="text-muted-foreground hover:text-red-400">

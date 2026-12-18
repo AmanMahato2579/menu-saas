@@ -844,9 +844,18 @@ export async function getDashboardStats(restaurantId: string) {
     prisma.order.count({
       where: { restaurantId, createdAt: { gte: today } },
     }),
-    prisma.order.count({ where: { restaurantId, status: "PENDING" } }),
+    prisma.order.count({
+      where: { restaurantId, status: "PENDING", tableSession: { status: "ACTIVE" } },
+    }),
     prisma.orderItem.count({
-      where: { status: "PREPARING", order: { restaurantId, status: { not: "REJECTED" } } },
+      where: {
+        status: "PREPARING",
+        order: {
+          restaurantId,
+          status: { in: ["ACCEPTED", "PREPARING", "READY"] },
+          tableSession: { status: "ACTIVE" },
+        },
+      },
     }),
     prisma.tableSession.count({ where: { restaurantId, status: "ACTIVE" } }),
     prisma.table.count({ where: { restaurantId, isActive: true } }),
@@ -874,7 +883,8 @@ export async function getDashboardStats(restaurantId: string) {
     where: { restaurantId, type: "BOOKING", paidAt: { gte: today } },
     _sum: { amount: true },
   });
-  const todaySales = itemSalesToday + Number(bookingPaymentsToday._sum.amount ?? 0);
+  const bookingSalesToday = Number(bookingPaymentsToday._sum.amount ?? 0);
+  const todaySales = itemSalesToday + bookingSalesToday;
 
   return {
     todayOrders,
@@ -885,6 +895,9 @@ export async function getDashboardStats(restaurantId: string) {
     totalTables,
     todaySessions,
     todaySales,
+    // Real revenue split for the dashboard's two-segment bar.
+    itemSalesToday,
+    bookingSalesToday,
   };
 }
 
@@ -1300,6 +1313,18 @@ export async function getAdminBookings(restaurantId: string, bookingDate?: strin
   return prisma.booking.findMany({
     where: { restaurantId, ...(bookingDate ? { bookingDate } : {}) },
     orderBy: [{ bookingDate: "desc" }, { startMinutes: "asc" }, { createdAt: "asc" }],
+    include: {
+      service: { select: { name: true, type: true } },
+    },
+    take: 500,
+  });
+}
+
+/** Accepted bookings that haven't been marked paid/completed yet (all dates). */
+export async function getAwaitingPaymentBookings(restaurantId: string) {
+  return prisma.booking.findMany({
+    where: { restaurantId, status: "ACCEPTED" },
+    orderBy: [{ bookingDate: "asc" }, { startMinutes: "asc" }, { createdAt: "asc" }],
     include: {
       service: { select: { name: true, type: true } },
     },

@@ -255,7 +255,7 @@ export default async function RevenuePage({
                       <div
                         className={cn(
                           "w-full rounded-t-md transition-colors",
-                          bucket.amount > 0 ? "bg-[#15803D] hover:bg-green-600" : "bg-muted"
+                          bucket.amount > 0 ? "bg-[#166534] hover:bg-[#14532d]" : "bg-muted"
                         )}
                         style={{ height: `${height}%` }}
                         title={`${bucket.label}: ${formatCurrency(bucket.amount, currency)}`}

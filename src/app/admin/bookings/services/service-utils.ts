@@ -1,4 +1,4 @@
-import { BedDouble, Waves, Gamepad2, Mountain, Package } from "lucide-react";
+import { BedDouble, Waves, Users, Mountain, Package } from "lucide-react";
 
 export const TYPE_LABELS: Record<string, { en: string; nep: string }> = {
   ROOM: { en: "Room", nep: "कोठा" },
@@ -19,7 +19,7 @@ export function typeIcon(type: string) {
   switch (type) {
     case "ROOM": return BedDouble;
     case "POOL": return Waves;
-    case "TABLE_GAME": return Gamepad2;
+    case "TABLE_GAME": return Users;
     case "ADVENTURE": return Mountain;
     default: return Package;
   }

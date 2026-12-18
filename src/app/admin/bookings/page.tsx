@@ -1,7 +1,7 @@
 import { requireRestaurantAdmin } from "@/lib/auth-guard";
 import { prisma } from "@/lib/prisma";
 import { t } from "@/lib/i18n";
-import { getAdminBookings, todayInRestaurantTz } from "@/lib/db";
+import { getAdminBookings, getAwaitingPaymentBookings, todayInRestaurantTz } from "@/lib/db";
 import Link from "next/link";
 import { CalendarCheck } from "lucide-react";
 import BookingsClient from "./BookingsClient";
@@ -12,18 +12,21 @@ export const dynamic = "force-dynamic";
 export default async function BookingsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ date?: string }>;
+  searchParams: Promise<{ date?: string; view?: string }>;
 }) {
   const user = await requireRestaurantAdmin();
-  const { date } = await searchParams;
+  const { date, view } = await searchParams;
   const bookingDate = /^\d{4}-\d{2}-\d{2}$/.test(date ?? "") ? date! : todayInRestaurantTz();
+  const initialView = view === "awaiting-payment" ? "awaiting-payment" as const : "date" as const;
 
   const [restaurant, bookings, serviceCount] = await Promise.all([
     prisma.restaurant.findUnique({
       where: { id: user.restaurantId! },
       select: { language: true, bookingsEnabled: true, currency: true },
     }),
-    getAdminBookings(user.restaurantId!, bookingDate),
+    initialView === "awaiting-payment"
+      ? getAwaitingPaymentBookings(user.restaurantId!)
+      : getAdminBookings(user.restaurantId!, bookingDate),
     prisma.bookableService.count({ where: { restaurantId: user.restaurantId!, isActive: true } }),
   ]);
 
@@ -83,10 +86,12 @@ export default async function BookingsPage({
         </div>
       ) : (
         <BookingsClient
+          key={`${initialView}:${bookingDate}`}
           initialDate={bookingDate}
           initialBookings={JSON.parse(JSON.stringify(bookings))}
           language={lang}
           currency={restaurant.currency}
+          initialView={initialView}
         />
       )}
     </div>

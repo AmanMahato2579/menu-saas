@@ -369,7 +369,7 @@ export default function MenuPageClient({ categories }: Props) {
           <button
             onClick={() => setView("manage")}
             className={`px-4 py-1.5 rounded-md text-sm font-medium transition-colors ${
-              view === "manage" ? "bg-primary text-white" : "text-muted-foreground hover:bg-muted"
+              view === "manage" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"
             }`}
           >
             Manage Menu
@@ -377,7 +377,7 @@ export default function MenuPageClient({ categories }: Props) {
           <button
             onClick={() => setView("availability")}
             className={`px-4 py-1.5 rounded-md text-sm font-medium transition-colors ${
-              view === "availability" ? "bg-primary text-white" : "text-muted-foreground hover:bg-muted"
+              view === "availability" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"
             }`}
           >
             <Power className="inline w-3.5 h-3.5 mr-1" />
@@ -538,7 +538,7 @@ export default function MenuPageClient({ categories }: Props) {
                                           data-row-parent={item.id}
                                           className={`relative flex flex-wrap items-center gap-x-2 gap-y-1 rounded-md border px-2 py-1 ${
                                             variant.isAvailable
-                                              ? "border-[#BBF7D0] bg-[#DCFCE7]/50"
+                                              ? "border-[#BBF7D0] dark:border-[#1A5A35] bg-[#DCFCE7]/50 dark:bg-[#0F3320]/60"
                                               : "border-border bg-muted/40"
                                           } ${
                                             variantOver ? "ring-1 ring-orange-400 bg-muted/70" : ""
@@ -568,7 +568,7 @@ export default function MenuPageClient({ categories }: Props) {
                                             title="Toggle variant availability"
                                             className={`ml-auto text-[10px] px-2 py-0.5 rounded-full font-medium border transition-colors ${
                                               variant.isAvailable
-                                                ? "bg-[#DCFCE7] text-[#15803D] border-[#BBF7D0] hover:bg-[#BBF7D0]"
+                                                ? "bg-[#DCFCE7] text-[#166534] border-[#BBF7D0] hover:bg-[#BBF7D0] dark:bg-[#0F3320] dark:text-[#4ADE80] dark:border-[#1A5A35] dark:hover:bg-[#14532d]"
                                                 : "bg-muted text-muted-foreground border-border hover:bg-muted"
                                             }`}
                                           >
@@ -591,7 +591,7 @@ export default function MenuPageClient({ categories }: Props) {
                                 onClick={() => toggleAvailability(item.id, item.isAvailable)}
                                 className={`text-xs px-2.5 py-1 rounded-full font-medium transition-colors shrink-0 ${
                                   item.isAvailable
-                                    ? "bg-[#DCFCE7] text-[#15803D] hover:bg-[#BBF7D0]"
+                                    ? "bg-[#DCFCE7] text-[#166534] hover:bg-[#BBF7D0] dark:bg-[#0F3320] dark:text-[#4ADE80] dark:hover:bg-[#14532d]"
                                     : "bg-muted text-muted-foreground hover:bg-muted"
                                 }`}
                               >
@@ -635,7 +635,7 @@ export default function MenuPageClient({ categories }: Props) {
       {/* Drag ghost */}
       {drag && ghostPos && (
         <div
-          className="pointer-events-none fixed z-50 -translate-x-1/2 -translate-y-1/2 flex items-center gap-2 rounded-lg bg-primary text-white text-xs font-medium px-3 py-1.5 shadow-lg"
+          className="pointer-events-none fixed z-50 -translate-x-1/2 -translate-y-1/2 flex items-center gap-2 rounded-lg bg-primary text-primary-foreground text-xs font-medium px-3 py-1.5 shadow-lg"
           style={{ left: ghostPos.x, top: ghostPos.y }}
         >
           <GripVertical className="w-3.5 h-3.5" />

@@ -225,7 +225,7 @@ export default function CustomerMenu({ restaurant, table, tableSession, categori
         </p>
         <Link
           href={movedTo.redirectPath}
-          className="mt-5 inline-flex items-center justify-center rounded-xl bg-primary text-white hover:bg-primary/90 font-bold px-5 py-3"
+          className="mt-5 inline-flex items-center justify-center rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 font-bold px-5 py-3"
         >
           {t(lang, `Continue at Table ${movedTo.tableNumber}`, `टेबल ${movedTo.tableNumber} मा जारी राख्नुहोस्`)}
         </Link>
@@ -345,7 +345,7 @@ export default function CustomerMenu({ restaurant, table, tableSession, categori
                   placeholder={t(lang, "Your name (optional)", "तपाईंको नाम (ऐच्छिक)")}
                   className="flex-1 rounded-xl border border-primary/20 bg-card px-3 py-2 text-sm"
                 />
-                <Button onClick={startSession} disabled={starting} className="h-10 bg-primary text-white hover:bg-primary/90 font-bold px-5">
+                <Button onClick={startSession} disabled={starting} className="h-10 bg-primary text-primary-foreground hover:bg-primary/90 font-bold px-5">
                   {starting ? <Loader2 className="animate-spin w-4 h-4" /> : t(lang, "Start ordering", "अर्डर सुरु गर्नुहोस्")}
                 </Button>
               </div>
@@ -394,7 +394,7 @@ export default function CustomerMenu({ restaurant, table, tableSession, categori
                   onClick={() => scrollToCategory(cat.id)}
                   className={`shrink-0 px-4 py-2 rounded-full text-sm font-medium transition-all ${
                     activeCategory === cat.id
-                      ? "bg-primary text-white shadow-sm"
+                      ? "bg-primary text-primary-foreground shadow-sm"
                       : "bg-card text-muted-foreground border hover:border-primary/30"
                   }`}
                 >
@@ -418,7 +418,7 @@ export default function CustomerMenu({ restaurant, table, tableSession, categori
                       ? "bg-red-500 text-white border-red-500"
                       : f === "VEG"
                       ? "bg-[#15803D] text-white border-green-500"
-                      : "bg-primary text-white border-orange-500"
+                      : "bg-primary text-primary-foreground border-orange-500"
                     : "bg-card text-muted-foreground border-border hover:border-primary/30"
                 }`}
               >
@@ -510,7 +510,7 @@ export default function CustomerMenu({ restaurant, table, tableSession, categori
                                 }
                                 setSelectedItem(item);
                               }}
-                              className="w-8 h-8 rounded-full bg-primary text-white flex items-center justify-center font-bold text-lg hover:bg-primary/90 transition-colors shadow-sm"
+                              className="w-8 h-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center font-bold text-lg hover:bg-primary/90 transition-colors shadow-sm"
                               aria-label={`Add ${item.name}`}
                             >
                               +
@@ -560,7 +560,7 @@ export default function CustomerMenu({ restaurant, table, tableSession, categori
         <div className="sticky-cart">
           <div className="max-w-lg mx-auto">
             <Link href={`${baseUrl}/cart`}>
-              <Button className="w-full bg-primary text-white hover:bg-primary/90 h-14 rounded-2xl text-base font-bold shadow-xl  flex items-center justify-between px-6">
+              <Button className="w-full bg-primary text-primary-foreground hover:bg-primary/90 h-14 rounded-2xl text-base font-bold shadow-xl  flex items-center justify-between px-6">
                 <div className="flex items-center gap-2">
                   <ShoppingCart className="w-5 h-5" />
                   <span className="w-6 h-6 bg-white/20 rounded-full flex items-center justify-center text-sm">
