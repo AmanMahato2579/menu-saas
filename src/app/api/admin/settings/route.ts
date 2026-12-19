@@ -17,6 +17,8 @@ const settingsSchema = z.object({
   openingHours: z.string().optional().nullable(),
   language: z.enum(["EN", "NEP"]).optional(),
   logoUrl: z.string().url().optional().nullable(),
+  wifiName: z.string().max(100).optional().nullable(),
+  wifiPassword: z.string().max(100).optional().nullable(),
   taxRate: z.coerce.number().min(0).max(100).optional(),
   isTaxEnabled: z.boolean().optional(),
   serviceChargeRate: z.coerce.number().min(0).max(100).optional(),

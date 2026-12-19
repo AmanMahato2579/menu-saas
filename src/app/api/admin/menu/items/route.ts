@@ -8,7 +8,10 @@ const itemSchema = z.object({
   name: z.string().min(1).max(100),
   description: z.string().optional(),
   price: z.coerce.number().min(0).default(0),
-  imageUrl: z.string().url().optional().nullable().or(z.literal("")),
+  imageUrl: z.string().trim().optional().nullable().refine(
+    (v) => !v || v === "" || v.startsWith("/uploads/menu/") || /^https?:\/\//i.test(v),
+    "Invalid image URL"
+  ),
   isAvailable: z.boolean().default(true),
   hasSpicyOption: z.boolean().default(false),
   hasNoteOption: z.boolean().default(true),

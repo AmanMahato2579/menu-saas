@@ -25,7 +25,7 @@ export default async function BookingOnlySettingsPage() {
           {t(lang, "Update your venue information and booking preferences", "आफ्नो स्थानको जानकारी र बुकिङ प्राथमिकता अपडेट गर्नुहोस्")}
         </p>
       </div>
-      <SettingsClient restaurant={JSON.parse(JSON.stringify(restaurant))} />
+      <SettingsClient restaurant={JSON.parse(JSON.stringify(restaurant))} redirectTo="/bookings-admin" />
     </div>
   );
 }

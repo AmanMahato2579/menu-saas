@@ -5,7 +5,7 @@ import type { Metadata } from "next";
 import { formatCurrency } from "@/lib/utils";
 import { loadOperationalRestaurant, getEffectiveAccess, canOrder, canBook } from "@/lib/plans";
 import { t } from "@/lib/i18n";
-import { QrCode, Utensils, Languages, CalendarCheck, CheckCircle2 } from "lucide-react";
+import { QrCode, Utensils, Languages, CalendarCheck, CheckCircle2, Wifi, Copy } from "lucide-react";
 
 interface Props {
   params: Promise<{ restaurantSlug: string }>;
@@ -64,42 +64,77 @@ export default async function SlugMenuPage({ params, searchParams }: Props) {
   const totalItems = categories.reduce((n, c) => n + c.menuItems.length, 0);
 
   return (
-    <div className="min-h-screen bg-muted/40 pb-16">
+    <div className="min-h-screen customer-surface pb-16">
       {/* Hero */}
-      <div className="text-white px-4 pt-10 pb-8 relative menu-hero-gradient">
-        <div className="max-w-2xl mx-auto text-center">
-          {restaurant.logoUrl ? (
-            <img
-              src={restaurant.logoUrl}
-              alt={restaurant.name}
-              className="w-16 h-16 rounded-2xl object-cover mb-3 shadow-lg mx-auto"
-            />
-          ) : (
-            <div className="w-16 h-16 rounded-2xl bg-white/20 flex items-center justify-center mb-3 text-3xl mx-auto">
-              🍽️
+      <div className="text-white px-4 pt-12 pb-10 relative menu-hero-gradient overflow-hidden">
+        <div className="absolute inset-0 opacity-20" style={{backgroundImage:"radial-gradient(circle at 20% 20%, white 0, transparent 35%), radial-gradient(circle at 80% 0%, white 0, transparent 28%)"}} />
+        <div className="max-w-6xl mx-auto relative">
+          <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-5">
+            <div className="flex items-center gap-4">
+              {restaurant.logoUrl ? (
+                <img
+                  src={restaurant.logoUrl}
+                  alt={restaurant.name}
+                  className="w-20 h-20 rounded-2xl object-cover shadow-2xl ring-2 ring-white/20"
+                />
+              ) : (
+                <div className="w-20 h-20 rounded-2xl bg-white/15 backdrop-blur flex items-center justify-center text-4xl shadow-2xl ring-1 ring-white/20">
+                  🍽️
+                </div>
+              )}
+              <div>
+                <p className="text-white/70 text-xs font-semibold tracking-[0.18em] uppercase mb-1">Digital Menu</p>
+                <h1 className="text-3xl sm:text-4xl font-bold tracking-tight">{restaurant.name}</h1>
+                {restaurant.description && (
+                  <p className="text-white/80 text-sm mt-2 max-w-2xl">{restaurant.description}</p>
+                )}
+              </div>
             </div>
-          )}
-          <h1 className="text-2xl font-bold">{restaurant.name} · Menu</h1>
-          {restaurant.description && (
-            <p className="text-white/80 text-sm mt-1">{restaurant.description}</p>
-          )}
+            <div className="flex items-center gap-2">
+              <Link
+                href={toggleHref}
+                className="inline-flex items-center gap-2 text-sm px-4 py-2 rounded-full border border-white/25 text-white bg-white/10 hover:bg-white/20 backdrop-blur-sm transition-colors"
+              >
+                <Languages className="w-4 h-4" />
+                {lang === "EN" ? "नेपाली" : "English"}
+              </Link>
+            </div>
+          </div>
         </div>
       </div>
 
-      <div className="max-w-2xl mx-auto px-4">
-        {/* Language toggle */}
-        <div className="mt-6 flex justify-end">
-          <Link
-            href={toggleHref}
-            className="inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg border border-border text-muted-foreground bg-card hover:border-orange-300"
-          >
-            <Languages className="w-3.5 h-3.5" />
-            {lang === "EN" ? "नेपाली" : "English"}
-          </Link>
+      <div className="max-w-6xl mx-auto px-4 sm:px-6">
+
+        {/* Restaurant info / WiFi (read-only for customers) */}
+        <div className="mt-6 grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <div className="lg:col-span-2 bg-card/90 backdrop-blur rounded-2xl border border-border shadow-sm p-5">
+            <div className="min-w-0">
+              <p className="font-semibold text-foreground text-lg">{restaurant.name}</p>
+              <p className="text-sm text-muted-foreground mt-1">
+                {restaurant.address?.trim() || t(lang, "Welcome! Scan, browse the menu and order from your table.", "स्वागत छ! स्क्यान गरेर मेनु हेर्नुहोस् र टेबलबाट अर्डर गर्नुहोस्।")}
+              </p>
+              {restaurant.openingHours && (
+                <p className="text-xs text-muted-foreground mt-2 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-muted">{t(lang, "Open:", "खुल्ने समय:")} {restaurant.openingHours}</p>
+              )}
+            </div>
+          </div>
+          <div className="bg-card/90 backdrop-blur rounded-2xl border border-border shadow-sm p-5 flex items-start gap-3">
+            <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
+              <Wifi className="w-5 h-5 text-primary-text" />
+            </div>
+            <div className="min-w-0">
+              <p className="text-xs font-semibold text-foreground uppercase tracking-wide">{t(lang, "WiFi for guests", "अतिथिका लागि WiFi")}</p>
+              <p className="text-sm font-medium text-foreground mt-1">{restaurant.wifiName?.trim() || "Qevyra Guest (demo)"}</p>
+              <p className="text-xs text-muted-foreground mt-0.5">{t(lang, "Password", "पासवर्ड")}: <span className="font-mono text-foreground">{restaurant.wifiPassword?.trim() || "welcome123"}</span></p>
+              {!restaurant.wifiName && !restaurant.wifiPassword && (
+                <p className="text-[10px] text-muted-foreground mt-1">{t(lang, "(Demo WiFi shown until admin sets real details)", "(एडमिनले वास्तविक विवरण नदिएसम्म डेमो WiFi देखाइन्छ)")}</p>
+              )}
+            </div>
+          </div>
         </div>
 
         {booked === "1" && (
-          <div className="mt-3 rounded-2xl border border-[#BBF7D0] bg-[#DCFCE7] p-4 flex items-start gap-3">
+          <div className="mt-4 rounded-2xl border border-[#BBF7D0] bg-[#DCFCE7] p-4 flex items-start gap-3">
             <CheckCircle2 className="w-5 h-5 text-[#15803D] shrink-0 mt-0.5" />
             <div>
               <p className="font-semibold text-[#15803D]">
@@ -116,55 +151,68 @@ export default async function SlugMenuPage({ params, searchParams }: Props) {
           </div>
         )}
 
-        {/* Ordering notice */}
-        {orderingEnabled ? (
-          <div className="mt-3 rounded-2xl border border-primary/20 bg-muted p-5 flex items-start gap-3">
-            <QrCode className="w-5 h-5 text-primary-text shrink-0 mt-0.5" />
-            <div>
-              <p className="font-semibold text-[#B45309]">{t(lang, "Ordering is available at the table", "टेबलमा अर्डर उपलब्ध छ")}</p>
-              <p className="text-sm text-primary-text mt-1">
-                {t(lang, "Scan the QR code printed on your table to start ordering online.", "टेबलमा छापिएको QR कोड स्क्यान गरेर अनलाइन अर्डर सुरु गर्नुहोस्।")}
-                {restaurant.openingHours && (
-                  <span className="block mt-1">{t(lang, "Open hours:", "खुल्ने समय:")} {restaurant.openingHours}</span>
-                )}
-              </p>
+        <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4">
+          {/* Ordering notice */}
+          {orderingEnabled ? (
+            <div className="rounded-2xl border border-primary/15 bg-card/90 backdrop-blur p-5 flex items-start gap-3 shadow-sm">
+              <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
+                <QrCode className="w-5 h-5 text-primary-text" />
+              </div>
+              <div>
+                <p className="font-semibold text-foreground">{t(lang, "Ordering is available at the table", "टेबलमा अर्डर उपलब्ध छ")}</p>
+                <p className="text-sm text-muted-foreground mt-1">
+                  {t(lang, "Scan the QR code printed on your table to start ordering online.", "टेबलमा छापिएको QR कोड स्क्यान गरेर अनलाइन अर्डर सुरु गर्नुहोस्।")}
+                  {restaurant.openingHours && (
+                    <span className="block mt-1">{t(lang, "Open hours:", "खुल्ने समय:")} {restaurant.openingHours}</span>
+                  )}
+                </p>
+              </div>
             </div>
-          </div>
-        ) : (
-          <div className="mt-6 rounded-2xl border border-border bg-card p-5 flex items-start gap-3">
-            <Utensils className="w-5 h-5 text-muted-foreground shrink-0 mt-0.5" />
-            <div>
-              <p className="font-semibold text-foreground">{t(lang, "Browse the menu", "मेनु हेर्नुहोस्")}</p>
-              <p className="text-sm text-muted-foreground mt-1">
-                {t(lang, "For ordering, please contact the restaurant. Online ordering is not enabled for this menu.", "अर्डरका लागि कृपया रेस्टुरेन्टमा सम्पर्क गर्नुहोस्। यो मेनुको लागि अनलाइन अर्डर सक्षम छैन।")}
-              </p>
+          ) : (
+            <div className="rounded-2xl border border-border bg-card/90 backdrop-blur p-5 flex items-start gap-3 shadow-sm">
+              <div className="w-10 h-10 rounded-xl bg-muted flex items-center justify-center shrink-0">
+                <Utensils className="w-5 h-5 text-muted-foreground" />
+              </div>
+              <div>
+                <p className="font-semibold text-foreground">{t(lang, "Browse the menu", "मेनु हेर्नुहोस्")}</p>
+                <p className="text-sm text-muted-foreground mt-1">
+                  {t(lang, "For ordering, please contact the restaurant. Online ordering is not enabled for this menu.", "अर्डरका लागि कृपया रेस्टुरेन्टमा सम्पर्क गर्नुहोस्। यो मेनुको लागि अनलाइन अर्डर सक्षम छैन।")}
+                </p>
+              </div>
             </div>
-          </div>
-        )}
+          )}
 
-        {bookingEnabled && (
-          <Link
-            href={`/r/${restaurantSlug}/book`}
-            className="mt-3 flex items-center justify-center gap-2 rounded-2xl border border-primary/20 bg-primary/10 p-4 font-semibold text-primary-text hover:bg-primary/10 transition-colors"
-          >
-            <CalendarCheck className="w-5 h-5" />
-            {t(lang, "View & book services", "सेवाहरू हेर्नुहोस् र बुक गर्नुहोस्")}
-          </Link>
-        )}
+          {bookingEnabled && (
+            <Link
+              href={`/r/${restaurantSlug}/book`}
+              className="flex items-center justify-center gap-3 rounded-2xl border border-primary/20 bg-primary/10 p-5 font-semibold text-primary-text hover:bg-primary/15 transition-all shadow-sm min-h-[88px]"
+            >
+              <div className="w-10 h-10 rounded-xl bg-primary/15 flex items-center justify-center">
+                <CalendarCheck className="w-5 h-5" />
+              </div>
+              <span>{t(lang, "View & book services", "सेवाहरू हेर्नुहोस् र बुक गर्नुहोस्")}</span>
+            </Link>
+          )}
+        </div>
 
         {/* Menu */}
         {totalItems === 0 ? (
-          <div className="text-center py-20 px-4 text-muted-foreground">
-            <p className="text-2xl mb-2">🍽️</p>
-            <p className="font-medium">{t(lang, "No menu items available yet", "अहिलेसम्म मेनु आइटम उपलब्ध छैनन्")}</p>
+          <div className="text-center py-24 px-4 text-muted-foreground bg-card/60 rounded-3xl border border-dashed border-border mt-8">
+            <p className="text-4xl mb-3">🍽️</p>
+            <p className="font-medium text-lg">{t(lang, "No menu items available yet", "अहिलेसम्म मेनु आइटम उपलब्ध छैनन्")}</p>
           </div>
         ) : (
-          <div className="mt-8 space-y-8">
+          <div className="mt-10 space-y-10">
             {categories.map((category) => (
               <section key={category.id}>
-                <h2 className="text-xl font-bold text-foreground mb-3">{category.name}</h2>
-                {category.description && <p className="text-sm text-muted-foreground mb-3">{category.description}</p>}
-                <div className="space-y-3">
+                <div className="flex items-end justify-between gap-4 mb-4">
+                  <div>
+                    <h2 className="text-2xl font-bold text-foreground tracking-tight">{category.name}</h2>
+                    {category.description && <p className="text-sm text-muted-foreground mt-1">{category.description}</p>}
+                  </div>
+                  <span className="text-xs text-muted-foreground bg-card border border-border rounded-full px-3 py-1">{category.menuItems.length} {t(lang, "items", "वस्तुहरू")}</span>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
                   {category.menuItems.map((item) => {
                     const basePrice = item.price.toNumber();
                     const finalPrice =
@@ -173,38 +221,43 @@ export default async function SlugMenuPage({ params, searchParams }: Props) {
                     const bestVariant = priced.length ? Math.max(...priced) : null;
                     const lowVariant = priced.length ? Math.min(...priced) : null;
                     return (
-                      <div key={item.id} className="bg-card rounded-2xl shadow-sm border border-border flex overflow-hidden">
-                        {(item as { imageUrl?: string | null }).imageUrl && (
+                      <div key={item.id} className="bg-card/95 rounded-2xl shadow-sm border border-border flex overflow-hidden menu-card-hover">
+                        {(item as { imageUrl?: string | null }).imageUrl ? (
                           <img
                             src={(item as { imageUrl: string }).imageUrl}
                             alt={item.name}
-                            className="w-24 h-24 object-cover shrink-0"
+                            className="w-28 sm:w-32 h-full min-h-[120px] object-cover shrink-0"
                             loading="lazy"
                           />
+                        ) : (
+                          <div className="w-24 sm:w-28 min-h-[120px] shrink-0 bg-gradient-to-br from-primary/10 to-primary/5 flex items-center justify-center text-2xl">🍽️</div>
                         )}
                         <div className="flex-1 p-4 flex flex-col justify-between min-w-0">
                           <div>
-                            <div className="flex items-center gap-1.5 mb-0.5">
+                            <div className="flex items-center gap-1.5 mb-1">
                               {foodTypeBadge(item.foodType)}
-                              <p className="font-semibold text-foreground">{item.name}</p>
+                              <p className="font-semibold text-foreground leading-snug">{item.name}</p>
                             </div>
                             {item.description && (
-                              <p className="text-xs text-muted-foreground mt-0.5 line-clamp-2">{item.description}</p>
+                              <p className="text-xs text-muted-foreground mt-1 line-clamp-2">{item.description}</p>
                             )}
                           </div>
-                          <div className="flex items-center justify-between mt-2">
+                          <div className="flex items-end justify-between mt-3 gap-2">
                             <div className="flex flex-col">
                               {item.discountPercent > 0 && (
                                 <span className="text-xs text-muted-foreground line-through">
                                   {formatCurrency(basePrice, restaurant.currency)}
                                 </span>
                               )}
-                              <p className="font-bold text-primary-text">
+                              <p className="font-bold text-primary-text text-base">
                                 {bestVariant != null && lowVariant != null
                                   ? `${formatCurrency(lowVariant, restaurant.currency)} – ${formatCurrency(bestVariant, restaurant.currency)}`
                                   : formatCurrency(finalPrice, restaurant.currency)}
                               </p>
                             </div>
+                            {item.discountPercent > 0 && (
+                              <span className="text-[10px] font-semibold px-2 py-1 rounded-full bg-primary/10 text-primary-text">{item.discountPercent}% off</span>
+                            )}
                           </div>
                         </div>
                       </div>
@@ -216,8 +269,8 @@ export default async function SlugMenuPage({ params, searchParams }: Props) {
           </div>
         )}
 
-        <footer className="mt-12 text-center text-sm text-muted-foreground">
-          <Link href="/" className="hover:underline">Qevyra</Link>
+        <footer className="mt-14 pb-4 text-center text-sm text-muted-foreground">
+          <Link href="/" className="hover:text-foreground transition-colors">Powered by Qevyra</Link>
         </footer>
       </div>
     </div>

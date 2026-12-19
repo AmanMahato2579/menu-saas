@@ -64,32 +64,40 @@ export default function BookingsClient({ initialDate, initialBookings, language 
     [bookings, selectedId]
   );
 
+  // Refetch when the user changes date/view. Skip the initial mount because the
+  // server already provided initialBookings (and calling router.refresh() here
+  // caused a reload loop, especially with locale-dependent date rendering).
+  const didMount = React.useRef(false);
   React.useEffect(() => {
+    if (!didMount.current) {
+      didMount.current = true;
+      return;
+    }
     let cancelled = false;
-    const timer = setTimeout(() => {
-      setLoading(true);
-      const url = view === "awaiting-payment"
-        ? `/api/admin/bookings?status=awaiting-payment`
-        : `/api/admin/bookings?date=${date}`;
-      fetch(url)
-        .then((res) => (res.ok ? res.json() : Promise.reject()))
-        .then((data) => {
-          if (!cancelled) {
-            setBookings(data);
-            router.refresh();
-          }
-        })
-        .catch(() => {})
-        .finally(() => !cancelled && setLoading(false));
-    }, 0);
+    setLoading(true);
+    const url = view === "awaiting-payment"
+      ? `/api/admin/bookings?status=awaiting-payment`
+      : `/api/admin/bookings?date=${date}`;
+    fetch(url)
+      .then((res) => (res.ok ? res.json() : Promise.reject()))
+      .then((data) => {
+        if (!cancelled) setBookings(data);
+      })
+      .catch(() => {})
+      .finally(() => !cancelled && setLoading(false));
     return () => {
       cancelled = true;
-      clearTimeout(timer);
     };
-  }, [date, view, router]);
+  }, [date, view]);
 
   // Keep the URL shareable (so dashboard links / refresh land on the same view).
+  // Skip initial mount to avoid an unnecessary replace/re-render loop.
+  const didSyncUrl = React.useRef(false);
   React.useEffect(() => {
+    if (!didSyncUrl.current) {
+      didSyncUrl.current = true;
+      return;
+    }
     const params = new URLSearchParams();
     if (view === "awaiting-payment") params.set("view", "awaiting-payment");
     else params.set("date", date);
@@ -136,7 +144,13 @@ export default function BookingsClient({ initialDate, initialBookings, language 
   const formatCreated = (iso: string) => {
     const d = new Date(iso);
     if (Number.isNaN(d.getTime())) return iso;
-    return d.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+    // Fixed locale/timezone to avoid SSR/client hydration mismatches (which can
+    // trigger reload loops in dev).
+    return d.toLocaleString("en-GB", {
+      dateStyle: "medium",
+      timeStyle: "short",
+      timeZone: "Asia/Kathmandu",
+    });
   };
 
   const totals = React.useMemo(() => {

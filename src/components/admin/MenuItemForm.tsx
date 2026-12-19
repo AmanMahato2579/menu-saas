@@ -13,7 +13,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectItem } from "@/components/ui/select";
 import { useToast } from "@/components/ui/toast";
-import { Loader2, ArrowLeft } from "lucide-react";
+import { Loader2, ArrowLeft, Upload, X, Image as ImageIcon } from "lucide-react";
+import { useRef, useState } from "react";
 
 const FOOD_TYPES = ["VEG", "NON_VEG", "NONE"] as const;
 type FoodType = (typeof FOOD_TYPES)[number];
@@ -84,6 +85,8 @@ interface Props {
 export default function MenuItemForm({ categories, defaultCategoryId, item }: Props) {
   const router = useRouter();
   const { toast } = useToast();
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const [uploading, setUploading] = useState(false);
 
   const {
     register,
@@ -122,6 +125,7 @@ export default function MenuItemForm({ categories, defaultCategoryId, item }: Pr
   const requiresPreparation = watch("requiresPreparation");
   const foodType = watch("foodType");
   const watchedVariants = watch("variants");
+  const imageUrlValue = watch("imageUrl");
 
   const onSubmit = async (data: ItemForm) => {
     const url = item ? `/api/admin/menu/items/${item.id}` : "/api/admin/menu/items";
@@ -268,15 +272,78 @@ export default function MenuItemForm({ categories, defaultCategoryId, item }: Pr
             {errors.variants && <p className="text-[#DC2626] text-xs mt-1">Check variant names and prices.</p>}
           </div>
 
-          {/* Image URL */}
-          <div className="space-y-1.5">
-            <Label htmlFor="imageUrl">Image URL (optional)</Label>
-            <Input
-              id="imageUrl"
-              type="url"
-              placeholder="https://example.com/image.jpg"
-              {...register("imageUrl")}
-            />
+          {/* Image */}
+          <div className="space-y-2">
+            <Label htmlFor="imageUrl">Food Photo (optional)</Label>
+            <div className="flex flex-col sm:flex-row gap-3 items-start">
+              <div className="w-28 h-28 rounded-xl border border-border bg-muted/40 overflow-hidden flex items-center justify-center shrink-0">
+                {imageUrlValue ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={imageUrlValue} alt="Food preview" className="w-full h-full object-cover" />
+                ) : (
+                  <div className="text-muted-foreground flex flex-col items-center gap-1">
+                    <ImageIcon className="w-6 h-6" />
+                    <span className="text-[10px]">No photo</span>
+                  </div>
+                )}
+              </div>
+              <div className="flex-1 w-full space-y-2">
+                <div className="flex flex-wrap gap-2">
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp,image/gif"
+                    className="hidden"
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
+                      setUploading(true);
+                      try {
+                        const fd = new FormData();
+                        fd.append("file", file);
+                        const res = await fetch("/api/admin/upload", { method: "POST", body: fd });
+                        const body = await res.json().catch(() => ({}));
+                        if (!res.ok) {
+                          toast({ title: body.error || "Upload failed", variant: "destructive" });
+                          return;
+                        }
+                        setValue("imageUrl", body.url, { shouldDirty: true, shouldValidate: true });
+                        toast({ title: "Photo uploaded", variant: "success" });
+                      } catch {
+                        toast({ title: "Upload failed", variant: "destructive" });
+                      } finally {
+                        setUploading(false);
+                        e.target.value = "";
+                      }
+                    }}
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => fileInputRef.current?.click()}
+                    disabled={uploading}
+                  >
+                    {uploading ? <><Loader2 className="w-4 h-4 animate-spin" /> Uploading...</> : <><Upload className="w-4 h-4 mr-1" /> Upload photo</>}
+                  </Button>
+                  {imageUrlValue && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      onClick={() => setValue("imageUrl", "", { shouldDirty: true, shouldValidate: true })}
+                    >
+                      <X className="w-4 h-4 mr-1" /> Remove
+                    </Button>
+                  )}
+                </div>
+                <Input
+                  id="imageUrl"
+                  type="text"
+                  placeholder="Or paste image URL (https://... or /uploads/menu/...)"
+                  {...register("imageUrl")}
+                />
+                <p className="text-xs text-muted-foreground">Upload from your device (JPG/PNG/WEBP, max 5MB), or paste an image URL.</p>
+              </div>
+            </div>
           </div>
 
           {/* Display Order */}

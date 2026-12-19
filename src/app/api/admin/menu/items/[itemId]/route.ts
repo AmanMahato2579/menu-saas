@@ -9,7 +9,10 @@ const patchSchema = z.object({
   name: z.string().min(1).max(100).optional(),
   description: z.string().optional().nullable(),
   price: z.coerce.number().min(0).optional(),
-  imageUrl: z.string().url().optional().nullable().or(z.literal("")),
+  imageUrl: z.string().trim().optional().nullable().refine(
+    (v) => !v || v === "" || v.startsWith("/uploads/menu/") || /^https?:\/\//i.test(v),
+    "Invalid image URL"
+  ),
   isAvailable: z.boolean().optional(),
   hasSpicyOption: z.boolean().optional(),
   hasNoteOption: z.boolean().optional(),

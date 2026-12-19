@@ -8,7 +8,7 @@ import { t } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
 import MenuItemModal from "@/components/customer/MenuItemModal";
 import { useCustomerLanguage, LanguageToggle } from "@/hooks/use-customer-lang";
-import { ShoppingCart, BellRing, Loader2, AlertCircle, Receipt, ClipboardList, Phone, Copy, Check, X, CalendarCheck } from "lucide-react";
+import { ShoppingCart, BellRing, Loader2, AlertCircle, Receipt, ClipboardList, Phone, Copy, Check, X, CalendarCheck, Wifi, Info } from "lucide-react";
 import type { CartItem } from "@/types";
 import { loadCart, saveCart } from "@/lib/customer-storage";
 import { validBrandColor } from "@/lib/brand";
@@ -25,6 +25,9 @@ interface Restaurant {
   language?: string;
   bookingsEnabled?: boolean;
   brandColor?: string;
+  wifiName?: string | null;
+  wifiPassword?: string | null;
+  address?: string | null;
 }
 
 interface MenuItem {
@@ -78,6 +81,7 @@ export default function CustomerMenu({ restaurant, table, tableSession, categori
   const [sessionEnded, setSessionEnded] = useState(false);
   const [movedTo, setMovedTo] = useState<{ tableNumber: number; redirectPath: string } | null>(null);
   const [copiedPhone, setCopiedPhone] = useState(false);
+  const [copiedWifi, setCopiedWifi] = useState(false);
   const [showBookingNotice, setShowBookingNotice] = useState(bookingRequested);
   const categoryRefs = useRef<Record<string, HTMLDivElement | null>>({});
 
@@ -206,11 +210,23 @@ export default function CustomerMenu({ restaurant, table, tableSession, categori
     }
   };
 
+  const wifiName = restaurant.wifiName?.trim() || "Qevyra Guest (demo)";
+  const wifiPassword = restaurant.wifiPassword?.trim() || "welcome123";
+  const copyWifiPassword = async () => {
+    try {
+      await navigator.clipboard.writeText(wifiPassword);
+      setCopiedWifi(true);
+      setTimeout(() => setCopiedWifi(false), 2000);
+    } catch {
+      alert(t(lang, "Could not copy WiFi password.", "WiFi पासवर्ड कपी गर्न सकिएन।"));
+    }
+  };
+
   // Allow browsing the menu before starting an order session. Ordering actions
   // require an active session; we prompt inline instead of blocking menu entry.
 
   if (movedTo) return (
-    <div data-brand={validBrandColor(restaurant.brandColor)} className="min-h-screen bg-muted flex items-center justify-center p-5">
+    <div data-brand={validBrandColor(restaurant.brandColor)} className="min-h-screen customer-surface flex items-center justify-center p-5">
       <div className="max-w-sm w-full bg-card rounded-3xl shadow-xl p-7 text-center">
         <div className="w-16 h-16 rounded-2xl bg-primary/10 flex items-center justify-center mx-auto mb-4">
           <Receipt className="w-8 h-8 text-muted-foreground" />
@@ -234,7 +250,7 @@ export default function CustomerMenu({ restaurant, table, tableSession, categori
   );
 
   if (sessionEnded) return (
-    <div data-brand={validBrandColor(restaurant.brandColor)} className="min-h-screen bg-muted flex items-center justify-center p-5">
+    <div data-brand={validBrandColor(restaurant.brandColor)} className="min-h-screen customer-surface flex items-center justify-center p-5">
       <div className="max-w-sm w-full bg-card rounded-3xl shadow-xl p-7 text-center">
         <div className="w-16 h-16 rounded-2xl bg-primary/10 flex items-center justify-center mx-auto mb-4">
           <AlertCircle className="w-8 h-8 text-primary-text" />
@@ -252,39 +268,85 @@ export default function CustomerMenu({ restaurant, table, tableSession, categori
   );
 
   return (
-    <div data-brand={validBrandColor(restaurant.brandColor)} className="min-h-screen bg-muted/40 pb-32">
+    <div data-brand={validBrandColor(restaurant.brandColor)} className="min-h-screen customer-surface pb-32">
       {/* Hero Header */}
-      <div className="menu-hero-gradient text-white px-4 pt-8 pb-6 relative">
-        <div className="max-w-lg mx-auto">
-          <div className="flex items-center justify-between gap-3">
-            <LanguageToggle lang={lang} onChange={setLang} />
-            <div className="inline-flex items-center gap-1.5 bg-white/20 backdrop-blur-sm rounded-full px-3 py-1.5 text-sm font-medium">
-              <span className="w-2 h-2 bg-card rounded-full animate-pulse" />
+      <div className="menu-hero-gradient text-white px-4 pt-10 pb-8 relative overflow-hidden">
+        <div className="absolute inset-0 opacity-20" style={{backgroundImage:"radial-gradient(circle at 15% 20%, white 0, transparent 35%), radial-gradient(circle at 85% 10%, white 0, transparent 28%)"}} />
+        <div className="max-w-5xl mx-auto relative">
+          <div className="flex items-start justify-between gap-3 mb-5">
+            <div className="inline-flex items-center gap-2 bg-white/15 backdrop-blur-sm rounded-full px-3.5 py-1.5 text-sm font-medium ring-1 ring-white/20">
+              <span className="w-2 h-2 bg-[#4ADE80] rounded-full animate-pulse shadow-[0_0_0_3px_rgba(74,222,128,0.2)]" />
               {t(lang, `Table ${table.tableNumber}`, `टेबल ${table.tableNumber}`)}
             </div>
+            <LanguageToggle lang={lang} onChange={setLang} />
           </div>
-          {restaurant.logoUrl ? (
-            <img
-              src={restaurant.logoUrl}
-              alt={restaurant.name}
-              className="w-16 h-16 rounded-2xl object-cover mb-3 shadow-lg"
-            />
-          ) : (
-            <div className="w-16 h-16 rounded-2xl bg-white/20 flex items-center justify-center mb-3 text-3xl">
-              🍽️
+          <div className="flex items-center gap-4">
+            {restaurant.logoUrl ? (
+              <img
+                src={restaurant.logoUrl}
+                alt={restaurant.name}
+                className="w-18 h-18 sm:w-20 sm:h-20 rounded-2xl object-cover shadow-2xl ring-2 ring-white/20"
+              />
+            ) : (
+              <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-white/15 backdrop-blur flex items-center justify-center text-3xl sm:text-4xl shadow-xl ring-1 ring-white/20">
+                🍽️
+              </div>
+            )}
+            <div>
+              <p className="text-white/70 text-[11px] font-semibold tracking-[0.18em] uppercase mb-1">{t(lang, "Welcome to", "स्वागत छ")}</p>
+              <h1 className="text-2xl sm:text-4xl font-bold tracking-tight">{restaurant.name}</h1>
+              {restaurant.description && (
+                <p className="text-white/80 text-sm mt-1.5 max-w-2xl">{restaurant.description}</p>
+              )}
             </div>
-          )}
-          <h1 className="text-2xl font-bold">{restaurant.name}</h1>
-          {restaurant.description && (
-            <p className="text-white/80 text-sm mt-1">{restaurant.description}</p>
-          )}
+          </div>
         </div>
       </div>
 
-      <div className="max-w-lg mx-auto">
+      <div className="max-w-5xl mx-auto">
+
+        {/* Restaurant info / WiFi (read-only for customers) */}
+        <div className="px-4 sm:px-6 pt-5">
+          <div className="bg-card/90 backdrop-blur rounded-2xl border border-border shadow-sm p-5">
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
+                <Info className="w-5 h-5 text-primary-text" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="font-semibold text-foreground">{restaurant.name}</p>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  {restaurant.address?.trim() || t(lang, "Welcome! Scan, browse and order from your table.", "स्वागत छ! स्क्यान गरेर मेनु हेर्नुहोस् र अर्डर गर्नुहोस्।")}
+                </p>
+                {restaurant.openingHours && (
+                  <p className="text-xs text-muted-foreground mt-1">{t(lang, "Open:", "खुल्ने समय:")} {restaurant.openingHours}</p>
+                )}
+              </div>
+            </div>
+            <div className="mt-3 pt-3 border-t border-border flex items-center justify-between gap-3">
+              <div className="flex items-start gap-2 min-w-0">
+                <Wifi className="w-4 h-4 text-primary-text mt-0.5 shrink-0" />
+                <div className="min-w-0">
+                  <p className="text-xs font-medium text-foreground">{t(lang, "WiFi", "WiFi")}: <span className="font-normal">{wifiName}</span></p>
+                  <p className="text-xs text-muted-foreground truncate">{t(lang, "Password", "पासवर्ड")}: <span className="font-mono text-foreground">{wifiPassword}</span></p>
+                  {!restaurant.wifiName && !restaurant.wifiPassword && (
+                    <p className="text-[10px] text-muted-foreground mt-0.5">{t(lang, "(Demo WiFi shown until admin sets real details)", "(एडमिनले वास्तविक विवरण नदिएसम्म डेमो WiFi देखाइन्छ)")}</p>
+                  )}
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={copyWifiPassword}
+                className="shrink-0 inline-flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-lg border border-border text-muted-foreground hover:bg-muted/40"
+              >
+                {copiedWifi ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                {copiedWifi ? t(lang, "Copied", "कपी भयो") : t(lang, "Copy", "कपी")}
+              </button>
+            </div>
+          </div>
+        </div>
 
         {showBookingNotice && (
-          <div className="px-4 pt-4">
+          <div className="px-4 sm:px-6 pt-4">
             <div className="rounded-2xl border border-[#BBF7D0] bg-[#DCFCE7] p-4 flex items-start gap-3">
               <div className="w-9 h-9 rounded-xl bg-[#DCFCE7] text-[#15803D] flex items-center justify-center shrink-0">
                 <Check className="w-5 h-5" />
@@ -314,7 +376,7 @@ export default function CustomerMenu({ restaurant, table, tableSession, categori
         )}
 
         {!orderingEnabled && (
-          <div className="px-4 pt-4">
+          <div className="px-4 sm:px-6 pt-4">
             <div className="rounded-2xl border border-teal-200 bg-teal-50 p-4 text-sm text-teal-800">
               <p className="font-semibold">{t(lang, "View-only menu", "केवल हेर्ने मेनु")}</p>
               <p className="mt-0.5 text-teal-700">
@@ -325,7 +387,7 @@ export default function CustomerMenu({ restaurant, table, tableSession, categori
         )}
 
         {orderingEnabled && !tableSession && (
-          <div className="px-4 pt-4">
+          <div className="px-4 sm:px-6 pt-4">
             <div className="rounded-2xl border border-primary/20 bg-muted p-4">
               <p className="font-semibold text-[#B45309]">
                 {t(lang, `Welcome to ${restaurant.name}`, `${restaurant.name} मा स्वागत छ`)}
@@ -386,7 +448,7 @@ export default function CustomerMenu({ restaurant, table, tableSession, categori
 
         {/* Category Nav */}
         {categories.length > 1 && (
-          <div className="sticky top-0 z-30 bg-muted/40/95 backdrop-blur-sm px-4 pt-4 pb-2">
+          <div className="sticky top-0 z-30 bg-background/70 backdrop-blur-xl px-4 sm:px-6 pt-4 pb-2 border-b border-border/40">
             <div className="flex gap-2 overflow-x-auto pb-1 -mx-4 px-4">
               {categories.map((cat) => (
                 <button
@@ -406,7 +468,7 @@ export default function CustomerMenu({ restaurant, table, tableSession, categori
         )}
 
         {/* Food Type Filter */}
-        <div className="px-4 pt-3">
+        <div className="px-4 sm:px-6 pt-4">
           <div className="flex gap-2">
             {(["ALL", "VEG", "NON_VEG"] as const).map((f) => (
               <button
@@ -430,36 +492,41 @@ export default function CustomerMenu({ restaurant, table, tableSession, categori
 
         {/* Menu Categories */}
         {filteredCategories.length === 0 ? (
-          <div className="text-center py-20 px-4 text-muted-foreground">
-            <p className="text-2xl mb-2">🍽️</p>
-            <p className="font-medium">
+          <div className="text-center py-24 px-4 text-muted-foreground bg-card/60 mx-4 mt-6 rounded-3xl border border-dashed border-border">
+            <p className="text-4xl mb-3">🍽️</p>
+            <p className="font-medium text-lg">
               {foodFilter === "ALL"
                 ? t(lang, "No menu items available yet", "अहिलेसम्म कुनै मेनु आइटम छैन")
                 : t(lang, `No ${foodFilter === "VEG" ? "veg" : "non-veg"} items available`, `कुनै ${foodFilter === "VEG" ? "शाकाहारी" : "मासु"} परिकार छैन`)}
             </p>
           </div>
         ) : (
-          <div className="px-4 pt-4 space-y-8">
+          <div className="px-4 sm:px-6 pt-6 space-y-10">
             {filteredCategories.map((category) => (
               <div
                 key={category.id}
                 id={`cat-${category.id}`}
                 ref={(el) => { categoryRefs.current[category.id] = el; }}
               >
-                <h2 className="text-xl font-bold text-foreground mb-3">{category.name}</h2>
-                <div className="space-y-3">
+                <div className="flex items-end justify-between gap-4 mb-4">
+                  <h2 className="text-2xl font-bold text-foreground tracking-tight">{category.name}</h2>
+                  <span className="text-xs text-muted-foreground bg-card border border-border rounded-full px-3 py-1">{category.menuItems.length} {t(lang, "items", "वस्तुहरू")}</span>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {category.menuItems.map((item) => (
                     <div
                       key={item.id}
-                      className="bg-card rounded-2xl shadow-sm border border-border flex overflow-hidden menu-card-hover"
+                      className="bg-card/95 backdrop-blur rounded-2xl shadow-sm border border-border flex overflow-hidden menu-card-hover"
                     >
-                      {item.imageUrl && (
+                      {item.imageUrl ? (
                         <img
                           src={item.imageUrl}
                           alt={item.name}
-                          className="w-24 h-24 object-cover shrink-0"
+                          className="w-28 sm:w-32 min-h-[132px] object-cover shrink-0"
                           loading="lazy"
                         />
+                      ) : (
+                        <div className="w-24 sm:w-28 min-h-[132px] shrink-0 bg-gradient-to-br from-primary/10 to-primary/5 flex items-center justify-center text-2xl">🍽️</div>
                       )}
                       <div className="flex-1 p-4 flex flex-col justify-between min-w-0">
                         <div>
@@ -497,7 +564,7 @@ export default function CustomerMenu({ restaurant, table, tableSession, categori
                                   ? parseFloat(item.price) - (parseFloat(item.price) * item.discountPercent / 100)
                                   : item.price,
                                 restaurant.currency
-                          )}
+                              )}
                             </p>
                           </div>
                           {orderingEnabled && (

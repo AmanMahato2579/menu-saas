@@ -45,3 +45,6 @@ next-env.d.ts
 dev-server.log
 .dev-srv.pid
 .artifacts/
+
+# local uploads (dev)
+public/uploads/

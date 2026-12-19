@@ -119,24 +119,27 @@ export default function CartClient({ restaurant, table, tableSession }: Props) {
   };
 
   return (
-    <div className="min-h-screen bg-muted/40 pb-32">
+    <div className="min-h-screen customer-surface pb-32">
       {/* Header */}
-      <div className="bg-card border-b sticky top-0 z-30">
-        <div className="max-w-lg mx-auto px-4 py-4 flex items-center gap-3">
+      <div className="sticky top-0 z-30 border-b border-border/70 bg-card/80 backdrop-blur-xl">
+        <div className="max-w-3xl mx-auto px-4 py-4 flex items-center gap-3">
           <Link href={baseUrl}>
-            <button className="w-9 h-9 rounded-full border flex items-center justify-center hover:bg-muted/40">
+            <button className="w-10 h-10 rounded-full border border-border bg-card/80 flex items-center justify-center hover:bg-muted/60 transition-colors shadow-sm">
               <ArrowLeft className="w-4 h-4" />
             </button>
           </Link>
-          <h1 className="font-bold text-foreground text-lg">{t(lang, "Your Cart", "तपाईंको कार्ट")}</h1>
+          <div>
+            <p className="text-[11px] uppercase tracking-[0.16em] text-muted-foreground font-semibold">{restaurant.name}</p>
+            <h1 className="font-bold text-foreground text-lg leading-tight">{t(lang, "Your Cart", "तपाईंको कार्ट")}</h1>
+          </div>
           <div className="ml-auto flex items-center gap-3">
             <LanguageToggle lang={lang} onChange={setLang} variant="light" />
-            <span className="text-sm text-muted-foreground">{t(lang, `Table ${table.tableNumber}`, `टेबल ${table.tableNumber}`)}</span>
+            <span className="text-xs sm:text-sm text-muted-foreground px-2.5 py-1 rounded-full bg-muted border border-border">{t(lang, `Table ${table.tableNumber}`, `टेबल ${table.tableNumber}`)}</span>
           </div>
         </div>
       </div>
 
-      <div className="max-w-lg mx-auto px-4 pt-4">
+      <div className="max-w-3xl mx-auto px-4 pt-6">
         {cart.length === 0 ? (
           <div className="text-center py-20">
             <ShoppingCart className="w-14 h-14 text-muted-foreground mx-auto mb-4" />
@@ -171,16 +174,16 @@ export default function CartClient({ restaurant, table, tableSession }: Props) {
                   <div className="flex items-center gap-3">
                     <button
                       onClick={() => updateQuantity(idx, -1)}
-                      className="w-8 h-8 rounded-full border-2 border-border flex items-center justify-center hover:border-orange-400"
+                      className="w-9 h-9 rounded-full border border-border bg-background flex items-center justify-center hover:border-primary/40 hover:bg-muted/40 transition-colors"
                     >
-                      <Minus className="w-3 h-3" />
+                      <Minus className="w-3.5 h-3.5" />
                     </button>
                     <span className="font-bold text-lg w-6 text-center">{item.quantity}</span>
                     <button
                       onClick={() => updateQuantity(idx, 1)}
-                      className="w-8 h-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center hover:bg-primary/90"
+                      className="w-9 h-9 rounded-full bg-primary text-primary-foreground flex items-center justify-center hover:bg-primary/90 transition-colors shadow-sm"
                     >
-                      <Plus className="w-3 h-3" />
+                      <Plus className="w-3.5 h-3.5" />
                     </button>
                   </div>
                   <p className="font-bold text-primary-text">
@@ -191,7 +194,7 @@ export default function CartClient({ restaurant, table, tableSession }: Props) {
             ))}
 
             {/* Summary */}
-            <div className="bg-card rounded-2xl p-4 shadow-sm border border-border mt-2">
+            <div className="bg-card/95 backdrop-blur rounded-2xl p-5 shadow-sm border border-border mt-4">
               <div className="flex justify-between text-sm text-muted-foreground mb-2">
                 <span>{t(lang, "Subtotal", "जम्मा")} ({cart.reduce((s, i) => s + i.quantity, 0)} {t(lang, "items", "वस्तुहरू")})</span>
                 <span>{formatCurrency(subtotal, restaurant.currency)}</span>
@@ -215,9 +218,9 @@ export default function CartClient({ restaurant, table, tableSession }: Props) {
             </div>
 
             {/* Table info */}
-            <div className="bg-muted border border-primary/10 rounded-2xl p-4 text-center">
-              <p className="text-sm text-primary-text">
-                {t(lang, "Ordering for", "अर्डर गर्दै")} <strong>{t(lang, `Table ${table.tableNumber}`, `टेबल ${table.tableNumber}`)}</strong> at {restaurant.name}
+            <div className="bg-primary/5 border border-primary/10 rounded-2xl p-4 text-center">
+              <p className="text-sm text-muted-foreground">
+                {t(lang, "Ordering for", "अर्डर गर्दै")} <strong className="text-foreground">{t(lang, `Table ${table.tableNumber}`, `टेबल ${table.tableNumber}`)}</strong> · {restaurant.name}
               </p>
             </div>
           </div>
@@ -226,12 +229,12 @@ export default function CartClient({ restaurant, table, tableSession }: Props) {
 
       {/* Place Order Button */}
       {cart.length > 0 && (
-        <div className="sticky-cart">
-          <div className="max-w-lg mx-auto">
+        <div className="fixed bottom-0 left-0 right-0 p-4 bg-background/70 backdrop-blur-xl border-t border-border/70 z-40">
+          <div className="max-w-3xl mx-auto">
             <Button
               onClick={placeOrder}
               disabled={placing}
-              className="w-full bg-primary text-primary-foreground hover:bg-primary/90 h-14 rounded-2xl text-base font-bold shadow-xl "
+              className="w-full bg-primary text-primary-foreground hover:bg-primary/90 h-14 rounded-2xl text-base font-bold shadow-xl"
             >
               {placing ? (
                 <><Loader2 className="w-5 h-5 animate-spin mr-2" /> {t(lang, "Placing Order...", "अर्डर राख्दै...")}</>

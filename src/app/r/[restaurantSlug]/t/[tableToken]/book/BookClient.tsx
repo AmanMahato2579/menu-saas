@@ -406,19 +406,19 @@ export default function BookClient({ restaurant, tableToken = "", sessionId = nu
   }
 
   return (
-    <div className="min-h-screen bg-muted/40 pb-16">
-      <header className="sticky top-0 z-30 bg-card border-b border-border px-4 py-3 flex items-center gap-3">
-        <Link href={baseUrl} className="w-9 h-9 rounded-lg border border-border flex items-center justify-center text-muted-foreground hover:bg-muted/40">
+    <div className="min-h-screen customer-surface pb-16">
+      <header className="sticky top-0 z-30 border-b border-border/70 bg-card/80 backdrop-blur-xl px-4 py-3 flex items-center gap-3">
+        <Link href={baseUrl} className="w-10 h-10 rounded-full border border-border bg-card/80 flex items-center justify-center text-muted-foreground hover:bg-muted/60 transition-colors shadow-sm">
           <ArrowLeft className="w-4 h-4" />
         </Link>
         <div className="flex-1 min-w-0">
-          <p className="font-bold text-foreground truncate">{t(lang, "Book Services", "सेवा बुक गर्नुहोस्")}</p>
-          <p className="text-xs text-muted-foreground truncate">{restaurant.name}</p>
+          <p className="text-[11px] uppercase tracking-[0.16em] text-muted-foreground font-semibold truncate">{restaurant.name}</p>
+          <p className="font-bold text-foreground truncate leading-tight">{t(lang, "Book Services", "सेवा बुक गर्नुहोस्")}</p>
         </div>
         <LanguageToggle lang={lang} onChange={() => setLang(lang === "EN" ? "NEP" : "EN")} variant="light" />
       </header>
 
-      <main className="max-w-lg mx-auto px-4 pt-5 space-y-6">
+      <main className="max-w-4xl mx-auto px-4 pt-6 space-y-6">
         {/* Read-only / information-only notice */}
         {readOnly && (
           <div className="rounded-2xl border border-teal-200 bg-teal-50 p-4 flex items-start gap-3">

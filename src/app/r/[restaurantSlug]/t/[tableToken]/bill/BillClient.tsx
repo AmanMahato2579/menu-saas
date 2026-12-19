@@ -45,20 +45,21 @@ export default function BillClient({ restaurant, table, orders, subtotal, taxAmo
   const [lang, setLang] = useCustomerLanguage(restaurant.id, restaurant.language ?? "EN");
 
   return (
-    <div className="min-h-screen bg-muted/40 pb-8">
+    <div className="min-h-screen customer-surface pb-10">
       {/* Header */}
-      <div className="bg-card border-b sticky top-0 z-30">
-        <div className="max-w-lg mx-auto px-4 py-4 flex items-center gap-3">
+      <div className="sticky top-0 z-30 border-b border-border/70 bg-card/80 backdrop-blur-xl">
+        <div className="max-w-3xl mx-auto px-4 py-4 flex items-center gap-3">
           <Link href={baseUrl}>
-            <button className="w-9 h-9 rounded-full border flex items-center justify-center hover:bg-muted/40">
+            <button className="w-10 h-10 rounded-full border border-border bg-card/80 flex items-center justify-center hover:bg-muted/60 transition-colors shadow-sm">
               <ArrowLeft className="w-4 h-4" />
             </button>
           </Link>
           <div>
-            <h1 className="font-bold text-foreground flex items-center gap-2">
+            <p className="text-[11px] uppercase tracking-[0.16em] text-muted-foreground font-semibold">{restaurant.name}</p>
+            <h1 className="font-bold text-foreground flex items-center gap-2 text-lg leading-tight">
               <Receipt className="w-4 h-4 text-primary-text" /> {t(lang, "Your Bill", "तपाईंको बिल")}
             </h1>
-            <p className="text-xs text-muted-foreground">{t(lang, `Table ${table.tableNumber}`, `टेबल ${table.tableNumber}`)} · {restaurant.name}</p>
+            <p className="text-xs text-muted-foreground">{t(lang, `Table ${table.tableNumber}`, `टेबल ${table.tableNumber}`)}</p>
           </div>
           <div className="ml-auto">
             <LanguageToggle lang={lang} onChange={setLang} variant="light" />
@@ -66,16 +67,19 @@ export default function BillClient({ restaurant, table, orders, subtotal, taxAmo
         </div>
       </div>
 
-      <div className="max-w-lg mx-auto px-4 pt-4 space-y-4">
+      <div className="max-w-3xl mx-auto px-4 pt-6 space-y-4">
         {/* Restaurant Header */}
-        <div className="bg-card rounded-2xl p-5 shadow-sm border text-center">
-          {restaurant.logoUrl && (
-            <img src={restaurant.logoUrl} alt="" className="w-14 h-14 rounded-2xl mx-auto mb-2 object-cover" />
+        <div className="bg-card/95 backdrop-blur rounded-3xl p-6 shadow-sm border border-border text-center relative overflow-hidden">
+          <div className="absolute inset-x-0 top-0 h-1 menu-hero-gradient" />
+          {restaurant.logoUrl ? (
+            <img src={restaurant.logoUrl} alt="" className="w-16 h-16 rounded-2xl mx-auto mb-3 object-cover shadow-md ring-1 ring-border" />
+          ) : (
+            <div className="w-16 h-16 rounded-2xl mx-auto mb-3 bg-primary/10 flex items-center justify-center text-2xl">🍽️</div>
           )}
-          <h2 className="font-bold text-foreground text-lg">{restaurant.name}</h2>
-          <p className="text-muted-foreground text-sm">{t(lang, `Table ${table.tableNumber}`, `टेबल ${table.tableNumber}`)}</p>
-          <div className="w-full border-t border-dashed my-3" />
-          <p className="text-xs text-muted-foreground uppercase tracking-wider">{t(lang, "Bill / Receipt", "बिल / रसिद")}</p>
+          <h2 className="font-bold text-foreground text-xl tracking-tight">{restaurant.name}</h2>
+          <p className="text-muted-foreground text-sm mt-0.5">{t(lang, `Table ${table.tableNumber}`, `टेबल ${table.tableNumber}`)}</p>
+          <div className="w-full border-t border-dashed border-border my-4" />
+          <p className="text-xs text-muted-foreground uppercase tracking-[0.2em] font-semibold">{t(lang, "Bill / Receipt", "बिल / रसिद")}</p>
         </div>
 
         {/* Orders & Items */}

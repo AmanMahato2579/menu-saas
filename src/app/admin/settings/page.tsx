@@ -25,7 +25,7 @@ export default async function SettingsPage() {
           {t(lang, "Update your restaurant information", "आफ्नो रेस्टुरेन्टको जानकारी अपडेट गर्नुहोस्")}
         </p>
       </div>
-      <SettingsClient restaurant={JSON.parse(JSON.stringify(restaurant))} />
+      <SettingsClient restaurant={JSON.parse(JSON.stringify(restaurant))} redirectTo="/admin" />
     </div>
   );
 }

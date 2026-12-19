@@ -28,6 +28,8 @@ const settingsSchema = z.object({
   openingHours: z.string().optional(),
   language: z.enum(["EN", "NEP"]).default("EN"),
   logoUrl: z.string().url().optional().or(z.literal("")),
+  wifiName: z.string().max(100).optional(),
+  wifiPassword: z.string().max(100).optional(),
   taxRate: z.coerce.number().min(0).max(100).default(0),
   isTaxEnabled: z.boolean().default(false),
   serviceChargeRate: z.coerce.number().min(0).max(100).default(0),
@@ -49,6 +51,8 @@ interface Restaurant {
   openingHours: string | null;
   language: string;
   logoUrl: string | null;
+  wifiName: string | null;
+  wifiPassword: string | null;
   taxRate: number;
   isTaxEnabled: boolean;
   serviceChargeRate: number;
@@ -59,9 +63,10 @@ interface Restaurant {
 
 interface Props {
   restaurant: Restaurant;
+  redirectTo?: string;
 }
 
-export default function SettingsClient({ restaurant }: Props) {
+export default function SettingsClient({ restaurant, redirectTo = "/admin" }: Props) {
   const router = useRouter();
   const { toast } = useToast();
   const lang = restaurant.language ?? "EN";
@@ -76,6 +81,8 @@ export default function SettingsClient({ restaurant }: Props) {
       openingHours: restaurant.openingHours ?? "",
       language: (restaurant.language ?? "EN") as "EN" | "NEP",
       logoUrl: restaurant.logoUrl ?? "",
+      wifiName: restaurant.wifiName ?? "",
+      wifiPassword: restaurant.wifiPassword ?? "",
       taxRate: restaurant.taxRate ?? 0,
       isTaxEnabled: restaurant.isTaxEnabled ?? false,
       serviceChargeRate: restaurant.serviceChargeRate ?? 0,
@@ -136,10 +143,16 @@ export default function SettingsClient({ restaurant }: Props) {
     const res = await fetch("/api/admin/settings", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...data, logoUrl: data.logoUrl || null }),
+      body: JSON.stringify({
+        ...data,
+        logoUrl: data.logoUrl || null,
+        wifiName: data.wifiName?.trim() || null,
+        wifiPassword: data.wifiPassword?.trim() || null,
+      }),
     });
     if (res.ok) {
       toast({ title: "Settings saved!", variant: "success" });
+      router.push(redirectTo);
       router.refresh();
     } else {
       toast({ title: "Error saving settings", variant: "destructive" });
@@ -210,6 +223,17 @@ export default function SettingsClient({ restaurant }: Props) {
             <div className="space-y-1.5 sm:col-span-2">
               <Label>Logo URL</Label>
               <Input type="url" placeholder="https://example.com/logo.png" {...register("logoUrl")} />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label>WiFi Name (SSID)</Label>
+              <Input placeholder="Qevyra Guest" {...register("wifiName")} />
+              <p className="text-xs text-muted-foreground">Shown to customers when they scan the table QR (optional).</p>
+            </div>
+            <div className="space-y-1.5">
+              <Label>WiFi Password</Label>
+              <Input placeholder="welcome123" {...register("wifiPassword")} />
+              <p className="text-xs text-muted-foreground">Leave blank if you don&apos;t want to show a WiFi password.</p>
             </div>
 
             <div className="sm:col-span-2 pt-3 border-t">

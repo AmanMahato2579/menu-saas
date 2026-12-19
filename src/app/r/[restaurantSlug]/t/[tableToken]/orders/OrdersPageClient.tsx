@@ -96,21 +96,22 @@ export default function OrdersPageClient({ restaurant, table, orders: initialOrd
   const preparing = allItems.filter((i) => i.status === "PREPARING").length;
 
   return (
-    <div className="min-h-screen bg-muted/40 pb-8">
-      <div className="bg-card border-b sticky top-0 z-30">
-        <div className="max-w-lg mx-auto px-4 py-4 flex items-center gap-3">
+    <div className="min-h-screen customer-surface pb-10">
+      <div className="sticky top-0 z-30 border-b border-border/70 bg-card/80 backdrop-blur-xl">
+        <div className="max-w-4xl mx-auto px-4 py-4 flex items-center gap-3">
           <Link href={baseUrl}>
-            <button className="w-9 h-9 rounded-full border flex items-center justify-center hover:bg-muted/40">
+            <button className="w-10 h-10 rounded-full border border-border bg-card/80 flex items-center justify-center hover:bg-muted/60 transition-colors shadow-sm">
               <ArrowLeft className="w-4 h-4" />
             </button>
           </Link>
           <div>
-            <h1 className="font-bold text-foreground">{t(lang, "My Orders", "मेरा अर्डरहरू")}</h1>
-            <p className="text-xs text-muted-foreground">{t(lang, `Table ${table.tableNumber}`, `टेबल ${table.tableNumber}`)} · {restaurant.name}</p>
+            <p className="text-[11px] uppercase tracking-[0.16em] text-muted-foreground font-semibold">{restaurant.name}</p>
+            <h1 className="font-bold text-foreground text-lg leading-tight">{t(lang, "My Orders", "मेरा अर्डरहरू")}</h1>
+            <p className="text-xs text-muted-foreground">{t(lang, `Table ${table.tableNumber}`, `टेबल ${table.tableNumber}`)}</p>
           </div>
-          <div className="ml-auto flex items-center gap-2">
+          <div className="ml-auto flex items-center gap-3">
             <LanguageToggle lang={lang} onChange={setLang} variant="light" />
-            <span className="flex items-center gap-1 text-xs text-[#15803D]">
+            <span className="flex items-center gap-1.5 text-xs text-[#15803D] bg-[#DCFCE7] border border-[#BBF7D0] px-2.5 py-1 rounded-full">
               <span className="w-1.5 h-1.5 bg-[#15803D] rounded-full animate-pulse" />
               {t(lang, "Live", "प्रत्यक्ष")}
             </span>
@@ -118,7 +119,7 @@ export default function OrdersPageClient({ restaurant, table, orders: initialOrd
         </div>
       </div>
 
-      <div className="max-w-lg mx-auto px-4 pt-4 space-y-4">
+      <div className="max-w-4xl mx-auto px-4 pt-6 space-y-4">
         {movedTo && (
           <Link
             href={`${movedTo.redirectPath}/orders`}
@@ -133,20 +134,20 @@ export default function OrdersPageClient({ restaurant, table, orders: initialOrd
         )}
         {/* Live summary */}
         {visibleOrders.length > 0 && (
-          <div className="bg-card rounded-2xl border border-border shadow-sm p-4 flex items-center justify-between">
+          <div className="bg-card/90 backdrop-blur rounded-2xl border border-border shadow-sm p-5 flex items-center justify-between">
             <div className="text-center flex-1">
-              <p className="text-2xl font-black text-sky-600">{awaiting}</p>
-              <p className="text-[11px] text-muted-foreground font-medium">{t(lang, "Not started", "सुरु नभएको")}</p>
+              <p className="text-3xl font-black text-sky-600">{awaiting}</p>
+              <p className="text-[11px] text-muted-foreground font-medium mt-1">{t(lang, "Not started", "सुरु नभएको")}</p>
             </div>
             <div className="text-center flex-1 border-x border-border">
-              <p className="text-2xl font-black text-primary-text">{preparing}</p>
-              <p className="text-[11px] text-muted-foreground font-medium">{t(lang, "In the kitchen", "किचनमा")}</p>
+              <p className="text-3xl font-black text-primary-text">{preparing}</p>
+              <p className="text-[11px] text-muted-foreground font-medium mt-1">{t(lang, "In the kitchen", "किचनमा")}</p>
             </div>
             <div className="text-center flex-1">
-              <p className="text-2xl font-black text-[#15803D]">
+              <p className="text-3xl font-black text-[#15803D]">
                 {allItems.filter((i) => i.status === "SERVED").length}
               </p>
-              <p className="text-[11px] text-muted-foreground font-medium">{t(lang, "Served", "सेवा गरियो")}</p>
+              <p className="text-[11px] text-muted-foreground font-medium mt-1">{t(lang, "Served", "सेवा गरियो")}</p>
             </div>
           </div>
         )}
