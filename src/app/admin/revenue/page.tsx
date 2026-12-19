@@ -289,7 +289,7 @@ export default async function RevenuePage({
               {
                 label: t(lang, "Bookings", "बुकिङ"),
                 amount: summary.bookingRevenue,
-                className: "bg-primary/10",
+                className: "bg-[#B45309]",
               },
             ].map((row) => {
               const percent = summary.total > 0 ? (row.amount / summary.total) * 100 : 0;
