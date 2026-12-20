@@ -18,6 +18,7 @@ import {
   CalendarCheck,
   Wallet,
   Package,
+  Star,
 } from "lucide-react";
 import InstallPWA from "./InstallPWA";
 import { BrandMark } from "./BrandMark";
@@ -75,6 +76,7 @@ export default function AdminSidebar({
           label: t(language, "Manage", "व्यवस्थापन"),
           items: [
             { href: `${basePath}/notifications`, label: t(language, "Notifications", "सूचनाहरू"), icon: Bell },
+            { href: "/rate-us", label: t(language, "Rate & Share", "मूल्याङ्कन र सेयर"), icon: Star },
             { href: `${basePath}/settings`, label: t(language, "Settings", "सेटिङहरू"), icon: Settings },
           ],
         },
@@ -111,6 +113,7 @@ export default function AdminSidebar({
           label: t(language, "Manage", "व्यवस्थापन"),
           items: [
             { href: "/admin/notifications", label: t(language, "Notifications", "सूचनाहरू"), icon: Bell },
+            { href: "/admin/reviews", label: t(language, "Rate & Share", "मूल्याङ्कन र सेयर"), icon: Star },
             { href: "/admin/settings", label: t(language, "Settings", "सेटिङहरू"), icon: Settings },
           ],
         },

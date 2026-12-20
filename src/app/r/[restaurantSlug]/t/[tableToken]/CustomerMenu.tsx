@@ -7,6 +7,8 @@ import { formatCurrency } from "@/lib/utils";
 import { t } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
 import MenuItemModal from "@/components/customer/MenuItemModal";
+import ReviewPanel from "@/components/reviews/ReviewPanel";
+import ShareAppCard from "@/components/reviews/ShareAppCard";
 import { useCustomerLanguage, LanguageToggle } from "@/hooks/use-customer-lang";
 import { ShoppingCart, BellRing, Loader2, AlertCircle, Receipt, ClipboardList, Phone, Copy, Check, X, CalendarCheck, Wifi, Info } from "lucide-react";
 import type { CartItem } from "@/types";
@@ -620,6 +622,12 @@ export default function CustomerMenu({ restaurant, table, tableSession, categori
             <span className="flex items-center gap-2"><BellRing className="w-5 h-5" /> {t(lang, "Call for assistance", "सहायता माग्नुहोस्")}</span><span className="text-xs">{calling ? t(lang, "Sending…", "पठाउँदै…") : t(lang, "Always available", "सधैं उपलब्ध")}</span>
           </button>
         </div>}
+
+        {/* Shared product feedback + referral cards. Same reviews are visible in admin. */}
+        <div className="px-4 mt-8 grid items-start gap-3 lg:grid-cols-2">
+          <ReviewPanel variant="compact" source="CUSTOMER" language={lang} />
+          <ShareAppCard variant="compact" language={lang} />
+        </div>
       </div>
 
       {/* Sticky Cart Button */}

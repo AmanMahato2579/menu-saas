@@ -73,6 +73,7 @@ model Restaurant {
   bookableServices       BookableService[]
   bookings               Booking[]
   payments               Payment[]
+  reviews                Review[]
 
   @@index([slug])
 }
@@ -365,6 +366,27 @@ model Booking {
   @@index([serviceId, bookingDate, status])
 }
 
+// Product reviews are shared across the whole platform: a rating written from
+// a guest's QR menu and one written from an admin workspace appear in both
+// places. Each verified Google account owns at most one review; submitting
+// again updates that account's existing rating.
+model Review {
+  id           String       @id @default(cuid())
+  authorName   String
+  authorEmail  String       @unique
+  authorImage  String?
+  rating       Int
+  comment      String?
+  source       ReviewSource @default(CUSTOMER)
+  restaurantId String?
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+  restaurant   Restaurant?  @relation(fields: [restaurantId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([rating])
+}
+
 model PushSubscription {
   id           String     @id @default(cuid())
   restaurantId String
@@ -418,6 +440,11 @@ enum TableTransferType {
   MOVE
   SWAP
   MERGE
+}
+
+enum ReviewSource {
+  CUSTOMER
+  ADMIN
 }
 
 enum NotificationType {

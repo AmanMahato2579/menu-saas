@@ -7,6 +7,8 @@ import { t } from "@/lib/i18n";
 import Link from "next/link";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { buttonVariants } from "@/components/ui/button";
+import ReviewPanel from "@/components/reviews/ReviewPanel";
+import ShareAppCard from "@/components/reviews/ShareAppCard";
 import {
   ArrowRight,
   Armchair,
@@ -22,6 +24,7 @@ import {
   QrCode,
   Receipt,
   Sparkles,
+  Star,
   TrendingUp,
   Wallet,
   type LucideIcon,
@@ -347,6 +350,19 @@ export default async function AdminDashboard() {
             )}
           </CardContent>
         </Card>
+      </section>
+
+      <section aria-label={t(lang, "Rate us and share", "मूल्याङ्कन र सेयर")}>
+        <div className="mb-3 flex items-center gap-2">
+          <Star className="h-4 w-4 text-primary-text" aria-hidden="true" />
+          <h2 className="text-base font-semibold text-foreground font-heading">
+            {t(lang, "Rate us & Share", "मूल्याङ्कन र सेयर")}
+          </h2>
+        </div>
+        <div className="grid items-start gap-4 xl:grid-cols-2">
+          <ReviewPanel variant="compact" source="ADMIN" language={lang} />
+          <ShareAppCard variant="compact" language={lang} />
+        </div>
       </section>
 
       {setupRemaining.length > 0 && (
