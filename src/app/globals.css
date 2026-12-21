@@ -1,5 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700&display=swap');
-
 @import "tailwindcss";
 
 @theme {
@@ -528,9 +526,8 @@
 /* ── Customer menu aesthetic (velvet, same theme) ── */
 .menu-hero-gradient {
   background:
-    radial-gradient(120% 90% at 10% 0%, color-mix(in oklab, white 18%, transparent), transparent 55%),
-    radial-gradient(90% 70% at 90% 10%, color-mix(in oklab, var(--color-primary) 35%, #3B28D6 35%), transparent 60%),
-    linear-gradient(135deg, color-mix(in oklab, var(--color-primary) 82%, #12123A 18%) 0%, #2a1a6a 45%, #12123A 100%);
+    radial-gradient(70% 120% at 100% 0%, color-mix(in oklab, var(--color-primary) 14%, transparent), transparent 65%),
+    linear-gradient(135deg, color-mix(in oklab, var(--card) 96%, var(--color-primary) 4%) 0%, var(--background) 100%);
 }
 .customer-surface {
   background-color: var(--background);

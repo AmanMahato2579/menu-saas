@@ -68,6 +68,8 @@ interface Props {
     canManageBookings: boolean;
     canManageOrders: boolean;
     canUseQrTables: boolean;
+    canUseCatalogue?: boolean;
+    canTakeOrders?: boolean;
   };
 }
 
@@ -185,6 +187,34 @@ export default function SettingsClient({ restaurant, redirectTo = "/admin", capa
 
   return (
     <div className="space-y-6">
+      {capabilities && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Enabled workspace modules</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-xs text-muted-foreground mb-3">
+              These modules are available to this business from its current plan and administrator overrides.
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              {[
+                ["Catalogue", capabilities.canUseCatalogue],
+                ["Ordering", capabilities.canTakeOrders || capabilities.canManageOrders],
+                ["Orders & checkout", capabilities.canManageOrders],
+                ["QR tables", capabilities.canUseQrTables],
+                ["Bookings", capabilities.canManageBookings],
+              ].map(([label, enabled]) => (
+                <div key={String(label)} className="flex items-center justify-between gap-3 rounded-lg border border-border px-3 py-2 text-sm">
+                  <span>{String(label)}</span>
+                  <span className={enabled ? "text-success" : "text-muted-foreground"}>
+                    {enabled ? "Enabled" : "Not enabled"}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      )}
     <form onSubmit={handleSubmit(onSubmit)}>
       <Card>
         <CardHeader>

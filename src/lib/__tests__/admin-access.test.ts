@@ -68,18 +68,18 @@ describe("admin capability helpers", () => {
     expect(canUseQrTables(ctx)).toBe(false);
   });
 
-  it("keeps restaurant order and table operations out of non-restaurant workspaces", () => {
+  it("allows generic ordering in non-restaurant workspaces but keeps QR tables restaurant-oriented", () => {
     const catalogueBusiness = ctxWith(
       ["digital_menu", "menu_management", "qr_tables", "ordering", "order_management"],
       true,
       "HANDICRAFT"
     );
     expect(canUseMenu(catalogueBusiness)).toBe(true);
-    expect(canTakeOrders(catalogueBusiness)).toBe(false);
-    expect(canManageOrders(catalogueBusiness)).toBe(false);
+    expect(canTakeOrders(catalogueBusiness)).toBe(true);
+    expect(canManageOrders(catalogueBusiness)).toBe(true);
     expect(canUseQrTables(catalogueBusiness)).toBe(false);
     expect(isAdminRouteAllowed("/admin/tables", catalogueBusiness)).toBe(false);
-    expect(isAdminRouteAllowed("/admin/orders", catalogueBusiness)).toBe(false);
+    expect(isAdminRouteAllowed("/admin/orders", catalogueBusiness)).toBe(true);
   });
 });
 

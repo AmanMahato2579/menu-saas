@@ -15,8 +15,13 @@ interface Props {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { restaurantSlug } = await params;
   const restaurant = await getRestaurantBySlug(restaurantSlug);
+  const surfaceName = restaurant?.accountType === "RESTAURANT"
+    ? "Menu"
+    : restaurant?.accountType === "BEAUTY_STUDIO"
+      ? "Services"
+      : "Catalogue";
   return {
-    title: restaurant ? `${restaurant.name} | Menu` : "Menu Not Found",
+    title: restaurant ? `${restaurant.name} | ${surfaceName}` : "Page Not Found",
     description: restaurant?.description ?? undefined,
   };
 }
@@ -46,9 +51,9 @@ export default async function SlugMenuPage({ params, searchParams }: Props) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center p-4 bg-muted">
         <div className="text-5xl mb-4">🔒</div>
-        <h1 className="text-2xl font-bold text-foreground mb-2">{t(lang, "Menu Unavailable", "मेनु उपलब्ध छैन")}</h1>
+        <h1 className="text-2xl font-bold text-foreground mb-2">{t(lang, "Page Unavailable", "पेज उपलब्ध छैन")}</h1>
         <p className="text-muted-foreground text-center max-w-sm">
-          {t(lang, "This restaurant's menu is currently unavailable. Please contact the administrator to open it.", "यो रेस्टुरेन्टको मेनु अहिले उपलब्ध छैन। खोल्नका लागि व्यवस्थापकलाई सम्पर्क गर्नुहोस्।")}
+          {t(lang, "This business page is currently unavailable. Please contact the business directly.", "यो व्यवसायको पेज अहिले उपलब्ध छैन। कृपया व्यवसायमा सीधै सम्पर्क गर्नुहोस्।")}
         </p>
       </div>
     );
@@ -69,12 +74,37 @@ export default async function SlugMenuPage({ params, searchParams }: Props) {
   const bookingOnly = showBooking && !showMenu;
   const isRestaurant = restaurant.accountType === "RESTAURANT";
   const hasRealWifi = Boolean(restaurant.wifiName?.trim() || restaurant.wifiPassword?.trim());
+  const surfaceLabel =
+    bookingOnly
+      ? t(lang, "Bookings", "बुकिङ")
+      : isRestaurant
+        ? t(lang, "Digital Menu", "डिजिटल मेनु")
+        : restaurant.accountType === "BEAUTY_STUDIO"
+          ? t(lang, "Services", "सेवाहरू")
+          : restaurant.accountType === "HANDICRAFT"
+            ? t(lang, "Products", "उत्पादन")
+            : restaurant.accountType === "RESORT" || restaurant.accountType === "POOL_HOUSE"
+              ? t(lang, "Packages & facilities", "प्याकेज र सुविधाहरू")
+              : t(lang, "Business Catalogue", "व्यवसायिक क्याटलग");
+  const surfaceIcon = bookingOnly ? "📅" : isRestaurant ? "🍽️" : "📦";
+  const catalogueItemIcon =
+    isRestaurant
+      ? "🍽️"
+      : restaurant.accountType === "BEAUTY_STUDIO"
+        ? "✂️"
+        : restaurant.accountType === "HANDICRAFT"
+          ? "🧵"
+            : restaurant.accountType === "POOL_HOUSE"
+              ? "🍽️"
+            : restaurant.accountType === "RESORT"
+              ? "🏨"
+            : "📦";
 
   return (
-    <div className="min-h-screen customer-surface pb-16">
+    <div className="min-h-screen customer-surface pb-[calc(4rem+env(safe-area-inset-bottom))]">
       {/* Hero */}
-      <div className="text-white px-4 pt-12 pb-10 relative menu-hero-gradient overflow-hidden">
-        <div className="absolute inset-0 opacity-20" style={{backgroundImage:"radial-gradient(circle at 20% 20%, white 0, transparent 35%), radial-gradient(circle at 80% 0%, white 0, transparent 28%)"}} />
+      <div className="text-foreground px-4 pt-8 pb-8 sm:pt-10 sm:pb-10 relative menu-hero-gradient overflow-hidden border-b border-border/70">
+        <div className="absolute inset-y-0 right-0 w-1/2 opacity-30 pointer-events-none" style={{backgroundImage:"radial-gradient(circle at 70% 30%, var(--color-primary) 0, transparent 42%)"}} />
         <div className="max-w-6xl mx-auto relative">
           <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-5">
             <div className="flex items-center gap-4">
@@ -85,28 +115,24 @@ export default async function SlugMenuPage({ params, searchParams }: Props) {
                   className="w-20 h-20 rounded-2xl object-cover shadow-2xl ring-2 ring-white/20"
                 />
               ) : (
-                <div className="w-20 h-20 rounded-2xl bg-white/15 backdrop-blur flex items-center justify-center text-4xl shadow-2xl ring-1 ring-white/20">
-                  {bookingOnly ? "📅" : "🍽️"}
+                <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-primary/10 border border-primary/15 flex items-center justify-center text-4xl">
+                  {surfaceIcon}
                 </div>
               )}
               <div>
-                <p className="text-white/70 text-xs font-semibold tracking-[0.18em] uppercase mb-1">
-                  {bookingOnly
-                    ? t(lang, "Reservations", "आरक्षण")
-                    : isRestaurant
-                      ? t(lang, "Digital Menu", "डिजिटल मेनु")
-                      : t(lang, "Business Catalogue", "व्यवसायिक क्याटलग")}
+                <p className="text-primary-text text-xs font-semibold tracking-[0.18em] uppercase mb-1">
+                  {surfaceLabel}
                 </p>
-                <h1 className="text-3xl sm:text-4xl font-bold tracking-tight">{restaurant.name}</h1>
+                <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-foreground">{restaurant.name}</h1>
                 {restaurant.description && (
-                  <p className="text-white/80 text-sm mt-2 max-w-2xl">{restaurant.description}</p>
+                  <p className="text-muted-foreground text-sm mt-2 max-w-2xl">{restaurant.description}</p>
                 )}
               </div>
             </div>
             <div className="flex items-center gap-2">
               <Link
                 href={toggleHref}
-                className="inline-flex items-center gap-2 text-sm px-4 py-2 rounded-full border border-white/25 text-white bg-white/10 hover:bg-white/20 backdrop-blur-sm transition-colors"
+                className="inline-flex items-center gap-2 text-sm px-4 py-2 rounded-full border border-border bg-card text-foreground hover:bg-muted transition-colors"
               >
                 <Languages className="w-4 h-4" />
                 {lang === "EN" ? "नेपाली" : "English"}
@@ -253,18 +279,20 @@ export default async function SlugMenuPage({ params, searchParams }: Props) {
                   {service.imageUrl ? (
                     <img src={service.imageUrl} alt={service.name} className="w-full h-40 object-cover" loading="lazy" />
                   ) : (
-                    <div className="w-full h-40 bg-gradient-to-br from-primary/10 to-primary/5 flex items-center justify-center text-4xl">📅</div>
+                    <div className="w-full h-40 bg-gradient-to-br from-primary/18 via-primary/8 to-muted flex items-center justify-center">
+                      <CalendarCheck className="w-12 h-12 text-primary-text" strokeWidth={1.5} />
+                    </div>
                   )}
                   <div className="p-4">
                     <div className="flex items-start justify-between gap-3">
                       <div>
-                        <p className="font-semibold text-foreground">{service.name}</p>
-                        {service.description && <p className="text-xs text-muted-foreground mt-1 line-clamp-2">{service.description}</p>}
+                        <p className="text-lg font-bold text-foreground">{service.name}</p>
+                        {service.description && <p className="text-sm text-muted-foreground mt-1 line-clamp-2">{service.description}</p>}
                       </div>
                       <span className="text-[10px] font-semibold px-2 py-1 rounded-full bg-primary/10 text-primary-text shrink-0">{service.type.replace("_", " ")}</span>
                     </div>
-                    <div className="mt-3 flex items-center justify-between gap-2">
-                      <p className="text-sm font-semibold text-primary-text">{t(lang, "View details", "विवरण हेर्नुहोस्")}</p>
+                    <div className="mt-4 pt-3 border-t border-border flex items-center justify-between gap-2">
+                      <p className="text-sm font-semibold text-primary-text">{t(lang, "View & book", "हेर्नुहोस् र बुक गर्नुहोस्")} →</p>
                       <span className="text-xs text-muted-foreground">{t(lang, "Up to", "सम्म")} {service.capacity} {t(lang, "guests", "अतिथि")}</span>
                     </div>
                   </div>
@@ -304,7 +332,7 @@ export default async function SlugMenuPage({ params, searchParams }: Props) {
                             loading="lazy"
                           />
                         ) : (
-                          <div className="w-24 sm:w-28 min-h-[120px] shrink-0 bg-gradient-to-br from-primary/10 to-primary/5 flex items-center justify-center text-2xl">🍽️</div>
+                          <div className="w-24 sm:w-28 min-h-[120px] shrink-0 bg-gradient-to-br from-primary/10 to-primary/5 flex items-center justify-center text-2xl">{catalogueItemIcon}</div>
                         )}
                         <div className="flex-1 p-4 flex flex-col justify-between min-w-0">
                           <div>

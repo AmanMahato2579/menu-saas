@@ -159,7 +159,8 @@ export function hasFeature(access: EffectiveAccess, feature: string): boolean {
 }
 
 export function canOrder(access: EffectiveAccess, accountType?: string | null): boolean {
-  return (accountType == null || accountType === "RESTAURANT") && hasFeature(access, "ordering");
+  void accountType;
+  return hasFeature(access, "ordering");
 }
 
 export function canBook(access: EffectiveAccess, bookingsEnabled: boolean): boolean {

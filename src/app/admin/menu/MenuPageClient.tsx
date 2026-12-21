@@ -498,7 +498,17 @@ export default function MenuPageClient({ categories, accountType }: Props) {
                                 />
                               ) : (
                                 <div className="w-12 h-12 rounded-lg bg-muted flex items-center justify-center shrink-0 text-muted-foreground text-xl">
-                                  {accountType === "RESTAURANT" ? "🍽️" : "📦"}
+                                  {accountType === "RESTAURANT"
+                                    ? "🍽️"
+                                    : accountType === "BEAUTY_STUDIO"
+                                      ? "✂️"
+                                      : accountType === "HANDICRAFT"
+                                        ? "🧵"
+                                        : accountType === "POOL_HOUSE"
+                                          ? "🍽️"
+                                          : accountType === "RESORT"
+                                            ? "🏨"
+                                            : "📦"}
                                 </div>
                               )}
 

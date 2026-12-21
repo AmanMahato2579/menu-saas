@@ -70,11 +70,22 @@ export function buildAdminNav(opts: {
   const showRevenue = ctx ? canSeeRevenue(ctx) : true;
   void canManageMenu; // menu_management is enforced inside menu pages/APIs.
 
+  const catalogueLabel =
+    ctx?.accountType === "RESTAURANT"
+      ? t(language, "Catalogue", "क्याटलग")
+      : ctx?.accountType === "BEAUTY_STUDIO"
+        ? t(language, "Services catalogue", "सेवा क्याटलग")
+        : ctx?.accountType === "HANDICRAFT"
+          ? t(language, "Products catalogue", "उत्पादन क्याटलग")
+          : ctx?.accountType === "RESORT" || ctx?.accountType === "POOL_HOUSE"
+            ? t(language, "Packages & facilities", "प्याकेज र सुविधाहरू")
+            : t(language, "Business catalogue", "व्यवसाय क्याटलग");
+
   const operations: NavItem[] = [];
   if (showOrdering) operations.push({ href: `${base}/service`, label: t(language, "Take Order", "अर्डर लिनुहोस्"), icon: HandPlatter, featureKey: "ordering" });
   if (showOrders) operations.push({ href: `${base}/orders`, label: t(language, "Orders", "अर्डरहरू"), icon: ClipboardList, featureKey: "order_management" });
   if (showTables) operations.push({ href: `${base}/tables`, label: t(language, "Tables", "टेबलहरू"), icon: QrCode, featureKey: "qr_tables" });
-  if (showMenu) operations.push({ href: `${base}/menu`, label: t(language, "Catalogue", "क्याटलग"), icon: UtensilsCrossed, featureKey: "digital_menu" });
+  if (showMenu) operations.push({ href: `${base}/menu`, label: catalogueLabel, icon: UtensilsCrossed, featureKey: "digital_menu" });
 
   const bookingsMoney: NavItem[] = [];
   if (showBookings) {
