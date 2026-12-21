@@ -36,7 +36,7 @@ export default async function RestaurantDetailPage({
 
   return (
     <RestaurantDetailClient
-      restaurant={JSON.parse(JSON.stringify(restaurant))}
+      business={JSON.parse(JSON.stringify(restaurant))}
       activity={JSON.parse(JSON.stringify(activity))}
       features={access.features}
     />

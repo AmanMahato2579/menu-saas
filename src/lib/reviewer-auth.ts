@@ -9,8 +9,8 @@ import { cookies } from "next/headers";
  * HttpOnly cookie instead, so review sign-in never grants workspace access.
  */
 
-export const REVIEWER_COOKIE = "qevyra_reviewer";
-export const REVIEW_STATE_COOKIE = "qevyra_review_state";
+export const REVIEWER_COOKIE = "qveyra_reviewer";
+export const REVIEW_STATE_COOKIE = "qveyra_review_state";
 
 const REVIEWER_MAX_AGE = 7 * 24 * 60 * 60; // 7 days
 const STATE_MAX_AGE = 10 * 60; // 10 minutes

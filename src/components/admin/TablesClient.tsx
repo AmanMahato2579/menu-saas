@@ -203,7 +203,7 @@ export default function TablesClient({ tables, restaurantSlug, restaurantId }: P
               <Link href={`https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(generateQRUrl(table.id, table.qrToken))}`} target="_blank" rel="noopener noreferrer">
                 <Button variant="outline" className="w-full" size="sm">
                   <QrCode className="w-4 h-4 mr-2" />
-                  View QR Code
+                  Preview QR
                 </Button>
               </Link>
 

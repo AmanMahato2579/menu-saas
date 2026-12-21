@@ -173,7 +173,7 @@ export default function SettingsClient({ restaurant, redirectTo = "/admin" }: Pr
     <form onSubmit={handleSubmit(onSubmit)}>
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Restaurant Information</CardTitle>
+          <CardTitle className="text-base">Business information</CardTitle>
         </CardHeader>
         <CardContent className="space-y-5">
           <div className="space-y-1.5">
@@ -196,7 +196,7 @@ export default function SettingsClient({ restaurant, redirectTo = "/admin" }: Pr
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1.5 sm:col-span-2">
-              <Label>Restaurant Name *</Label>
+              <Label>Business name *</Label>
               <Input placeholder="My Restaurant" {...register("name")} />
               {errors.name && <p className="text-[#DC2626] text-xs">{errors.name.message}</p>}
             </div>
@@ -338,7 +338,7 @@ export default function SettingsClient({ restaurant, redirectTo = "/admin" }: Pr
 
           <div className="pt-2 border-t">
             <p className="text-xs text-muted-foreground mb-3">
-              Restaurant slug (used in QR URLs):{" "}
+              Business slug (used in QR URLs):{" "}
               <code className="bg-muted px-1.5 py-0.5 rounded text-foreground">{restaurant.slug}</code>
             </p>
           </div>

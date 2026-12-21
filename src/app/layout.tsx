@@ -48,7 +48,7 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{
             __html: `
               try {
-                var t = localStorage.getItem('qevyra-theme');
+                var t = localStorage.getItem('Qveyra-theme');
                 if (t === 'dark' || t === 'light') document.documentElement.classList.add(t);
               } catch (e) {}
             `,

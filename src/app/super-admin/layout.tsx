@@ -9,7 +9,7 @@ export default async function SuperAdminLayout({ children }: { children: React.R
 
   const links = [
     { href: "/super-admin", label: "Overview", icon: LayoutDashboard, match: (p: string) => p === "/super-admin" },
-    { href: "/super-admin/restaurants", label: "Restaurants", icon: Building2, match: (p: string) => p.startsWith("/super-admin/restaurants") },
+    { href: "/super-admin/restaurants", label: "Businesses", icon: Building2, match: (p: string) => p.startsWith("/super-admin/restaurants") },
     { href: "/super-admin/plans", label: "Plans", icon: BadgeCheck, match: (p: string) => p.startsWith("/super-admin/plans") },
     { href: "/super-admin/settings", label: "Settings", icon: Settings, match: (p: string) => p.startsWith("/super-admin/settings") },
     { href: "/super-admin/activity", label: "Activity", icon: ScrollText, match: (p: string) => p.startsWith("/super-admin/activity") },
@@ -28,7 +28,7 @@ export default async function SuperAdminLayout({ children }: { children: React.R
             <div className="w-7 h-7 rounded-lg bg-[#7C3AED] flex items-center justify-center">
               <BadgeCheck className="w-4 h-4 text-white" />
             </div>
-            <span className="font-bold">Qevyra · Super Admin</span>
+            <span className="font-bold">Qveyra · Super Admin</span>
           </Link>
           <form action={async () => { "use server"; await signOut({ redirectTo: "/login" }); }}>
             <button type="submit" className="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-white/20 text-white/70 text-sm hover:border-red-500/40 hover:text-red-400 transition-colors">

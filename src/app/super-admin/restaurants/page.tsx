@@ -9,29 +9,29 @@ import {
   type RestaurantFilter,
 } from "@/lib/super-admin-filters";
 
-export const metadata = { title: "Restaurants – Super Admin" };
+export const metadata = { title: "Businesses – Super Admin" };
 export const dynamic = "force-dynamic";
 
 const FILTER_META: Record<RestaurantFilter, { label: string; emptyTitle: string; emptyMessage: string }> = {
   all: {
-    label: "All restaurants",
-    emptyTitle: "No restaurants yet",
-    emptyMessage: "Create your first restaurant to get started.",
+    label: "All businesses",
+    emptyTitle: "No businesses yet",
+    emptyMessage: "Create your first business to get started.",
   },
   active: {
     label: "Active now",
-    emptyTitle: "No active restaurants",
-    emptyMessage: "Every restaurant is currently switched off. Activate one to see it here.",
+    emptyTitle: "No active businesses",
+    emptyMessage: "Every business is currently switched off. Activate one to see it here.",
   },
   star: {
     label: "Star founding",
-    emptyTitle: "No restaurants have been starred yet",
-    emptyMessage: "Give a restaurant a star from its action buttons and it will show up here.",
+    emptyTitle: "No businesses have been starred yet",
+    emptyMessage: "Give a business a star from its action buttons and it will show up here.",
   },
   expired: {
     label: "Non-active/expired",
-    emptyTitle: "No expired or inactive restaurants",
-    emptyMessage: "Every restaurant is active and its subscription is up to date.",
+    emptyTitle: "No expired or inactive businesses",
+    emptyMessage: "Every business is active and its subscription is up to date.",
   },
 };
 
@@ -82,18 +82,18 @@ export default async function RestaurantsPage({ searchParams }: Props) {
 
   const bannerText = planName ? (
     <>
-      Showing restaurants on the <span className="font-semibold text-white">{planName}</span> plan
+      Showing businesses on the <span className="font-semibold text-white">{planName}</span> plan
     </>
   ) : (
     <>
-      Showing <span className="font-semibold text-white">{filterMeta.label}</span> restaurants
+      Showing <span className="font-semibold text-white">{filterMeta.label}</span> businesses
     </>
   );
 
   const emptyState = planName
     ? {
-        title: "No restaurants on this plan yet",
-        message: `Assign the ${planName} plan to a restaurant and it will show up here.`,
+        title: "No businesses on this plan yet",
+        message: `Assign the ${planName} plan to a business and it will show up here.`,
       }
     : { title: filterMeta.emptyTitle, message: filterMeta.emptyMessage };
 
@@ -101,9 +101,9 @@ export default async function RestaurantsPage({ searchParams }: Props) {
     <div className="space-y-6">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold">Restaurants</h1>
+          <h1 className="text-2xl font-bold">Businesses</h1>
           <p className="text-muted-foreground text-sm mt-1">
-            Onboard restaurants, manage subscriptions and packages, review usage and star assignments.
+            Onboard businesses, manage subscriptions and packages, review usage and star assignments.
           </p>
         </div>
         <BackButton fallbackHref="/super-admin" />
@@ -119,7 +119,7 @@ export default async function RestaurantsPage({ searchParams }: Props) {
       )}
 
       <SuperAdminClient
-        restaurants={JSON.parse(JSON.stringify(rows))}
+        businesses={JSON.parse(JSON.stringify(rows))}
         plans={JSON.parse(JSON.stringify(plans))}
         filtered={filter !== "all" || Boolean(planFilter)}
         emptyState={emptyState}

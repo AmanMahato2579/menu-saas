@@ -68,7 +68,7 @@ export default async function OverviewPage() {
   const o = await getOverview();
 
   const statCards = [
-    { label: "Total restaurants", value: o.restaurantCount, icon: Building2, color: "text-white", href: "/super-admin/restaurants?filter=all" },
+    { label: "Total businesses", value: o.restaurantCount, icon: Building2, color: "text-white", href: "/super-admin/restaurants?filter=all" },
     { label: "Active now", value: o.activeCount, icon: Building2, color: "text-green-400", href: "/super-admin/restaurants?filter=active" },
     { label: "Star founding", value: o.starCount, icon: StarIcon, color: "text-[#C4B5FD]", href: "/super-admin/restaurants?filter=star" },
     { label: "Non-active/expired", value: o.expiredCount, icon: AlertTriangle, color: "text-red-400", href: "/super-admin/restaurants?filter=expired" },
@@ -88,7 +88,7 @@ export default async function OverviewPage() {
               <Icon className={`w-5 h-5 ${color}`} />
             </div>
             <p className={`text-3xl font-bold mt-2 ${color}`}>{value}</p>
-            <p className="text-xs text-[#C4B5FD] mt-1">View restaurants →</p>
+            <p className="text-xs text-[#C4B5FD] mt-1">View businesses →</p>
           </Link>
         ))}
       </div>
@@ -100,7 +100,7 @@ export default async function OverviewPage() {
             <h2 className="font-bold">Founding Star customers</h2>
           </div>
           {o.starList.length === 0 ? (
-            <p className="text-sm text-white/60">No star-restaurants yet.</p>
+            <p className="text-sm text-white/60">No star businesses yet.</p>
           ) : (
             <div className="space-y-2">
               {o.starList.map((star) => (
@@ -177,7 +177,7 @@ export default async function OverviewPage() {
                 >
                   <span className={`text-xs px-2 py-0.5 rounded-full font-bold ${style.badge}`}>{style.label}</span>
                   <span className="text-lg font-bold">{item._count}</span>
-                  <span className="text-xs text-white/60">restaurants</span>
+                  <span className="text-xs text-white/60">businesses</span>
                 </Link>
               );
             })}

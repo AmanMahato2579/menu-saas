@@ -13,7 +13,7 @@ import { slugify, formatDateShort } from "@/lib/utils";
 import { planStyleVariant } from "@/lib/plan-catalog";
 import { BRAND_PALETTES } from "@/lib/brand";
 
-const restaurantSchema = z.object({
+const businessSchema = z.object({
   name: z.string().min(2, "Name too short"),
   ownerName: z.string().min(1, "Required"),
   ownerEmail: z.string().email("Invalid email"),
@@ -27,9 +27,9 @@ const restaurantSchema = z.object({
   starNumber: z.coerce.number().int().min(1).max(10).optional().nullable(),
 });
 
-type RestaurantForm = z.infer<typeof restaurantSchema>;
+type BusinessForm = z.infer<typeof businessSchema>;
 
-interface Restaurant {
+interface Business {
   id: string;
   name: string;
   slug: string;
@@ -62,7 +62,7 @@ interface PlanOption {
 }
 
 interface Props {
-  restaurants: Restaurant[];
+  businesses: Business[];
   plans: PlanOption[];
   /** True when the list is narrowed by a stat-card filter on the overview. */
   filtered?: boolean;
@@ -71,7 +71,7 @@ interface Props {
 
 const inputCls = "w-full bg-white/10 border border-white/20 text-white rounded-lg px-3 py-2 text-sm placeholder:text-white/50 focus:outline-none focus:ring-1 focus:ring-[#7C3AED]";
 
-function subscriptionInfo(r: Restaurant): { label: string; className: string } {
+function subscriptionInfo(r: Business): { label: string; className: string } {
   if (!r.isActive) return { label: "Inactive", className: "bg-red-500/20 text-red-400" };
   if (r.neverExpires) return { label: "Never expires", className: "bg-[#15803D]/20 text-green-400" };
   if (r.subscriptionExpiresAt) {
@@ -83,7 +83,7 @@ function subscriptionInfo(r: Restaurant): { label: string; className: string } {
   return { label: r.subscriptionStatus ?? "ACTIVE", className: "bg-white/10 text-white/70" };
 }
 
-export default function SuperAdminClient({ restaurants, plans, filtered = false, emptyState }: Props) {
+export default function SuperAdminClient({ businesses, plans, filtered = false, emptyState }: Props) {
   const router = useRouter();
   const selectablePlans = plans.filter((p) => p.isVisible && p.isActive);
   const defaultPlanId = selectablePlans[0]?.id ?? "";
@@ -92,20 +92,20 @@ export default function SuperAdminClient({ restaurants, plans, filtered = false,
   const [showForm, setShowForm] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
-  const [editing, setEditing] = useState<Restaurant | null>(null);
+  const [editing, setEditing] = useState<Business | null>(null);
   const [editSaving, setEditSaving] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
 
   const { register, handleSubmit, reset, watch, formState: { errors, isSubmitting } } =
-    useForm<RestaurantForm>({
-      resolver: zodResolver(restaurantSchema) as unknown as Resolver<RestaurantForm>,
+    useForm<BusinessForm>({
+      resolver: zodResolver(businessSchema) as unknown as Resolver<BusinessForm>,
       defaultValues: { tableCount: 0, plan: defaultPlanId, starNumber: null },
     });
 
   const name = watch("name");
 
   const usedStarNumbers = new Set(
-    restaurants.map((r) => r.starNumber).filter((n): n is number => n != null)
+    businesses.map((r) => r.starNumber).filter((n): n is number => n != null)
   );
   const freeStarNumbers = Array.from({ length: 10 }, (_, i) => i + 1).filter((n) => !usedStarNumbers.has(n));
 
@@ -126,7 +126,7 @@ export default function SuperAdminClient({ restaurants, plans, filtered = false,
   const toggleActive = async (id: string, current: boolean) => {
     const res = await patch(id, { isActive: !current });
     if (res.ok) {
-      toast({ title: current ? "Restaurant deactivated" : "Restaurant activated", variant: "success" });
+      toast({ title: current ? "Business deactivated" : "Business activated", variant: "success" });
       startTransition(() => router.refresh());
     } else {
       const err = await res.json();
@@ -155,7 +155,7 @@ export default function SuperAdminClient({ restaurants, plans, filtered = false,
     if (res.ok) startTransition(() => router.refresh());
   };
 
-  const assignNextStar = async (r: Restaurant) => {
+  const assignNextStar = async (r: Business) => {
     const used = usedStarNumbers;
     for (let n = 1; n <= 10; n++) {
       if (!used.has(n)) {
@@ -172,19 +172,19 @@ export default function SuperAdminClient({ restaurants, plans, filtered = false,
     toast({ title: "All 10 star numbers are taken", variant: "destructive", description: "Remove a star first." });
   };
 
-  const removeStar = async (r: Restaurant) => {
+  const removeStar = async (r: Business) => {
     const res = await patch(r.id, { starNumber: null });
     toast(res.ok ? { title: `Star #${r.starNumber} removed`, variant: "success" } : { title: "Could not remove star", variant: "destructive" });
     if (res.ok) startTransition(() => router.refresh());
   };
 
-  const deleteRestaurant = async (id: string) => {
+  const deleteBusiness = async (id: string) => {
     setDeletingId(id);
     const res = await fetch(`/api/super-admin/restaurants/${id}`, { method: "DELETE" });
     setDeletingId(null);
     setConfirmDelete(null);
     if (res.ok) {
-      toast({ title: "Restaurant deleted", variant: "success" });
+      toast({ title: "Business deleted", variant: "success" });
       startTransition(() => router.refresh());
     } else {
       const err = await res.json();
@@ -193,7 +193,7 @@ export default function SuperAdminClient({ restaurants, plans, filtered = false,
   };
 
   const resetPassword = async (id: string) => {
-    const password = window.prompt("Set a new temporary password for this restaurant owner (minimum 8 characters):");
+    const password = window.prompt("Set a new temporary password for this business owner (minimum 8 characters):");
     if (!password) return;
     if (password.length < 8) {
       toast({ title: "Password must be at least 8 characters", variant: "destructive" });
@@ -207,7 +207,7 @@ export default function SuperAdminClient({ restaurants, plans, filtered = false,
     toast(res.ok ? { title: "Owner password reset", variant: "success" } : { title: "Could not reset password", variant: "destructive" });
   };
 
-  const editRestaurant = async (event: React.FormEvent<HTMLFormElement>) => {
+  const editBusiness = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!editing) return;
     const form = new FormData(event.currentTarget);
@@ -236,16 +236,16 @@ export default function SuperAdminClient({ restaurants, plans, filtered = false,
     });
     setEditSaving(false);
     if (res.ok) {
-      toast({ title: "Restaurant updated", variant: "success" });
+      toast({ title: "Business updated", variant: "success" });
       startTransition(() => router.refresh());
       setEditing(null);
     } else {
       const err = await res.json();
-      toast({ title: "Could not update restaurant", variant: "destructive", description: JSON.stringify(err.error) });
+      toast({ title: "Could not update business", variant: "destructive", description: JSON.stringify(err.error) });
     }
   };
 
-  const onSubmit = async (data: RestaurantForm) => {
+  const onSubmit = async (data: BusinessForm) => {
     const res = await fetch("/api/super-admin/restaurants", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -273,24 +273,24 @@ export default function SuperAdminClient({ restaurants, plans, filtered = false,
       {/* Plain-language help for every button on this page. */}
       <div className="rounded-2xl border border-purple-500/20 bg-[#7C3AED]/5 p-5">
         <ul className="grid gap-2 text-sm text-white/70 sm:grid-cols-2">
-          <li><span className="text-white font-medium">Create Restaurant:</span> adds a new restaurant, its owner login and its QR tables.</li>
+          <li><span className="text-white font-medium">Create business:</span> adds a new business, its owner login and its QR tables.</li>
           <li><span className="text-white font-medium">Edit details:</span> opens the form to change the name, plan, tables and subscription.</li>
-          <li><span className="text-white font-medium">Activate / Deactivate:</span> turns the restaurant&apos;s public menu on or off.</li>
+          <li><span className="text-white font-medium">Activate / Deactivate:</span> turns the business&apos;s public menu on or off.</li>
           <li><span className="text-white font-medium">Enable / Disable bookings:</span> lets guests book services, or hides booking.</li>
           <li><span className="text-white font-medium">Extend 30 days:</span> adds 30 days to the subscription end date.</li>
           <li><span className="text-white font-medium">Give Star / Remove Star:</span> marks a founding customer or removes the mark.</li>
           <li><span className="text-white font-medium">Reset password:</span> sets a new login password for the owner.</li>
-          <li><span className="text-white font-medium">Delete:</span> permanently removes the restaurant and all its data.</li>
+          <li><span className="text-white font-medium">Delete:</span> permanently removes the business and all its data.</li>
         </ul>
       </div>
 
       {/* Create Form */}
       {showForm ? (
         <div className="bg-white/5 border border-white/10 rounded-2xl p-6">
-          <h2 className="text-lg font-bold mb-5">Create New Restaurant</h2>
+          <h2 className="text-lg font-bold mb-5">Create New Business</h2>
           <form onSubmit={handleSubmit(onSubmit)} className="grid grid-cols-2 gap-4">
             <div className="col-span-2 space-y-1">
-              <label className="text-sm text-white/70">Restaurant Name *</label>
+              <label className="text-sm text-white/70">Business Name *</label>
               <input {...register("name")} placeholder="Demo Momo House" className={inputCls} />
               {name && <p className="text-xs text-white/60">Slug: {slugify(name)}</p>}
               {errors.name && <p className="text-red-400 text-xs">{errors.name.message}</p>}
@@ -307,7 +307,7 @@ export default function SuperAdminClient({ restaurants, plans, filtered = false,
             </div>
             <div className="space-y-1">
               <label className="text-sm text-white/70">Owner Email *</label>
-              <input type="email" {...register("ownerEmail")} placeholder="owner@restaurant.com" className={inputCls} />
+              <input type="email" {...register("ownerEmail")} placeholder="owner@business.com" className={inputCls} />
               {errors.ownerEmail && <p className="text-red-400 text-xs">{errors.ownerEmail.message}</p>}
             </div>
             <div className="space-y-1">
@@ -329,7 +329,7 @@ export default function SuperAdminClient({ restaurants, plans, filtered = false,
                 ))}
               </select>
               <p className="text-xs text-white/60">
-                Plans control what this restaurant can do. Create or rename them in Plans &amp; Pricing.
+                Plans control what this business can do. Create or rename them in Plans &amp; Pricing.
               </p>
             </div>
             <div className="space-y-1">
@@ -365,7 +365,7 @@ export default function SuperAdminClient({ restaurants, plans, filtered = false,
               <button type="submit" disabled={isSubmitting}
                 className="flex items-center gap-2 px-6 py-2.5 bg-[#7C3AED] hover:bg-[#6D28D9] text-white rounded-lg font-medium text-sm transition-colors disabled:opacity-50">
                 {isSubmitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
-                Create Restaurant
+                Create business
               </button>
               <button type="button" onClick={() => { setShowForm(false); reset({ tableCount: 0, plan: defaultPlanId, starNumber: null }); }}
                 className="px-6 py-2.5 border border-white/20 text-white/70 rounded-lg text-sm hover:border-white/40 transition-colors">
@@ -377,41 +377,41 @@ export default function SuperAdminClient({ restaurants, plans, filtered = false,
       ) : (
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <p className="text-sm text-white/60">
-            {restaurants.length} restaurant{restaurants.length === 1 ? "" : "s"}
+            {businesses.length} business{businesses.length === 1 ? "" : "s"}
             {filtered ? " match this filter" : " on the platform"}
           </p>
           <button onClick={() => setShowForm(true)}
             className="flex items-center gap-2 px-5 py-2.5 bg-[#7C3AED] hover:bg-[#6D28D9] text-white rounded-xl font-medium text-sm transition-colors">
             <Plus className="w-4 h-4" />
-            Create Restaurant
+            Create business
           </button>
         </div>
       )}
 
-      {/* Restaurants List */}
-      {restaurants.length === 0 ? (
+      {/* Businesses list */}
+      {businesses.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-white/15 bg-white/5 px-6 py-14 text-center">
           <div className="w-12 h-12 mx-auto rounded-xl bg-[#7C3AED]/20 flex items-center justify-center">
             <Building2 className="w-6 h-6 text-[#C4B5FD]" />
           </div>
           <h2 className="mt-4 text-lg font-semibold text-white">
-            {emptyState?.title ?? "No restaurants yet"}
+            {emptyState?.title ?? "No businesses yet"}
           </h2>
           <p className="mt-1 text-sm text-white/60 max-w-md mx-auto">
-            {emptyState?.message ?? "Create your first restaurant to get started."}
+            {emptyState?.message ?? "Create your first business to get started."}
           </p>
         </div>
       ) : (
       <div className="space-y-3">
-        {restaurants.map((r) => {
+        {businesses.map((r) => {
           const planStyle = planStyleVariant(r.plan, r.planName);
           const sub = subscriptionInfo(r);
           return (
             <div key={r.id} className="bg-white/5 border border-white/10 rounded-xl p-5">
               {editing?.id === r.id && (
-                <form onSubmit={editRestaurant} className="mb-4 grid grid-cols-1 md:grid-cols-2 gap-3 rounded-xl border border-purple-500/30 bg-[#7C3AED]/10 p-4">
-                  <p className="md:col-span-2 text-sm font-semibold text-purple-200">Edit restaurant details &amp; subscription</p>
-                  <input name="name" defaultValue={r.name} required className={inputCls} placeholder="Restaurant name" />
+                <form onSubmit={editBusiness} className="mb-4 grid grid-cols-1 md:grid-cols-2 gap-3 rounded-xl border border-purple-500/30 bg-[#7C3AED]/10 p-4">
+                  <p className="md:col-span-2 text-sm font-semibold text-purple-200">Edit business details &amp; subscription</p>
+                  <input name="name" defaultValue={r.name} required className={inputCls} placeholder="Business name" />
                   <input name="phone" defaultValue={r.phone ?? ""} className={inputCls} placeholder="Phone" />
                   <input name="address" defaultValue={r.address ?? ""} className={inputCls} placeholder="Address" />
                   <input name="tableLimit" type="number" min="1" max="200" defaultValue={r.tableLimit} required className={inputCls} placeholder="QR table limit" />
@@ -459,8 +459,8 @@ export default function SuperAdminClient({ restaurants, plans, filtered = false,
                     </label>
                   </div>
                   <p className="md:col-span-2 text-xs text-purple-200/80">
-                    The limit controls the maximum number of QR tables the restaurant can create. Assigning a star number puts the
-                    restaurant on the STAR plan with an active, never-expiring subscription.
+                    The limit controls the maximum number of QR tables the business can create. Assigning a star number puts the
+                    business on the STAR plan with an active, never-expiring subscription.
                   </p>
                   <div className="md:col-span-2 flex gap-2">
                     <button disabled={editSaving} className="px-4 py-2 rounded-lg bg-[#7C3AED] text-sm font-medium text-white disabled:opacity-50">
@@ -476,7 +476,7 @@ export default function SuperAdminClient({ restaurants, plans, filtered = false,
                   <p className="text-red-300 text-sm font-medium">⚠️ Permanently delete <strong>{r.name}</strong> and all its data?</p>
                   <div className="flex gap-2 shrink-0">
                     <button
-                      onClick={() => deleteRestaurant(r.id)}
+                      onClick={() => deleteBusiness(r.id)}
                       disabled={deletingId === r.id}
                       className="px-3 py-1.5 bg-red-500 hover:bg-red-600 text-white rounded-lg text-xs font-medium flex items-center gap-1"
                     >
@@ -493,7 +493,7 @@ export default function SuperAdminClient({ restaurants, plans, filtered = false,
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <Link href={`/super-admin/restaurants/${r.id}`} className="font-semibold text-white hover:text-[#C4B5FD] transition-colors">
+                    <Link href={`/super-admin/businesses/${r.id}`} className="font-semibold text-white hover:text-[#C4B5FD] transition-colors">
                       {r.name}
                     </Link>
                     <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${r.isActive ? "bg-[#15803D]/20 text-green-400" : "bg-red-500/20 text-red-400"}`}>
@@ -532,7 +532,7 @@ export default function SuperAdminClient({ restaurants, plans, filtered = false,
                   </div>
                 </div>
                 <div className="flex flex-col gap-2 shrink-0">
-                  <Link href={`/super-admin/restaurants/${r.id}`} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-purple-500/40 text-[#C4B5FD] hover:bg-[#7C3AED]/10"><ExternalLink className="w-3.5 h-3.5" /> Manage</Link>
+                  <Link href={`/super-admin/businesses/${r.id}`} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-purple-500/40 text-[#C4B5FD] hover:bg-[#7C3AED]/10"><ExternalLink className="w-3.5 h-3.5" /> Manage</Link>
                   <button onClick={() => setEditing(r)} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-white/20 text-white/85 hover:bg-white/10"><Pencil className="w-3.5 h-3.5" /> Edit details</button>
                   <button
                     onClick={() => (r.starNumber != null ? removeStar(r) : assignNextStar(r))}

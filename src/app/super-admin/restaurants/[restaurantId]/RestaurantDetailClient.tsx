@@ -24,7 +24,7 @@ import { actionLabel } from "@/lib/activity";
 import { formatDateShort, formatDateTimeShort } from "@/lib/utils";
 import BackButton from "@/components/super-admin/BackButton";
 
-interface RestaurantUser {
+interface BusinessUser {
   id: string;
   name: string;
   email: string;
@@ -39,7 +39,7 @@ interface ActivityRow {
   createdAt: string;
 }
 
-interface RestaurantDetail {
+interface BusinessDetail {
   id: string;
   name: string;
   slug: string;
@@ -61,17 +61,17 @@ interface RestaurantDetail {
   tableLimit: number;
   bookingsEnabled: boolean;
   createdAt: string;
-  users: RestaurantUser[];
+  users: BusinessUser[];
   _count: { tables: number; users: number; orders: number; bookings: number };
 }
 
 interface Props {
-  restaurant: RestaurantDetail;
+  business: BusinessDetail;
   activity: ActivityRow[];
   features: Record<string, boolean>;
 }
 
-function subscriptionInfo(r: RestaurantDetail): { label: string; className: string } {
+function subscriptionInfo(r: BusinessDetail): { label: string; className: string } {
   if (!r.isActive) return { label: "Inactive", className: "bg-red-500/20 text-red-400" };
   if (r.neverExpires) return { label: "Never expires", className: "bg-[#15803D]/20 text-green-400" };
   if (r.subscriptionExpiresAt) {
@@ -90,7 +90,7 @@ function subscriptionInfo(r: RestaurantDetail): { label: string; className: stri
   return { label: r.subscriptionStatus ?? "ACTIVE", className: "bg-white/10 text-white/70" };
 }
 
-export default function RestaurantDetailClient({ restaurant: r, activity, features }: Props) {
+export default function BusinessDetailClient({ business: r, activity, features }: Props) {
   const router = useRouter();
   const { toast } = useToast();
   const [, startTransition] = useTransition();
@@ -131,7 +131,7 @@ export default function RestaurantDetailClient({ restaurant: r, activity, featur
   };
 
   const resetPassword = async () => {
-    const password = window.prompt("Set a new temporary password for this restaurant owner (minimum 8 characters):");
+    const password = window.prompt("Set a new temporary password for this business owner (minimum 8 characters):");
     if (!password) return;
     if (password.length < 8) {
       toast({ title: "Password must be at least 8 characters", variant: "destructive" });
@@ -150,12 +150,12 @@ export default function RestaurantDetailClient({ restaurant: r, activity, featur
     startTransition(() => router.refresh());
   };
 
-  const deleteRestaurant = async () => {
+  const deleteBusiness = async () => {
     setBusy(true);
     const res = await fetch(`/api/super-admin/restaurants/${r.id}`, { method: "DELETE" });
     setBusy(false);
     if (res.ok) {
-      toast({ title: "Restaurant deleted", variant: "success" });
+      toast({ title: "Business deleted", variant: "success" });
       router.push("/super-admin/restaurants");
     } else {
       const err = await res.json();
@@ -166,7 +166,7 @@ export default function RestaurantDetailClient({ restaurant: r, activity, featur
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-3">
-        <BackButton fallbackHref="/super-admin/restaurants" />
+        <BackButton fallbackHref="/super-admin/businesses" />
         <span className="text-sm text-white/70">{r.name}</span>
       </div>
 
@@ -237,7 +237,7 @@ export default function RestaurantDetailClient({ restaurant: r, activity, featur
             </p>
             <div className="flex gap-2 shrink-0">
               <button
-                onClick={deleteRestaurant}
+                onClick={deleteBusiness}
                 disabled={busy}
                 className="px-3 py-1.5 bg-red-500 hover:bg-red-600 text-white rounded-lg text-xs font-medium flex items-center gap-1"
               >
@@ -256,7 +256,7 @@ export default function RestaurantDetailClient({ restaurant: r, activity, featur
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 space-y-6">
-          {/* Feature access — the Restaurant-model equivalent of platform product grants */}
+          {/* Feature access — the Business-model equivalent of platform product grants */}
           <div className="bg-white/5 border border-white/10 rounded-2xl p-6">
             <div className="flex items-center justify-between mb-4 gap-3 flex-wrap">
               <h2 className="text-lg font-bold">Feature access</h2>
@@ -326,7 +326,7 @@ export default function RestaurantDetailClient({ restaurant: r, activity, featur
           <div className="bg-white/5 border border-white/10 rounded-2xl p-6">
             <h2 className="text-lg font-bold mb-4">Recent platform activity</h2>
             {activity.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No platform actions recorded for this restaurant yet.</p>
+              <p className="text-sm text-muted-foreground">No platform actions recorded for this business yet.</p>
             ) : (
               <div className="space-y-2">
                 {activity.map((a) => (

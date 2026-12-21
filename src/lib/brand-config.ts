@@ -1,20 +1,20 @@
 /**
- * Qevyra brand constants.
+ * Qveyra brand constants.
  * Keep brand-identifying strings in one place so swaps are a single change.
  * Items marked "DO NOT HARDCODE YET" in handoff are intentionally centralized here.
  */
 export const BRAND = {
-  name: "Qevyra",
+  name: "Qveyra",
   /** Spelled exactly as specified. */
-  wordmark: "Qevyra",
+  wordmark: "Qveyra",
   // TODO(brand): final tagline pending approval.
   tagline: "Digitalization, made simple.",
   // TODO(brand): product names may still change.
   products: {
-    web: "Qevyra Web",
-    track: "Qevyra Track",
-    book: "Qevyra Book",
-    menu: "Qevyra Menu",
+    web: "Qveyra Web",
+    track: "Qveyra Track",
+    book: "Qveyra Book",
+    menu: "Qveyra Menu",
   },
   // TODO(brand): final domain/social/contact pending.
   domain: "",
@@ -31,7 +31,7 @@ export const BRAND = {
 } as const;
 
 export const BRAND_META = {
-  title: "Qevyra – Digitalization, made simple",
+  title: "Qveyra – Digitalization, made simple",
   description:
-    "Qevyra builds websites for service businesses and adds simple tools for order tracking and booking, so customers get updates without calling and your team saves time.",
+    "Qveyra builds websites for service businesses and adds simple tools for order tracking and booking, so customers get updates without calling and your team saves time.",
 } as const;
