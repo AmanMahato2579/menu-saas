@@ -520,7 +520,7 @@ export default function SuperAdminClient({ businesses, plans, filtered = false, 
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <Link href={`/super-admin/businesses/${r.id}`} className="font-semibold text-white hover:text-[#C4B5FD] transition-colors">
+                    <Link href={`/super-admin/restaurants/${r.id}`} className="font-semibold text-white hover:text-[#C4B5FD] transition-colors">
                       {r.name}
                     </Link>
                     <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${r.isActive ? "bg-[#15803D]/20 text-green-400" : "bg-red-500/20 text-red-400"}`}>
@@ -560,7 +560,7 @@ export default function SuperAdminClient({ businesses, plans, filtered = false, 
                   </div>
                 </div>
                 <div className="flex flex-col gap-2 shrink-0">
-                  <Link href={`/super-admin/businesses/${r.id}`} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-purple-500/40 text-[#C4B5FD] hover:bg-[#7C3AED]/10"><ExternalLink className="w-3.5 h-3.5" /> Manage</Link>
+                  <Link href={`/super-admin/restaurants/${r.id}`} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-purple-500/40 text-[#C4B5FD] hover:bg-[#7C3AED]/10"><ExternalLink className="w-3.5 h-3.5" /> Manage</Link>
                   <button onClick={() => setEditing(r)} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-white/20 text-white/85 hover:bg-white/10"><Pencil className="w-3.5 h-3.5" /> Edit details</button>
                   <button
                     onClick={() => (r.starNumber != null ? removeStar(r) : assignNextStar(r))}

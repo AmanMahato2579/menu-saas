@@ -7,7 +7,7 @@ interface Props {
   searchParams: Promise<{ categoryId?: string }>;
 }
 
-export const metadata = { title: "Add Menu Item – Qevyra Admin" };
+export const metadata = { title: "Add Catalogue Item – Qveyra Admin" };
 
 export default async function NewMenuItemPage({ searchParams }: Props) {
   const params = await searchParams;
@@ -25,8 +25,8 @@ export default async function NewMenuItemPage({ searchParams }: Props) {
   return (
     <div className="max-w-2xl mx-auto space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-foreground">Add Menu Item</h1>
-        <p className="text-muted-foreground text-sm mt-1">Create a new item for your menu</p>
+        <h1 className="text-2xl font-bold text-foreground">Add Catalogue Item</h1>
+        <p className="text-muted-foreground text-sm mt-1">Create a new product, package, experience, or listing</p>
       </div>
       <MenuItemForm
         categories={JSON.parse(JSON.stringify(categories))}

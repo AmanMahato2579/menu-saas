@@ -19,7 +19,7 @@ export const FEATURE_CATALOG: FeatureDef[] = [
   { key: "ordering", label: "QR ordering", group: "ordering" },
   { key: "table_ordering", label: "Table ordering", group: "ordering" },
   { key: "order_management", label: "Order management", group: "ordering" },
-  { key: "kitchen_workflow", label: "Kitchen / order workflow", group: "ordering" },
+  { key: "kitchen_workflow", label: "Preparation / order workflow", group: "ordering" },
   { key: "order_history", label: "Order history", group: "ordering" },
   { key: "bookings", label: "Bookings", group: "operations" },
   { key: "membership_plans", label: "Membership / plan pricing", group: "operations" },

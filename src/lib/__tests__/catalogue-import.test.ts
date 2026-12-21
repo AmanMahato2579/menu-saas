@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseCatalogueText } from "@/lib/catalogue-import";
+import { CATALOGUE_IMPORT_TEMPLATE, parseCatalogueText } from "@/lib/catalogue-import";
 
 describe("parseCatalogueText", () => {
   it("parses category descriptions, prices, variants, and encoded image URLs", () => {
@@ -76,5 +76,39 @@ describe("parseCatalogueText", () => {
       priceOnRequest: true,
       imageUrl: "",
     });
+  });
+
+  it("parses the copyable universal template cleanly without errors", () => {
+    const result = parseCatalogueText(CATALOGUE_IMPORT_TEMPLATE);
+    expect(result.errors).toEqual([]);
+    expect(result.categories).toHaveLength(1);
+    expect(result.items).toHaveLength(1);
+    expect(result.items[0]).toMatchObject({
+      name: "Example Item Name",
+      categoryName: "SIGNATURE COLLECTION",
+      requiresPreparation: true,
+      isDraft: false,
+      isAvailable: true,
+    });
+  });
+
+  it("accepts both Needs Preparation and legacy Needs Kitchen Preparation", () => {
+    const modern = parseCatalogueText(`
+      Item 1: Custom Bouquet
+      Category | Flowers
+      Price | Rs. 800
+      Needs Preparation | ON
+    `);
+    const legacy = parseCatalogueText(`
+      Item 1: Legacy Item
+      Category | General
+      Price | Rs. 500
+      Needs Kitchen Preparation | ON
+    `);
+
+    expect(modern.errors).toEqual([]);
+    expect(modern.items[0].requiresPreparation).toBe(true);
+    expect(legacy.errors).toEqual([]);
+    expect(legacy.items[0].requiresPreparation).toBe(true);
   });
 });

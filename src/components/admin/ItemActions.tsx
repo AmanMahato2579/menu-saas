@@ -70,8 +70,8 @@ export default function ItemActions({ item, currency, lang = "EN", onChange }: I
   const quantityLabel =
     item.status === "NEW" && item.requiresPreparation !== false
       ? lang === "NEP"
-        ? "पकाउन सुरु गर्नुहोस्"
-        : "Start Cooking"
+        ? "तयारी सुरु गर्नुहोस्"
+        : "Start Preparing"
       : lang === "NEP"
         ? "सेवा गर्नुहोस्"
         : "Serve";
@@ -193,7 +193,7 @@ export default function ItemActions({ item, currency, lang = "EN", onChange }: I
               <div className="min-w-0">
                 <span className="text-xs font-semibold text-muted-foreground">{lang === "NEP" ? "मात्रा / घटाउनुहोस्" : "Quantity / Reduce"}</span>
                 {item.status === "PREPARING" && (
-                  <p className="text-[10px] text-[#B45309]">{lang === "NEP" ? "पकाउन सुरु गरिसकेपछि घटाउन मात्र मिल्छ" : "Already cooking — can only reduce"}</p>
+                  <p className="text-[10px] text-[#B45309]">{lang === "NEP" ? "तयारी सुरु भइसकेपछि घटाउन मात्र मिल्छ" : "Already preparing — can only reduce"}</p>
                 )}
               </div>
               <div className="flex items-center gap-2">
@@ -291,7 +291,7 @@ export default function ItemActions({ item, currency, lang = "EN", onChange }: I
 
       {item.status === "PREPARING" && (
         <div className="mt-1.5 flex items-center gap-1 text-[11px] font-medium text-primary-text">
-          <Flame className="w-3 h-3" /> {lang === "NEP" ? "किचनमा" : "In the kitchen"}
+          <Flame className="w-3 h-3" /> {lang === "NEP" ? "तयारीमा" : "Preparing"}
         </div>
       )}
     </div>

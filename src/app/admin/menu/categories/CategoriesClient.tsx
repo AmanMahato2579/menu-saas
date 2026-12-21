@@ -200,7 +200,7 @@ export default function CategoriesClient({ categories: initialCategories }: Prop
               <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
                 <div className="space-y-1.5">
                   <Label htmlFor="cat-name">Name *</Label>
-                  <Input id="cat-name" placeholder="e.g. Momo, Drinks" {...register("name")} />
+                  <Input id="cat-name" placeholder="e.g. Featured, Packages, Essentials" {...register("name")} />
                   {errors.name && <p className="text-[#DC2626] text-xs">{errors.name.message}</p>}
                 </div>
 

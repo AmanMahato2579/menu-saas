@@ -130,7 +130,7 @@ export default function MenuItemForm({ categories, defaultCategoryId, item, acco
       isAvailable: item?.isAvailable ?? true,
       hasSpicyOption: item?.hasSpicyOption ?? false,
       hasNoteOption: item?.hasNoteOption ?? true,
-      requiresPreparation: item?.requiresPreparation ?? true,
+      requiresPreparation: item?.requiresPreparation ?? false,
       foodType: normalizeFoodType(item?.foodType),
       variants: item?.variants?.map((variant) => ({
         name: variant.name,
@@ -196,7 +196,19 @@ export default function MenuItemForm({ categories, defaultCategoryId, item, acco
           {/* Name */}
           <div className="space-y-1.5">
             <Label htmlFor="name">Name *</Label>
-            <Input id="name" placeholder="e.g. Momo / Pizza" {...register("name")} />
+            <Input
+              id="name"
+              placeholder={
+                accountType === "RESTAURANT"
+                  ? "e.g. Momo, Iced Latte, Combo Set"
+                  : accountType === "BEAUTY_STUDIO"
+                    ? "e.g. Haircut, Facial Package, Manicure"
+                    : accountType === "HANDICRAFT"
+                      ? "e.g. Hand-carved Wooden Bowl, Pashmina Shawl"
+                      : "e.g. Product, Service, Package or Experience"
+              }
+              {...register("name")}
+            />
             {errors.name && <p className="text-[#DC2626] text-xs">{errors.name.message}</p>}
           </div>
 
@@ -205,9 +217,7 @@ export default function MenuItemForm({ categories, defaultCategoryId, item, acco
             <Label htmlFor="description">Description</Label>
             <Textarea
               id="description"
-              placeholder={accountType === "RESTAURANT"
-                ? "Describe the dish, portion, and what makes it special."
-                : "Describe what customers receive, what is included, and any important conditions."}
+              placeholder="Describe what customers receive, what is included, and any important details."
               rows={3}
               {...register("description")}
             />
@@ -218,36 +228,32 @@ export default function MenuItemForm({ categories, defaultCategoryId, item, acco
             <Select id="catalogueType" {...register("catalogueType")}>
               <option value="PRODUCT">Product</option>
               <option value="PACKAGE">Package</option>
-              <option value="EXPERIENCE">Experience</option>
+              <option value="EXPERIENCE">Experience / Service</option>
               <option value="FACILITY">Facility</option>
               <option value="INFORMATION">Information</option>
             </Select>
           </div>
 
-          {accountType !== "RESTAURANT" && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="space-y-1.5">
-                <Label htmlFor="unitLabel">Price unit</Label>
-                <Input id="unitLabel" placeholder="e.g. per person, per night, each" {...register("unitLabel")} />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="referenceCode">Reference code (optional)</Label>
-                <Input id="referenceCode" placeholder="e.g. QV-001" {...register("referenceCode")} />
-              </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="space-y-1.5">
+              <Label htmlFor="unitLabel">Price unit (optional)</Label>
+              <Input id="unitLabel" placeholder="e.g. each, per person, per session, per plate" {...register("unitLabel")} />
             </div>
-          )}
+            <div className="space-y-1.5">
+              <Label htmlFor="referenceCode">Reference code / SKU (optional)</Label>
+              <Input id="referenceCode" placeholder="e.g. QV-001" {...register("referenceCode")} />
+            </div>
+          </div>
 
           <div className="space-y-1.5">
             <Label htmlFor="specifications">Key details</Label>
             <Textarea
               id="specifications"
-              placeholder={accountType === "RESTAURANT"
-                ? "One detail per line, e.g. serving size or dietary note."
-                : "One detail per line, e.g. materials, duration, capacity, inclusions, or conditions."}
+              placeholder="One detail per line, e.g. size, material, duration, capacity, inclusions, or notes."
               rows={4}
               {...register("specifications")}
             />
-            <p className="text-xs text-muted-foreground">These details are shown on the public catalogue.</p>
+            <p className="text-xs text-muted-foreground">Shown on your public catalogue so customers can scan highlights quickly.</p>
           </div>
 
           {/* Price */}
@@ -292,9 +298,7 @@ export default function MenuItemForm({ categories, defaultCategoryId, item, acco
               <div>
                 <Label className="text-sm font-semibold">Item Variants (Optional)</Label>
                 <p className="text-xs text-muted-foreground mt-0.5">
-                  {accountType === "RESTAURANT"
-                    ? "Add portions or types such as Veg / Chicken, Half / Full, or Small / Large, each with its own price and food type."
-                    : "Add options such as sizes, packages, or tiers, each with its own price."}
+                  Add options such as sizes, tiers, durations, or packages, each with its own price.
                 </p>
               </div>
               <Button
@@ -313,7 +317,7 @@ export default function MenuItemForm({ categories, defaultCategoryId, item, acco
                 {variants.map((variant, index) => (
                   <div key={variant.id} className="flex flex-wrap sm:flex-nowrap items-center gap-2 bg-card p-2.5 rounded-lg border shadow-sm">
                     <Input
-                      placeholder="Variant Name (e.g. Veg Momo / Half)"
+                      placeholder="Option name (e.g. Small, Standard, VIP)"
                       {...register(`variants.${index}.name`)}
                       className="flex-1 min-w-[130px]"
                     />
@@ -353,7 +357,7 @@ export default function MenuItemForm({ categories, defaultCategoryId, item, acco
 
           {/* Image */}
           <div className="space-y-2">
-            <Label htmlFor="imageUrl">{accountType === "RESTAURANT" ? "Food Photo (optional)" : "Listing Image (optional)"}</Label>
+            <Label htmlFor="imageUrl">Photo / Image (optional)</Label>
             <div className="flex flex-col sm:flex-row gap-3 items-start">
               <div className="w-28 h-28 rounded-xl border border-border bg-muted/40 overflow-hidden flex items-center justify-center shrink-0">
                 {imageUrlValue ? (
@@ -423,25 +427,23 @@ export default function MenuItemForm({ categories, defaultCategoryId, item, acco
                 <p className="text-xs text-muted-foreground">Upload from your device (JPG/PNG/WEBP, max 5MB), or paste an image URL.</p>
               </div>
             </div>
-            {accountType !== "RESTAURANT" && (
-              <div className="flex items-center justify-between border-t pt-3">
-                <div>
-                  <p className="text-sm font-medium text-foreground">Featured listing</p>
-                  <p className="text-xs text-muted-foreground">Highlight this listing in the public catalogue</p>
-                </div>
-                <Switch
-                  checked={watch("isFeatured")}
-                  onCheckedChange={(val) => setValue("isFeatured", val)}
-                />
+            <div className="flex items-center justify-between border-t pt-3">
+              <div>
+                <p className="text-sm font-medium text-foreground">Featured listing</p>
+                <p className="text-xs text-muted-foreground">Highlight this listing in the public catalogue</p>
               </div>
-            )}
+              <Switch
+                checked={watch("isFeatured")}
+                onCheckedChange={(val) => setValue("isFeatured", val)}
+              />
+            </div>
           </div>
 
           {accountType === "RESTAURANT" && (
             <div className="space-y-1.5">
-              <Label htmlFor="ingredients">Ingredients</Label>
-              <Input id="ingredients" placeholder="e.g. Chicken, Flour, Spices" {...register("ingredients")} />
-              <p className="text-xs text-muted-foreground">Comma-separated ingredients</p>
+              <Label htmlFor="ingredients">Materials / Ingredients (optional)</Label>
+              <Input id="ingredients" placeholder="e.g. comma-separated details" {...register("ingredients")} />
+              <p className="text-xs text-muted-foreground">Comma-separated list shown on item details</p>
             </div>
           )}
 
@@ -532,9 +534,9 @@ export default function MenuItemForm({ categories, defaultCategoryId, item, acco
 
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-foreground">Draft — hidden from customers</p>
+                <p className="text-sm font-medium text-foreground">Save as draft (hidden from customers)</p>
                 <p className="text-xs text-muted-foreground">
-                  {isDraft ? "Keep this listing hidden until its details are verified." : "This listing can appear publicly when available."}
+                  {isDraft ? "Hidden from customers until you publish it." : "Published immediately when available."}
                 </p>
               </div>
               <Switch
@@ -556,27 +558,24 @@ export default function MenuItemForm({ categories, defaultCategoryId, item, acco
             </div>
             )}
 
-            {accountType === "RESTAURANT" && (
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-foreground">Special Instructions</p>
-                <p className="text-xs text-muted-foreground">Allow customers to add notes</p>
+                <p className="text-sm font-medium text-foreground">Customer Notes / Instructions</p>
+                <p className="text-xs text-muted-foreground">Allow customers to add special instructions</p>
               </div>
               <Switch
                 checked={hasNoteOption}
                 onCheckedChange={(val) => setValue("hasNoteOption", val)}
               />
             </div>
-            )}
 
-            {accountType === "RESTAURANT" && (
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-foreground">Needs Kitchen Preparation</p>
+                <p className="text-sm font-medium text-foreground">Needs Preparation</p>
                 <p className="text-xs text-muted-foreground">
                   {requiresPreparation
-                    ? "Requires cooking — staff serves it and it appears on the bill as cooking in progress."
-                    : "Ready-to-serve item — can be served instantly, no cooking needed."}
+                    ? "Requires preparation before handover — staff tracks it step by step in orders."
+                    : "Ready immediately — can be completed or handed over right away with no preparation step."}
                 </p>
               </div>
               <Switch
@@ -584,7 +583,6 @@ export default function MenuItemForm({ categories, defaultCategoryId, item, acco
                 onCheckedChange={(val) => setValue("requiresPreparation", val)}
               />
             </div>
-            )}
           </div>
 
           {/* Actions */}

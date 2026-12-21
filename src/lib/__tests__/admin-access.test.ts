@@ -148,7 +148,7 @@ describe("API feature guard", () => {
       ["/api/admin/menu/categories", "menu"],
       ["/api/admin/menu/items", "menu"],
       ["/api/admin/menu/categories/abc/variants/x", "menu"],
-      ["/api/admin/upload", "menu"],
+      ["/api/admin/upload", "upload"],
       ["/api/admin/booking-services/abc/plans", "bookings"],
       ["/api/admin/bookings/abc/status", "bookings"],
       ["/api/admin/tables/abc/orders", "orders"],

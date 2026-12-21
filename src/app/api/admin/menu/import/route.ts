@@ -57,7 +57,7 @@ const itemSchema = z.object({
 const importSchema = z.object({
   categories: z.array(categorySchema).min(1).max(30),
   items: z.array(itemSchema).min(1).max(100),
-  saveAsDraft: z.boolean().default(true),
+  saveAsDraft: z.boolean().default(false),
 });
 
 function normalizeName(value: string): string {

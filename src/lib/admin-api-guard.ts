@@ -43,6 +43,7 @@ export function assertFeature(ctx: AdminAccessContext, allowed: boolean, feature
 export type AdminApiCapability =
   | "menu-read"
   | "menu"
+  | "upload"
   | "bookings"
   | "tables"
   | "orders"
@@ -71,7 +72,7 @@ export function requiredAdminApiCapability(pathname: string, method?: string): A
     // Only an explicit GET is view-only. Every mutation needs management access.
     return m === "GET" ? "menu-read" : "menu";
   }
-  if (p.startsWith("/api/admin/upload")) return "menu";
+  if (p.startsWith("/api/admin/upload")) return "upload";
   if (p.startsWith("/api/admin/booking-services") || p.startsWith("/api/admin/bookings")) return "bookings";
 
   // These routes serve the Take Order / Orders workspaces. They operate on
@@ -109,8 +110,9 @@ export async function enforceAdminApiFeature(
   if (capability === "account") return null;
   if (capability === "menu-read") return assertFeature(ctx, canUseMenu(ctx), "Catalogue access");
   if (capability === "menu") return assertFeature(ctx, canManageMenu(ctx), "Catalogue management");
+  if (capability === "upload") return assertFeature(ctx, canManageMenu(ctx) || canBookings(ctx), "Media upload");
   if (capability === "bookings") return assertFeature(ctx, canBookings(ctx), "Bookings");
   if (capability === "tables") return assertFeature(ctx, canUseQrTables(ctx), "QR tables");
-  if (capability === "kitchen") return assertFeature(ctx, canUseKitchen(ctx), "Kitchen workflow");
+  if (capability === "kitchen") return assertFeature(ctx, canUseKitchen(ctx), "Preparation workflow");
   return assertFeature(ctx, canTakeOrders(ctx), "Ordering / order management");
 }

@@ -10,7 +10,10 @@ const serviceSchema = z.object({
   type: z.enum(["ROOM", "POOL", "TABLE_GAME", "ADVENTURE", "OTHER"]),
   description: z.string().max(1000).optional().nullable(),
   price: z.coerce.number().min(0).default(0),
-  imageUrl: z.string().url().optional().nullable().or(z.literal("")),
+  imageUrl: z.string().trim().max(2048).optional().nullable().or(z.literal("")).refine(
+    (v) => !v || v === "" || v.startsWith("/uploads/menu/") || /^https?:\/\//i.test(v),
+    "Image URL must be an HTTP(S) URL or an uploaded photo path"
+  ),
   capacity: z.coerce.number().int().min(1).max(500).default(2),
   venueCount: z.coerce.number().int().min(1).max(100).default(1),
   slotDurationMinutes: z.coerce.number().int().min(30).max(1440).default(60),

@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
-import { getRestaurantBySlug, getTableByToken, getActiveSession, getPublicMenu } from "@/lib/db";
-import { loadOperationalRestaurant, getEffectiveAccess, canOrder } from "@/lib/plans";
+import { getRestaurantBySlug, getTableByToken, getActiveSession, getPublicMenu, getBookableServices } from "@/lib/db";
+import { loadOperationalRestaurant, getEffectiveAccess, canOrder, canBook } from "@/lib/plans";
 import CustomerMenu from "./CustomerMenu";
 import type { Metadata } from "next";
 
@@ -67,6 +67,8 @@ export default async function MenuPage({ params, searchParams }: Props) {
   ]);
   const access = op ? await getEffectiveAccess(op) : null;
   const orderingEnabled = access ? canOrder(access, restaurant.accountType) : false;
+  const bookingEnabled = access && op ? canBook(access, op.bookingsEnabled) : false;
+  const bookableServices = bookingEnabled ? await getBookableServices(restaurant.id) : [];
 
   return (
     <CustomerMenu
@@ -74,6 +76,8 @@ export default async function MenuPage({ params, searchParams }: Props) {
       table={JSON.parse(JSON.stringify(table))}
       tableSession={session ? JSON.parse(JSON.stringify(session)) : null}
       categories={JSON.parse(JSON.stringify(categories))}
+      bookableServices={JSON.parse(JSON.stringify(bookableServices))}
+      bookingEnabled={bookingEnabled}
       orderingEnabled={orderingEnabled}
       bookingRequested={booked === "1"}
     />

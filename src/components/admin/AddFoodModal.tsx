@@ -139,7 +139,7 @@ export default function AddFoodModal({ open, onClose, tableId, tableNumber, curr
         {/* Header */}
         <div className="bg-primary text-primary-foreground px-5 py-4 flex items-center justify-between">
           <div>
-            <h2 className="text-lg font-extrabold">{t(lang, "Add Food", "खाना थप्नुहोस्")}</h2>
+            <h2 className="text-lg font-extrabold">{t(lang, "Add Items", "वस्तुहरू थप्नुहोस्")}</h2>
             <p className="text-xs text-orange-100">{t(lang, `Table ${tableNumber}`, `टेबल ${tableNumber}`)}</p>
           </div>
           <button onClick={onClose} className="w-9 h-9 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center">
@@ -168,7 +168,7 @@ export default function AddFoodModal({ open, onClose, tableId, tableNumber, curr
         <div className="flex-1 overflow-y-auto p-4 space-y-3">
           {!menu.length ? (
             <div className="text-center py-16 text-muted-foreground text-sm">
-              {t(lang, "No menu items available. Add items in the Menu section first.", "कुनै मेनु आइटम छैन। पहिले मेनु सेक्सनमा आइटमहरू थप्नुहोस्।")}
+              {t(lang, "No catalogue items available. Add items in the Catalogue section first.", "कुनै क्याटलग वस्तु छैन। पहिले क्याटलग सेक्सनमा वस्तुहरू थप्नुहोस्।")}
             </div>
           ) : (
             displayedCat?.menuItems.map((item) => {
