@@ -406,7 +406,7 @@ export default function BookClient({ restaurant, tableToken = "", sessionId = nu
   }
 
   return (
-    <div className="min-h-screen customer-surface pb-16">
+    <div className="min-h-screen customer-surface pb-[calc(4rem+env(safe-area-inset-bottom))]">
       <header className="sticky top-0 z-30 border-b border-border/70 bg-card/95 backdrop-blur-xl px-4 py-3 flex items-center gap-3">
         <Link href={baseUrl} aria-label={t(lang, "Back", "पछाडि")} className="w-10 h-10 rounded-full border border-border bg-card flex items-center justify-center text-muted-foreground hover:bg-muted transition-colors">
           <ArrowLeft className="w-4 h-4" />

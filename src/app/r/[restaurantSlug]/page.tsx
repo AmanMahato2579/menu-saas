@@ -101,7 +101,7 @@ export default async function SlugMenuPage({ params, searchParams }: Props) {
             : "📦";
 
   return (
-    <div className="min-h-screen customer-surface pb-16">
+    <div className="min-h-screen customer-surface pb-[calc(4rem+env(safe-area-inset-bottom))]">
       {/* Hero */}
       <div className="text-foreground px-4 pt-8 pb-8 sm:pt-10 sm:pb-10 relative menu-hero-gradient overflow-hidden border-b border-border/70">
         <div className="absolute inset-y-0 right-0 w-1/2 opacity-30 pointer-events-none" style={{backgroundImage:"radial-gradient(circle at 70% 30%, var(--color-primary) 0, transparent 42%)"}} />
