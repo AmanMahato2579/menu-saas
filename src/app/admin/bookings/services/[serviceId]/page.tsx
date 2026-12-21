@@ -2,8 +2,9 @@ import { requireRestaurantAdmin } from "@/lib/auth-guard";
 import { prisma } from "@/lib/prisma";
 import { notFound } from "next/navigation";
 import ServiceDetailClient from "./ServiceDetailClient";
+import { requireAdminPageAccess } from "@/lib/admin-page-guard";
 
-export const metadata = { title: "Service Details – Qevyra Admin" };
+export const metadata = { title: "Service Details – Qveyra Admin" };
 export const dynamic = "force-dynamic";
 
 interface Props {
@@ -15,6 +16,7 @@ export default async function BookingServiceDetailPage({ params, searchParams }:
   const { serviceId } = await params;
   const { edit } = await searchParams;
   const user = await requireRestaurantAdmin();
+  await requireAdminPageAccess(user.restaurantId!, "/admin/bookings/services");
 
   const [service, restaurant] = await Promise.all([
     prisma.bookableService.findFirst({

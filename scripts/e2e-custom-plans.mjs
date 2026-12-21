@@ -4,7 +4,7 @@
 // Requires a dev server on :3000 (or E2E_BASE_URL) and the seeded super admin.
 //
 // What it proves:
-//   - no preset plans are required (BRONZE/SILVER/STAR/RESORT/POOL_HOUSE gone)
+//   - a custom plan works alongside any legacy or seeded plans
 //   - a Super Admin can create and rename a plan with a custom name
 //   - a restaurant can be onboarded onto that plan
 //   - the plan's features really apply (no "ordering" => view-only menu)
@@ -35,7 +35,6 @@ let fullPlanId = null;
 let restaurantId = null;
 let slug = null;
 let tableToken = null;
-let cookieJarValue = null;
 
 function mark(ok, name, detail) {
   results.push({ name, ok });
@@ -137,18 +136,6 @@ try {
     return SUPER_EMAIL;
   });
   if (!adminJar) throw new Error("super admin login unavailable");
-  cookieJarValue = adminJar;
-
-  await step("preset plans are gone (no fixed plans required)", async () => {
-    const r = await req("GET", "/api/super-admin/plans", { jar: adminJar });
-    if (r.status !== 200) throw new Error(`expected 200 got ${r.status}`);
-    const ids = (r.body ?? []).map((p) => p.id);
-    for (const preset of ["BRONZE", "SILVER", "STAR", "RESORT", "POOL_HOUSE"]) {
-      if (ids.includes(preset)) throw new Error(`${preset} is still present`);
-    }
-    return `${ids.length} custom plan(s)`;
-  });
-
   console.log("== Create / rename ==");
   await step("create a custom view-only plan", async () => {
     const r = await req("POST", "/api/super-admin/plans", {

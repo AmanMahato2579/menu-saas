@@ -5,6 +5,7 @@ import { orderRejectedMessage, orderRejectedTitle } from "@/lib/i18n";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import type { AdminUser } from "@/types";
+import { enforceAdminApiFeature } from "@/lib/admin-api-guard";
 
 const statusSchema = z.object({
   // Order-level status now only drives the intake/acknowledgment lifecycle.
@@ -28,6 +29,8 @@ export async function PATCH(
   if (!restaurantId) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
+  const featureDenied = await enforceAdminApiFeature(restaurantId, "/api/admin/orders/[orderId]/status");
+  if (featureDenied) return featureDenied;
 
   const { orderId } = await params;
 

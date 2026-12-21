@@ -2,8 +2,9 @@ import { requireRestaurantAdmin } from "@/lib/auth-guard";
 import { getAdminSessionOverview, getRestaurantById } from "@/lib/db";
 import { t } from "@/lib/i18n";
 import OrdersClient from "./OrdersClient";
+import { requireAdminPageAccess } from "@/lib/admin-page-guard";
 
-export const metadata = { title: "Orders & Checkout – Qevyra Admin" };
+export const metadata = { title: "Orders & Checkout – Qveyra Admin" };
 export const dynamic = "force-dynamic";
 
 export default async function OrdersPage({
@@ -12,6 +13,7 @@ export default async function OrdersPage({
   searchParams: Promise<{ session?: string }>;
 }) {
   const user = await requireRestaurantAdmin();
+  await requireAdminPageAccess(user.restaurantId!, "/admin/orders");
   const { session } = await searchParams;
   const [sessions, restaurant] = await Promise.all([
     getAdminSessionOverview(user.restaurantId!),
@@ -30,8 +32,8 @@ export default async function OrdersPage({
       </div>
       <OrdersClient
         sessions={JSON.parse(JSON.stringify(sessions))}
-        restaurant={JSON.parse(JSON.stringify(restaurant))}
-        focusSessionId={session}
+        restaurant={restaurant ? JSON.parse(JSON.stringify(restaurant)) : undefined}
+        focusSessionId={session ?? undefined}
       />
     </div>
   );

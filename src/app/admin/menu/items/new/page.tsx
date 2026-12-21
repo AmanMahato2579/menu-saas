@@ -1,6 +1,7 @@
 import { requireRestaurantAdmin } from "@/lib/auth-guard";
 import { prisma } from "@/lib/prisma";
 import MenuItemForm from "@/components/admin/MenuItemForm";
+import { requireAdminPageAccess } from "@/lib/admin-page-guard";
 
 interface Props {
   searchParams: Promise<{ categoryId?: string }>;
@@ -11,6 +12,7 @@ export const metadata = { title: "Add Menu Item – Qevyra Admin" };
 export default async function NewMenuItemPage({ searchParams }: Props) {
   const params = await searchParams;
   const user = await requireRestaurantAdmin();
+  await requireAdminPageAccess(user.restaurantId!, "/admin/menu/items/new");
   const categories = await prisma.category.findMany({
     where: { restaurantId: user.restaurantId!, isActive: true },
     orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],

@@ -8,7 +8,8 @@
 - **Tenant/Auth**: `User` (SUPER_ADMIN/RESTAURANT_ADMIN), `Restaurant` (plan/subscription/feature overrides/branding).
 - **Menu**: `Category`, `MenuItem`, `MenuItemVariant`, `Offer`.
 - **Dining/ordering**: `Table`, `TableSession`, `Order`, `OrderItem`.
-- **Bookings**: `BookableService`, `Booking`.
+- **Bookings**: `BookableService`, `BookableServicePlan`, `Booking`.
+- **Catalogue/ordering support**: `Payment`, `OrderSequence`, `TableTransfer`.
 - **Platform/supporting**: `PlatformSettings`, `PlanChangeLog`, `AdminActivityLog`, push subscriptions/notifications (see schema).
 
 ## Integrity / safety notes
@@ -17,6 +18,7 @@
 - Booking creation uses serializable transaction + overlap/capacity checks.
 - Table session start uses transaction/locking to avoid duplicate active sessions.
 - Order item uniqueness supports idempotent client request IDs.
+- No schema or migration changes were made during the Qveyra feature-access/dashboard pass. Granular staff permissions, TrackIt, business-category terminology, social/map/gallery fields and general booking resources require an approved additive migration; do not repurpose `Restaurant` identifiers or QR token paths.
 
 ## Migrations / operations
 ```bash

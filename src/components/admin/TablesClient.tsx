@@ -24,10 +24,9 @@ interface Table {
 interface Props {
   tables: Table[];
   restaurantSlug: string;
-  restaurantId: string;
 }
 
-export default function TablesClient({ tables, restaurantSlug, restaurantId }: Props) {
+export default function TablesClient({ tables, restaurantSlug }: Props) {
   const router = useRouter();
   const { toast } = useToast();
   const [, startTransition] = useTransition();
@@ -72,7 +71,7 @@ export default function TablesClient({ tables, restaurantSlug, restaurantId }: P
       } else {
         toast({ title: "Error", variant: "destructive", description: "Failed to create table" });
       }
-    } catch (error) {
+    } catch {
       toast({ title: "Error", variant: "destructive", description: "Something went wrong" });
     } finally {
       setIsSubmitting(false);
@@ -90,7 +89,7 @@ export default function TablesClient({ tables, restaurantSlug, restaurantId }: P
       } else {
         toast({ title: "Error", variant: "destructive", description: "Failed to delete table" });
       }
-    } catch (error) {
+    } catch {
       toast({ title: "Error", variant: "destructive", description: "Something went wrong" });
     }
   };

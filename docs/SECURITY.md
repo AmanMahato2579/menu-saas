@@ -3,6 +3,7 @@
 ## Controls implemented
 - **Authentication**: NextAuth credentials auth with bcrypt password hashes; JWT sessions.
 - **Authorization**: server-side guards (`requireRestaurantAdmin`, `requireSuperAdmin`) and role checks in protected routes. Proxy/middleware also blocks unauthenticated admin/super-admin routes and protected API prefixes.
+- **Feature authorization**: `src/lib/admin-access.ts` derives capabilities from the existing plan/effective-access model; `admin-page-guard.ts` blocks direct URLs for disabled modules; `admin-api-guard.ts` enforces the same entitlements on API route families before tenant data is read. Owners cannot self-enable features; settings only permits the bookings toggle when the plan grants bookings.
 - **Tenant isolation / IDOR protection**: admin data is scoped by session `restaurantId`. Customer order/session/assist endpoints require the table QR token and verify session-table-restaurant ownership before access. Booking session linkage is validated against the table/restaurant.
 - **Input validation**: Zod schemas on hardened API routes (`readJson`), query params validated for booking availability, upload/content-type/size checks.
 - **CSRF / cross-site writes**: proxy blocks cross-site unsafe requests to protected APIs using same-origin checks; auth uses SameSite cookies.

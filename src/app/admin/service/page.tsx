@@ -2,12 +2,14 @@ import { requireRestaurantAdmin } from "@/lib/auth-guard";
 import { prisma } from "@/lib/prisma";
 import { t } from "@/lib/i18n";
 import ServiceTables from "./ServiceTables";
+import { requireAdminPageAccess } from "@/lib/admin-page-guard";
 
-export const metadata = { title: "Take Order – Qevyra Admin" };
+export const metadata = { title: "Take Order – Qveyra Admin" };
 export const dynamic = "force-dynamic";
 
 export default async function ServicePage() {
   const user = await requireRestaurantAdmin();
+  await requireAdminPageAccess(user.restaurantId!, "/admin/service");
   const [restaurant, tables] = await Promise.all([
     prisma.restaurant.findUnique({
       where: { id: user.restaurantId! },
@@ -37,11 +39,7 @@ export default async function ServicePage() {
           {t(lang, "Take Order", "अर्डर लिनुहोस्")}
         </h1>
         <p className="text-muted-foreground text-sm mt-1">
-          {t(
-            lang,
-            "Serve food for tables right from the counter",
-            "काउन्टरबाटै टेबलमा खाना सेवा गर्नुहोस्"
-          )}
+          {t(lang, "Select a table, add items and send the order to the kitchen.", "टेबल छान्नुहोस्, वस्तुहरू थप्नुहोस् र अर्डर किचनमा पठाउनुहोस्।")}
         </p>
       </div>
       <ServiceTables

@@ -4,6 +4,7 @@ import AdminShell from "@/components/admin/AdminShell";
 import AuthStateWatcher from "@/components/admin/AuthStateWatcher";
 import { redirect } from "next/navigation";
 import { getEffectiveAccess, isBookingOnlyMode } from "@/lib/plans";
+import { getAdminAccessContext } from "@/lib/admin-access";
 
 export default async function AdminLayout({
   children,
@@ -14,8 +15,8 @@ export default async function AdminLayout({
 
   let unreadCount = 0;
   let language = "EN";
-  let bookingsEnabled = false;
   let brandColor = "orange";
+  let accessContext: Awaited<ReturnType<typeof getAdminAccessContext>> | undefined;
   if (user.restaurantId) {
     const [notifCount, restaurant] = await Promise.all([
       prisma.notification.count({
@@ -36,12 +37,12 @@ export default async function AdminLayout({
     ]);
     unreadCount = notifCount;
     language = restaurant?.language ?? "EN";
-    bookingsEnabled = restaurant?.bookingsEnabled ?? false;
     brandColor = restaurant?.brandColor ?? "orange";
 
     if (restaurant) {
       const access = await getEffectiveAccess(restaurant);
-      if (isBookingOnlyMode(access, bookingsEnabled)) {
+      accessContext = await getAdminAccessContext(restaurant);
+      if (isBookingOnlyMode(access, restaurant.bookingsEnabled ?? false)) {
         redirect("/bookings-admin");
       }
     }
@@ -50,7 +51,13 @@ export default async function AdminLayout({
   return (
     <>
       <AuthStateWatcher />
-      <AdminShell user={user} initialUnreadCount={unreadCount} language={language} bookingsEnabled={bookingsEnabled} brandColor={brandColor}>
+      <AdminShell
+        user={user}
+        initialUnreadCount={unreadCount}
+        language={language}
+        brandColor={brandColor}
+        accessContext={accessContext}
+      >
         {children}
       </AdminShell>
     </>

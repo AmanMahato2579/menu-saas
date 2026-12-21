@@ -22,6 +22,7 @@ Current unit coverage focuses on pure/high-value logic:
 - `src/lib/__tests__/api.test.ts` - request JSON validation, same-origin checks, safe route error handling.
 - `src/lib/__tests__/i18n.test.ts` - translation/status-label behavior.
 - `src/lib/__tests__/env.test.ts` - env validation behavior.
+- `src/lib/__tests__/admin-access.test.ts` - capability helpers, route policy, feature-driven navigation, API route-family mapping and 403 behavior.
 
 ### Static checks / build
 ```bash
@@ -55,3 +56,32 @@ Deploy workflow also runs lint/typecheck/tests/build before image publish.
 - Public/table booking create + availability + lookup.
 - Unauthorized/cross-tenant access returns 401/403/404 (no data leak).
 - Invalid payloads return 400; rate-limited endpoints return 429.
+- Feature-driven navigation and direct URLs: bookings-only accounts see no catalogue/tables/orders; direct disabled-module URLs redirect to `/admin/feature-unavailable`; API calls to disabled modules return 403.
+- Booking-only public page: booking CTA works without menu/table configuration; a catalogue-only business shows browse/contact copy and no booking action.
+- Settings: booking toggle cannot be enabled without plan entitlement; tax/service/WiFi fields appear only for relevant modules.
+
+## Current pass status
+
+| Check | Status |
+| --- | --- |
+| `npx tsc --noEmit` | PASS |
+| `npm test -- --run` | PASS (9 files, 71 tests) |
+| `npm run lint` | PASS with pre-existing warnings (0 errors) |
+| `npx next build` | PASS |
+| `npx prisma generate` | PASS |
+| DB-backed E2E / live route smoke | BLOCKED (local database has schema/history drift: `Restaurant.wifiName` is missing while an earlier migration is recorded as failed because part of it already exists) |
+| Docker runtime smoke | BLOCKED (Docker daemon unavailable) |
+| `npm audit --omit=dev --audit-level=high` | BLOCKED (registry audit endpoint unavailable in this environment) |
+
+### Local database recovery note
+
+This repository's committed migrations are the release path. The current local
+`menu_saas` database was changed outside that migration history: its
+`20261105090000_port_order_hardening` migration fails because
+`Order.serviceChargeAmount` already exists, while later columns such as
+`Restaurant.wifiName` do not. Do not use `migrate resolve` or reset a shared
+database to hide this mismatch. For a disposable local database, recreate it
+from the committed migrations and seed data; for any retained environment,
+take a backup and reconcile the schema and `_prisma_migrations` history before
+running the E2E scripts.
+| Schema/migration/demo-data changes | NOT RUN (approval required) |

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { enforceAdminApiFeature } from "@/lib/admin-api-guard";
 
 async function getRestaurantId(): Promise<string | null> {
   const session = await auth();
@@ -14,6 +15,8 @@ async function getRestaurantId(): Promise<string | null> {
 export async function GET() {
   const restaurantId = await getRestaurantId();
   if (!restaurantId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const featureDenied = await enforceAdminApiFeature(restaurantId, "/api/admin/tables/occupancy");
+  if (featureDenied) return featureDenied;
 
   const tables = await prisma.table.findMany({
     where: { restaurantId },

@@ -29,6 +29,7 @@ import {
   Wallet,
   type LucideIcon,
 } from "lucide-react";
+import { getAdminAccessContext, canBookings, canManageOrders, canTakeOrders, canUseKitchen, canUseMenu, canUseQrTables, canSeeRevenue } from "@/lib/admin-access";
 
 export const metadata = { title: "Dashboard" };
 export const dynamic = "force-dynamic";
@@ -65,6 +66,14 @@ export default async function AdminDashboard() {
   const currency = restaurant?.currency ?? "Rs.";
   const bookingsEnabled = Boolean(restaurant?.bookingsEnabled);
   const firstName = (user.name ?? "Admin").trim().split(/\s+/)[0];
+  const accessCtx = restaurant ? await getAdminAccessContext(restaurant) : null;
+  const showOrders = accessCtx ? canManageOrders(accessCtx) : true;
+  const showTakeOrder = accessCtx ? canTakeOrders(accessCtx) : true;
+  const showTables = accessCtx ? canUseQrTables(accessCtx) : true;
+  const showMenu = accessCtx ? canUseMenu(accessCtx) : true;
+  const showBookings = accessCtx ? canBookings(accessCtx) : bookingsEnabled;
+  const showKitchen = accessCtx ? canUseKitchen(accessCtx) : true;
+  const showRevenue = accessCtx ? canSeeRevenue(accessCtx) : true;
 
   const [planRow, overview] = await Promise.all([
     restaurant?.plan
@@ -72,7 +81,7 @@ export default async function AdminDashboard() {
       : Promise.resolve(null),
     getDashboardOverview(user.restaurantId!, {
       currency,
-      bookingsEnabled,
+      bookingsEnabled: showBookings,
       restaurantName: restaurant?.name ?? "",
     }),
   ]);
@@ -81,21 +90,22 @@ export default async function AdminDashboard() {
   const dineInShare = stats.todaySales > 0 ? Math.round((stats.itemSalesToday / stats.todaySales) * 100) : 0;
 
   const quickActions: { labelEn: string; labelNep: string; href: string; icon: LucideIcon; primary?: boolean; external?: boolean }[] = [
-    { labelEn: "Take order", labelNep: "अर्डर लिनुहोस्", href: "/admin/service", icon: Plus, primary: true },
-    ...(bookingsEnabled
+    ...(showTakeOrder ? [{ labelEn: "Take order", labelNep: "अर्डर लिनुहोस्", href: "/admin/service", icon: Plus, primary: true }] : []),
+    ...(showMenu ? [{ labelEn: "Manage catalogue", labelNep: "क्याटलग व्यवस्थापन", href: "/admin/menu", icon: Sparkles }] : []),
+    ...(showBookings
       ? [
-          { labelEn: "Add service", labelNep: "सेवा थप्नुहोस्", href: "/admin/bookings/services", icon: Sparkles },
+          { labelEn: "Add service", labelNep: "सेवा थप्नुहोस्", href: "/admin/bookings/services", icon: CalendarDays },
           { labelEn: "Today's bookings", labelNep: "आजका बुकिङ", href: "/admin/bookings", icon: CalendarDays },
           { labelEn: "Create booking", labelNep: "बुकिङ गर्नुहोस्", href: `/r/${restaurant?.slug}/book`, icon: ExternalLink, external: true },
         ]
       : []),
-    { labelEn: "Open QR codes", labelNep: "QR कोड खोल्नुहोस्", href: "/admin/tables", icon: QrCode },
-    { labelEn: "Mark ready", labelNep: "तयार चिन्ह लगाउनुहोस्", href: "/admin/orders", icon: ChefHat },
-    { labelEn: "Generate bill", labelNep: "बिल बनाउनुहोस्", href: "/admin/tables", icon: Receipt },
+    ...(showTables ? [{ labelEn: "Open QR codes", labelNep: "QR कोड खोल्नुहोस्", href: "/admin/tables", icon: QrCode }] : []),
+    ...(showOrders ? [{ labelEn: "Mark ready", labelNep: "तयार चिन्ह लगाउनुहोस्", href: "/admin/orders", icon: ChefHat }] : []),
+    ...(showOrders || showTables ? [{ labelEn: "Generate bill", labelNep: "बिल बनाउनुहोस्", href: showTables ? "/admin/tables" : "/admin/orders", icon: Receipt }] : []),
   ];
 
   const smallStats: { labelEn: string; labelNep: string; value: string | number; noteEn: string; noteNep: string; icon: LucideIcon; href: string }[] = [
-    {
+    ...(showOrders ? [{
       labelEn: "Orders today",
       labelNep: "आजका अर्डर",
       value: stats.todayOrders,
@@ -103,17 +113,8 @@ export default async function AdminDashboard() {
       noteNep: stats.pendingCount > 0 ? `${stats.pendingCount} वटा जवाफ पर्खिरहेका` : "सबै जवाफ पठाइयो",
       icon: ClipboardList,
       href: "/admin/orders",
-    },
-    {
-      labelEn: "Sessions today",
-      labelNep: "आजका सेसन",
-      value: stats.todaySessions,
-      noteEn: `${stats.activeTables} active right now`,
-      noteNep: `अहिले ${stats.activeTables} चालू`,
-      icon: Clock,
-      href: "/admin/tables",
-    },
-    {
+    }] : []),
+    ...(showTables ? [{
       labelEn: "Active tables",
       labelNep: "चालू टेबल",
       value: stats.activeTables,
@@ -121,46 +122,61 @@ export default async function AdminDashboard() {
       noteNep: `${stats.totalTables} टेबल कन्फिगर गरिएको`,
       icon: Armchair,
       href: "/admin/tables",
-    },
-    ...(bookingsEnabled
-      ? [
-          {
-            labelEn: "Bookings today",
-            labelNep: "आजका बुकिङ",
-            value: overview.bookingsToday,
-            noteEn: `${overview.attention.find((item) => item.id === "bookings")?.count ?? 0} awaiting confirmation`,
-            noteNep: `${overview.attention.find((item) => item.id === "bookings")?.count ?? 0} पुष्टि पर्खिरहेको`,
-            icon: CalendarDays,
-            href: "/admin/bookings",
-          },
-        ]
-      : [
-          {
-            labelEn: "Items served",
-            labelNep: "सेवा गरिएका वस्तु",
-            value: stats.servedToday,
-            noteEn: `${stats.preparingItems} in the kitchen right now`,
-            noteNep: `अहिले किचनमा ${stats.preparingItems}`,
-            icon: ChefHat,
-            href: "/admin/orders",
-          },
-        ]),
+    }] : []),
+    ...(showOrders && showTables ? [{
+      labelEn: "Sessions today",
+      labelNep: "आजका सेसन",
+      value: stats.todaySessions,
+      noteEn: `${stats.activeTables} active right now`,
+      noteNep: `अहिले ${stats.activeTables} चालू`,
+      icon: Clock,
+      href: "/admin/tables",
+    }] : []),
+    ...(showBookings
+      ? [{
+          labelEn: "Bookings today",
+          labelNep: "आजका बुकिङ",
+          value: overview.bookingsToday,
+          noteEn: `${overview.attention.find((item) => item.id === "bookings")?.count ?? 0} awaiting confirmation`,
+          noteNep: `${overview.attention.find((item) => item.id === "bookings")?.count ?? 0} पुष्टि पर्खिरहेको`,
+          icon: CalendarDays,
+          href: "/admin/bookings",
+        }]
+      : (showKitchen ? [{
+          labelEn: "Items served",
+          labelNep: "सेवा गरिएका वस्तु",
+          value: stats.servedToday,
+          noteEn: `${stats.preparingItems} in the kitchen right now`,
+          noteNep: `अहिले किचनमा ${stats.preparingItems}`,
+          icon: ChefHat,
+          href: "/admin/orders",
+        }] : [])),
   ];
 
   const setupRemaining = overview.setup.filter((step) => !step.done);
+  const visibleAttention = overview.attention.filter((item) => {
+    if (item.id === "bookings") return showBookings;
+    if (item.id === "orders" || item.id === "kitchen" || item.id === "tables" || item.id === "unpaid") return showOrders || showTables;
+    return true;
+  });
+  const visibleTimeline = overview.timeline.filter((item) => {
+    if (item.href.includes("/bookings")) return showBookings;
+    if (item.href.includes("/orders") || item.href.includes("/tables") || item.href.includes("/service")) return showOrders || showTables;
+    return true;
+  });
 
   return (
     <div className="space-y-6">
       <section className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.14em] text-primary-text">
-            {t(lang, "Today at your venue", "आज तपाईंको स्थानमा")}
+            {t(lang, "Today at your business", "आज तपाईंको व्यवसायमा")}
           </p>
           <h1 className="mt-1 text-2xl font-semibold text-foreground font-heading">
             {t(lang, `Here's what's happening, ${firstName}`, `${firstName}जी, आज यो भइरहेको छ`)}
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            {t(lang, "A calm view of the work that needs you right now.", "अहिले तपाईंको ध्यान चाहिने कामको शान्त अवलोकन।")}
+            {t(lang, "A clear view of the work that needs you right now.", "अहिले तपाईंको ध्यान चाहिने कामको स्पष्ट अवलोकन।")}
           </p>
         </div>
         <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-sm font-medium text-foreground">
@@ -169,6 +185,7 @@ export default async function AdminDashboard() {
         </span>
       </section>
 
+      {quickActions.length > 0 && (
       <section aria-label={t(lang, "Quick actions", "द्रुत कार्य")}>
         <div className="flex flex-wrap gap-2">
           {quickActions.map(({ labelEn, labelNep, href, icon: Icon, primary, external }) => (
@@ -188,8 +205,10 @@ export default async function AdminDashboard() {
           ))}
         </div>
       </section>
+      )}
 
       <section aria-label={t(lang, "Today's numbers", "आजका तथ्याङ्क")} className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {showRevenue && (
         <Card className="sm:col-span-2">
           <CardContent className="p-5 sm:p-6">
             <div className="flex items-center justify-between gap-3">
@@ -213,20 +232,22 @@ export default async function AdminDashboard() {
                 )}
               </div>
               <div className="flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted-foreground">
-                <span className="inline-flex items-center gap-1.5">
+                {showOrders && <span className="inline-flex items-center gap-1.5">
                   <span className="h-2 w-2 rounded-full bg-primary" aria-hidden="true" />
-                  {t(lang, "Dine-in items", "डाइन-इन वस्तु")} · {formatCurrency(stats.itemSalesToday, currency)}
-                </span>
-                {bookingsEnabled && (
+                  {t(lang, "Orders / dine-in", "अर्डर / डाइन-इन")} · {formatCurrency(stats.itemSalesToday, currency)}
+                </span>}
+                {showBookings && (
                   <span className="inline-flex items-center gap-1.5">
                     <span className="h-2 w-2 rounded-full bg-success" aria-hidden="true" />
                     {t(lang, "Bookings", "बुकिङ")} · {formatCurrency(stats.bookingSalesToday, currency)}
                   </span>
                 )}
               </div>
+              <p className="text-[11px] text-muted-foreground">{t(lang, "Only recorded/paid amounts are counted.", "रेकर्ड/भुक्तानी रकम मात्र गणना गरिएको छ।")}</p>
             </div>
           </CardContent>
         </Card>
+        )}
 
         {smallStats.map(({ labelEn, labelNep, value, noteEn, noteNep, icon: Icon, href }) => (
           <Link key={labelEn} href={href} className="group rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
@@ -252,24 +273,22 @@ export default async function AdminDashboard() {
               {t(lang, "Needs your attention", "तपाईंको ध्यान चाहिने कुरा")}
             </CardTitle>
             <span className="text-xs text-muted-foreground">
-              {overview.attention.length} {t(lang, "items", "वस्तु")}
+              {visibleAttention.length} {t(lang, "items", "वस्तु")}
             </span>
           </CardHeader>
           <CardContent className="space-y-2">
-            {overview.attention.length === 0 ? (
+            {visibleAttention.length === 0 ? (
               <div className="rounded-xl border border-dashed border-border p-6 text-center">
                 <CheckCircle2 className="mx-auto h-7 w-7 text-success" aria-hidden="true" />
                 <p className="mt-2 text-sm font-medium text-foreground">
                   {t(lang, "Nothing needs your attention right now", "अहिले कुनै कुराले ध्यान मागिरहेको छैन")}
                 </p>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  {t(lang, "New orders, bookings and payments will show up here.", "नयाँ अर्डर, बुकिङ र भुक्तानी यहाँ देखिनेछन्।")}
+                  {t(lang, "New activity will show up here.", "नयाँ गतिविधि यहाँ देखिनेछ।")}
                 </p>
               </div>
             ) : (
-              overview.attention.map((item) => {
-                // Pending requests need a decision even though their status
-                // colour is amber; keep the colour but label the action clearly.
+              visibleAttention.map((item) => {
                 const priority =
                   item.id === "orders" || item.id === "bookings"
                     ? PRIORITY.violet
@@ -327,13 +346,13 @@ export default async function AdminDashboard() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            {overview.timeline.length === 0 ? (
+            {visibleTimeline.length === 0 ? (
               <p className="rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
-                {t(lang, "Today's orders, bookings and payments will appear here as they happen.", "आजका अर्डर, बुकिङ र भुक्तानी यहाँ देखिनेछन्।")}
+                {t(lang, "Recent activity will appear here as it happens.", "हालको गतिविधि यहाँ देखिनेछ।")}
               </p>
             ) : (
               <ol className="relative space-y-4 before:absolute before:bottom-2 before:left-[5px] before:top-2 before:w-px before:bg-border">
-                {overview.timeline.map((item) => (
+                {visibleTimeline.map((item) => (
                   <li key={item.id} className="relative flex gap-3 pl-0">
                     <span className={cn("relative z-10 mt-1.5 h-[11px] w-[11px] shrink-0 rounded-full ring-4 ring-card", TONE_DOT[item.tone])} aria-hidden="true" />
                     <Link href={item.href} className="min-w-0 flex-1 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">

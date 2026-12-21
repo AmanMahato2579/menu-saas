@@ -1,4 +1,5 @@
 import { requireRestaurantAdmin } from "@/lib/auth-guard";
+import { requireAdminPageAccess } from "@/lib/admin-page-guard";
 import { prisma } from "@/lib/prisma";
 import { t } from "@/lib/i18n";
 import { startOfBusinessDay } from "@/lib/db";
@@ -9,6 +10,7 @@ export const dynamic = "force-dynamic";
 
 export default async function BookingOnlyNotificationsPage() {
   const user = await requireRestaurantAdmin();
+  await requireAdminPageAccess(user.restaurantId!, "/admin/notifications");
 
   const [notifications, unreadCount, restaurant] = await Promise.all([
     prisma.notification.findMany({

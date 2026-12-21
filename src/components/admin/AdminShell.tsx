@@ -7,17 +7,19 @@ import AdminSidebar from "./AdminSidebar";
 import AdminHeader from "./AdminHeader";
 import PushNotificationPrompt from "./PushNotificationPrompt";
 import { validBrandColor } from "@/lib/brand";
+import type { AdminAccessContext } from "@/lib/admin-access";
 
 interface AdminShellProps {
   user: AdminUser;
   initialUnreadCount: number;
   language?: string;
-  bookingsEnabled?: boolean;
   brandColor?: string;
   /** Use the dedicated booking-only navigation and labels. */
   bookingOnly?: boolean;
   /** Root path for navigation links (defaults to /admin). */
   basePath?: string;
+  /** Effective feature context; controls which nav items are shown. */
+  accessContext?: AdminAccessContext;
   children: React.ReactNode;
 }
 
@@ -25,10 +27,10 @@ export default function AdminShell({
   user,
   initialUnreadCount,
   language = "EN",
-  bookingsEnabled = false,
   brandColor = "violet",
   bookingOnly = false,
   basePath = "/admin",
+  accessContext,
   children,
 }: AdminShellProps) {
   const pathname = usePathname();
@@ -65,9 +67,9 @@ export default function AdminShell({
         open={sidebarOpen}
         onNavigate={closeSidebar}
         language={language}
-        bookingsEnabled={bookingsEnabled}
         bookingOnly={bookingOnly}
         basePath={basePath}
+        accessContext={accessContext}
       />
 
       <div className="flex-1 flex flex-col overflow-hidden min-w-0">

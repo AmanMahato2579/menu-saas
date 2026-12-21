@@ -2,6 +2,7 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { enforceAdminApiFeature } from "@/lib/admin-api-guard";
 
 const createSchema = z.object({
   name: z.string().trim().min(1).max(60),
@@ -22,6 +23,8 @@ export async function GET(
 ) {
   const restaurantId = await getRestaurantId();
   if (!restaurantId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const featureDenied = await enforceAdminApiFeature(restaurantId, "/api/admin/booking-services/[id]/plans");
+  if (featureDenied) return featureDenied;
   const { id } = await params;
 
   const service = await prisma.bookableService.findFirst({
@@ -43,6 +46,8 @@ export async function POST(
 ) {
   const restaurantId = await getRestaurantId();
   if (!restaurantId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const featureDenied = await enforceAdminApiFeature(restaurantId, "/api/admin/booking-services/[id]/plans");
+  if (featureDenied) return featureDenied;
   const { id } = await params;
 
   const service = await prisma.bookableService.findFirst({

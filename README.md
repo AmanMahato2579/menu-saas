@@ -1,6 +1,8 @@
-# Menu SaaS — Multi-tenant Restaurant QR Ordering System
+# Qveyra — Multi-tenant Business Management Platform
 
-Menu SaaS is a production-ready, multi-tenant QR-based restaurant ordering application. Restaurant owners can create and manage digital menus, while customers can scan QR codes to browse menus and place orders without installing an app or creating an account.
+Qveyra is a multi-tenant business app where one configurable dashboard adapts to the services a business subscribes to: catalogue/menu, ordering, bookings and QR flows. A Super Admin controls each plan's features and limits; owners see only enabled modules in the sidebar, dashboard and API access.
+
+The repository keeps its original `Restaurant`/`restaurantId` identifiers and route names for database, URL and QR-code compatibility while the product UI uses neutral business terminology.
 
 ## 🚀 Tech Stack
 
@@ -21,9 +23,10 @@ menu-saas/
 ├── src/
 │   ├── app/
 │   │   ├── login/             # Public login page
-│   │   ├── super-admin/       # Platform owner dashboard
-│   │   ├── admin/             # Restaurant admin dashboard
-│   │   ├── r/[slug]/          # Customer-facing restaurant menu
+│   │   ├── super-admin/       # Qveyra Super Admin dashboard
+│   │   ├── admin/             # Configurable business dashboard
+│   │   ├── bookings-admin/    # Booking-only workspace
+│   │   ├── r/[slug]/          # Public business page / catalogue / booking entry
 │   │   └── api/               # Backend API routes
 │   │       ├── admin/
 │   │       ├── auth/
@@ -48,11 +51,12 @@ menu-saas/
 
 | Route          | Purpose                                           |
 | -------------- | ------------------------------------------------- |
-| `/login`       | Authentication for platform and restaurant admins |
-| `/super-admin` | Super Admin dashboard                             |
-| `/admin`       | Restaurant Admin dashboard                        |
-| `/r/[slug]`    | Customer-facing restaurant menu                   |
-| `/api`         | Backend API endpoints                             |
+| `/login`          | Authentication for platform and business admins |
+| `/super-admin`    | Super Admin: businesses, plans, features, limits  |
+| `/admin`          | Configurable business dashboard and modules       |
+| `/bookings-admin` | Booking-only workspace                            |
+| `/r/[slug]`       | Public business page / catalogue / booking entry   |
+| `/api`            | Backend API endpoints                              |
 
 ---
 

@@ -2,6 +2,7 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { enforceAdminApiFeature } from "@/lib/admin-api-guard";
 
 const categorySchema = z.object({
   name: z.string().min(1).max(50),
@@ -14,9 +15,11 @@ async function getRestaurantId(): Promise<string | null> {
   return (session?.user as { restaurantId?: string | null })?.restaurantId ?? null;
 }
 
-export async function GET(_req: Request) {
+export async function GET() {
   const restaurantId = await getRestaurantId();
   if (!restaurantId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const featureDenied = await enforceAdminApiFeature(restaurantId, "/api/admin/menu/categories", { method: "GET" });
+  if (featureDenied) return featureDenied;
 
   const categories = await prisma.category.findMany({
     where: { restaurantId },
@@ -28,6 +31,8 @@ export async function GET(_req: Request) {
 export async function POST(req: Request) {
   const restaurantId = await getRestaurantId();
   if (!restaurantId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const featureDenied = await enforceAdminApiFeature(restaurantId, "/api/admin/menu/categories");
+  if (featureDenied) return featureDenied;
 
   const body = await req.json();
   const parsed = categorySchema.safeParse(body);

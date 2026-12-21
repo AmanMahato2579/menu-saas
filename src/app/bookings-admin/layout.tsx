@@ -4,6 +4,7 @@ import AdminShell from "@/components/admin/AdminShell";
 import AuthStateWatcher from "@/components/admin/AuthStateWatcher";
 import { redirect } from "next/navigation";
 import { getEffectiveAccess, isBookingOnlyMode } from "@/lib/plans";
+import { getAdminAccessContext } from "@/lib/admin-access";
 
 /**
  * Dedicated workspace for booking-only accounts (plans that grant bookings
@@ -43,6 +44,7 @@ export default async function BookingsAdminLayout({
   }
 
   const language = restaurant.language ?? "EN";
+  const accessContext = await getAdminAccessContext(restaurant);
 
   return (
     <>
@@ -51,10 +53,10 @@ export default async function BookingsAdminLayout({
         user={user}
         initialUnreadCount={unreadCount}
         language={language}
-        bookingsEnabled={restaurant.bookingsEnabled}
         brandColor={restaurant.brandColor}
         bookingOnly
         basePath="/bookings-admin"
+        accessContext={accessContext}
       >
         {children}
       </AdminShell>

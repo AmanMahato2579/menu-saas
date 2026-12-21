@@ -2,6 +2,7 @@ import { auth } from "@/lib/auth";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { updateBookingStatus } from "@/lib/db";
+import { enforceAdminApiFeature } from "@/lib/admin-api-guard";
 
 const statusSchema = z.object({
   status: z.enum(["ACCEPTED", "REJECTED", "CANCELLED", "COMPLETED"]),
@@ -18,6 +19,8 @@ export async function PATCH(
 ) {
   const restaurantId = await getRestaurantId();
   if (!restaurantId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const featureDenied = await enforceAdminApiFeature(restaurantId, "/api/admin/bookings/[id]/status");
+  if (featureDenied) return featureDenied;
   const { id } = await params;
 
   const body = await req.json();

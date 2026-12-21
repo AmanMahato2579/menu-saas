@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { requireRestaurantAdmin } from "@/lib/auth-guard";
+import { requireAdminPageAccess } from "@/lib/admin-page-guard";
 import { prisma } from "@/lib/prisma";
 import { formatCurrency, formatDateTimeShort, formatDateShort, cn } from "@/lib/utils";
 import { t } from "@/lib/i18n";
@@ -7,7 +8,7 @@ import { getRevenueSummary, REVENUE_RANGES } from "@/lib/revenue";
 import { Card, CardContent } from "@/components/ui/card";
 import { Wallet, CalendarDays, Receipt, TrendingUp, CreditCard, BedDouble } from "lucide-react";
 
-export const metadata = { title: "Revenue – Qevyra Admin" };
+export const metadata = { title: "Revenue – Qveyra Admin" };
 export const dynamic = "force-dynamic";
 
 export default async function RevenuePage({
@@ -16,6 +17,7 @@ export default async function RevenuePage({
   searchParams: Promise<{ range?: string; from?: string; to?: string; page?: string }>;
 }) {
   const user = await requireRestaurantAdmin();
+  await requireAdminPageAccess(user.restaurantId!, "/admin/revenue");
   const params = await searchParams;
   const summary = await getRevenueSummary(user.restaurantId!, params);
 

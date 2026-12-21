@@ -64,9 +64,14 @@ interface Restaurant {
 interface Props {
   restaurant: Restaurant;
   redirectTo?: string;
+  capabilities?: {
+    canManageBookings: boolean;
+    canManageOrders: boolean;
+    canUseQrTables: boolean;
+  };
 }
 
-export default function SettingsClient({ restaurant, redirectTo = "/admin" }: Props) {
+export default function SettingsClient({ restaurant, redirectTo = "/admin", capabilities }: Props) {
   const router = useRouter();
   const { toast } = useToast();
   const lang = restaurant.language ?? "EN";
@@ -96,6 +101,8 @@ export default function SettingsClient({ restaurant, redirectTo = "/admin" }: Pr
   const isServiceChargeEnabled = watch("isServiceChargeEnabled");
   const bookingsEnabled = watch("bookingsEnabled");
   const brandColor = watch("brandColor");
+  const showBookingControls = capabilities?.canManageBookings ?? false;
+  const showOrderChargeControls = (capabilities?.canManageOrders ?? true) || (capabilities?.canUseQrTables ?? true);
 
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -140,15 +147,23 @@ export default function SettingsClient({ restaurant, redirectTo = "/admin" }: Pr
   };
 
   const onSubmit = async (data: SettingsForm) => {
+    const payload: Record<string, unknown> = {
+      ...data,
+      logoUrl: data.logoUrl || null,
+      wifiName: data.wifiName?.trim() || null,
+      wifiPassword: data.wifiPassword?.trim() || null,
+    };
+    if (!showOrderChargeControls) {
+      for (const field of ["wifiName", "wifiPassword", "taxRate", "isTaxEnabled", "serviceChargeRate", "isServiceChargeEnabled"]) {
+        delete payload[field];
+      }
+    }
+    if (!showBookingControls) delete payload.bookingsEnabled;
+
     const res = await fetch("/api/admin/settings", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        ...data,
-        logoUrl: data.logoUrl || null,
-        wifiName: data.wifiName?.trim() || null,
-        wifiPassword: data.wifiPassword?.trim() || null,
-      }),
+      body: JSON.stringify(payload),
     });
     if (res.ok) {
       toast({ title: "Settings saved!", variant: "success" });
@@ -197,12 +212,12 @@ export default function SettingsClient({ restaurant, redirectTo = "/admin" }: Pr
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1.5 sm:col-span-2">
               <Label>Business name *</Label>
-              <Input placeholder="My Restaurant" {...register("name")} />
+              <Input placeholder="Business name" {...register("name")} />
               {errors.name && <p className="text-[#DC2626] text-xs">{errors.name.message}</p>}
             </div>
             <div className="space-y-1.5 sm:col-span-2">
               <Label>Description</Label>
-              <Textarea placeholder="Tell customers about your restaurant" rows={3} {...register("description")} />
+              <Textarea placeholder="Tell customers about your business" rows={3} {...register("description")} />
             </div>
             <div className="space-y-1.5">
               <Label>Phone</Label>
@@ -214,7 +229,7 @@ export default function SettingsClient({ restaurant, redirectTo = "/admin" }: Pr
             </div>
             <div className="space-y-1.5 sm:col-span-2">
               <Label>Address</Label>
-              <Input placeholder="Thamel, Kathmandu" {...register("address")} />
+              <Input placeholder="Address / location" {...register("address")} />
             </div>
             <div className="space-y-1.5 sm:col-span-2">
               <Label>Opening Hours</Label>
@@ -225,18 +240,19 @@ export default function SettingsClient({ restaurant, redirectTo = "/admin" }: Pr
               <Input type="url" placeholder="https://example.com/logo.png" {...register("logoUrl")} />
             </div>
 
-            <div className="space-y-1.5">
-              <Label>WiFi Name (SSID)</Label>
-              <Input placeholder="Qevyra Guest" {...register("wifiName")} />
-              <p className="text-xs text-muted-foreground">Shown to customers when they scan the table QR (optional).</p>
-            </div>
-            <div className="space-y-1.5">
-              <Label>WiFi Password</Label>
-              <Input placeholder="welcome123" {...register("wifiPassword")} />
-              <p className="text-xs text-muted-foreground">Leave blank if you don&apos;t want to show a WiFi password.</p>
-            </div>
+            {showOrderChargeControls && <>
+              <div className="space-y-1.5">
+                <Label>WiFi Name (SSID)</Label>
+                <Input placeholder="Qevyra Guest" {...register("wifiName")} />
+                <p className="text-xs text-muted-foreground">Shown to customers when they scan the table QR (optional).</p>
+              </div>
+              <div className="space-y-1.5">
+                <Label>WiFi Password</Label>
+                <Input placeholder="welcome123" {...register("wifiPassword")} />
+                <p className="text-xs text-muted-foreground">Leave blank if you don&apos;t want to show a WiFi password.</p>
+              </div>
 
-            <div className="sm:col-span-2 pt-3 border-t">
+              <div className="sm:col-span-2 pt-3 border-t">
               <h3 className="text-sm font-semibold text-foreground flex items-center gap-1.5 mb-3">
                 <Percent className="w-4 h-4 text-primary-text" /> Tax Settings
               </h3>
@@ -271,9 +287,10 @@ export default function SettingsClient({ restaurant, redirectTo = "/admin" }: Pr
                 <Switch checked={isServiceChargeEnabled} onCheckedChange={(val) => setValue("isServiceChargeEnabled", val)} />
               </div>
               {isServiceChargeEnabled && <div className="space-y-1.5 mt-3"><Label htmlFor="serviceChargeRate">Service Charge (%)</Label><Input id="serviceChargeRate" type="number" step="0.5" min="0" max="100" {...register("serviceChargeRate")} className="max-w-xs" /></div>}
-            </div>
+              </div>
+            </>}
 
-            <div className="sm:col-span-2 pt-3 border-t">
+            {showBookingControls && <div className="sm:col-span-2 pt-3 border-t">
               <h3 className="text-sm font-semibold text-foreground flex items-center gap-1.5 mb-3">
                 <CalendarCheck className="w-4 h-4 text-primary-text" /> Booking Settings
               </h3>
@@ -292,7 +309,7 @@ export default function SettingsClient({ restaurant, redirectTo = "/admin" }: Pr
                   Super-admin has approved this feature. Manage your bookable services and incoming requests under Bookings in the sidebar.
                 </p>
               )}
-            </div>
+            </div>}
 
             <div className="sm:col-span-2 pt-3 border-t">
               <h3 className="text-sm font-semibold text-foreground flex items-center gap-1.5 mb-1">
