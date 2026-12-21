@@ -58,13 +58,11 @@ export function canUseQrTables(ctx: AdminAccessContext): boolean {
 }
 
 export function canTakeOrders(ctx: AdminAccessContext): boolean {
-  return supportsRestaurantOperations(ctx) &&
-    (can(ctx.access, "ordering") || can(ctx.access, "table_ordering") || can(ctx.access, "order_management"));
+  return can(ctx.access, "ordering") || can(ctx.access, "table_ordering") || can(ctx.access, "order_management");
 }
 
 export function canManageOrders(ctx: AdminAccessContext): boolean {
-  return supportsRestaurantOperations(ctx) &&
-    (can(ctx.access, "order_management") || can(ctx.access, "ordering") || can(ctx.access, "table_ordering"));
+  return can(ctx.access, "order_management") || can(ctx.access, "ordering") || can(ctx.access, "table_ordering");
 }
 
 function supportsRestaurantOperations(ctx: AdminAccessContext): boolean {
@@ -76,7 +74,7 @@ export function canUseKitchen(ctx: AdminAccessContext): boolean {
 }
 
 export function canSeeOrderHistory(ctx: AdminAccessContext): boolean {
-  return supportsRestaurantOperations(ctx) && (can(ctx.access, "order_history") || canManageOrders(ctx));
+  return can(ctx.access, "order_history") || canManageOrders(ctx);
 }
 
 export function canSeeRevenue(ctx: AdminAccessContext): boolean {

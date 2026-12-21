@@ -33,12 +33,27 @@ export default async function RestaurantDetailPage({
     take: 15,
   });
   const access = await getEffectiveAccess(restaurant);
+  const planBaseline = await getEffectiveAccess({
+    plan: restaurant.plan,
+    featureOverrides: null,
+    limitOverrides: restaurant.limitOverrides,
+    starNumber: restaurant.starNumber,
+  });
+  const plan = restaurant.plan
+    ? await prisma.plan.findUnique({
+        where: { id: restaurant.plan },
+        select: { name: true, isActive: true },
+      })
+    : null;
 
   return (
     <RestaurantDetailClient
       business={JSON.parse(JSON.stringify(restaurant))}
       activity={JSON.parse(JSON.stringify(activity))}
       features={access.features}
+      planBaseline={planBaseline.features}
+      planName={plan?.name ?? null}
+      planActive={plan?.isActive ?? null}
     />
   );
 }

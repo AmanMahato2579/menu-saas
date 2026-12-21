@@ -407,18 +407,18 @@ export default function BookClient({ restaurant, tableToken = "", sessionId = nu
 
   return (
     <div className="min-h-screen customer-surface pb-16">
-      <header className="sticky top-0 z-30 border-b border-border/70 bg-card/80 backdrop-blur-xl px-4 py-3 flex items-center gap-3">
-        <Link href={baseUrl} className="w-10 h-10 rounded-full border border-border bg-card/80 flex items-center justify-center text-muted-foreground hover:bg-muted/60 transition-colors shadow-sm">
+      <header className="sticky top-0 z-30 border-b border-border/70 bg-card/95 backdrop-blur-xl px-4 py-3 flex items-center gap-3">
+        <Link href={baseUrl} aria-label={t(lang, "Back", "पछाडि")} className="w-10 h-10 rounded-full border border-border bg-card flex items-center justify-center text-muted-foreground hover:bg-muted transition-colors">
           <ArrowLeft className="w-4 h-4" />
         </Link>
         <div className="flex-1 min-w-0">
-          <p className="text-[11px] uppercase tracking-[0.16em] text-muted-foreground font-semibold truncate">{restaurant.name}</p>
-          <p className="font-bold text-foreground truncate leading-tight">{t(lang, "Book Services", "सेवा बुक गर्नुहोस्")}</p>
+          <p className="text-[10px] uppercase tracking-[0.18em] text-primary-text font-semibold truncate">{restaurant.name}</p>
+          <p className="text-lg font-bold text-foreground truncate leading-tight">{t(lang, "Book an appointment", "अपोइन्टमेन्ट बुक गर्नुहोस्")}</p>
         </div>
         <LanguageToggle lang={lang} onChange={() => setLang(lang === "EN" ? "NEP" : "EN")} variant="light" />
       </header>
 
-      <main className="max-w-4xl mx-auto px-4 pt-6 space-y-6">
+      <main className="max-w-5xl mx-auto px-4 sm:px-6 pt-6 sm:pt-8 space-y-6">
         {/* Read-only / information-only notice */}
         {readOnly && (
           <div className="rounded-2xl border border-teal-200 bg-teal-50 p-4 flex items-start gap-3">
@@ -444,7 +444,7 @@ export default function BookClient({ restaurant, tableToken = "", sessionId = nu
                 {t(lang, "No services available right now.", "अहिले कुनै सेवा उपलब्ध छैन।")}
               </div>
             ) : (
-              <div className="grid gap-3">
+              <div className="grid gap-4 sm:grid-cols-2">
                 {services.map((s) => {
                   const Icon = typeIcon(s.type);
                   const infoOnly = readOnly || !s.isBookable;
@@ -454,37 +454,40 @@ export default function BookClient({ restaurant, tableToken = "", sessionId = nu
                     <button
                       key={s.id}
                       onClick={() => selectService(s)}
-                      className="text-left bg-card rounded-2xl border border-border p-4 flex items-center gap-4 hover:border-orange-300 hover:shadow-sm transition-all"
+                      className="group overflow-hidden text-left bg-card rounded-3xl border border-border hover:border-primary/35 hover:shadow-lg hover:-translate-y-0.5 transition-all"
                     >
-                      <div className="w-14 h-14 rounded-xl bg-primary/10 text-primary-text flex items-center justify-center shrink-0 overflow-hidden">
+                      <div className="h-36 sm:h-40 bg-gradient-to-br from-primary/15 via-primary/8 to-muted text-primary-text flex items-center justify-center overflow-hidden">
                         {s.imageUrl ? (
                           // eslint-disable-next-line @next/next/no-img-element
-                          <img src={s.imageUrl} alt={s.name} className="w-full h-full object-cover" />
+                          <img src={s.imageUrl} alt={s.name} className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" />
                         ) : (
-                          <Icon className="w-6 h-6" />
+                          <Icon className="w-12 h-12" strokeWidth={1.5} />
                         )}
                       </div>
-                      <div className="flex-1 min-w-0">
+                      <div className="p-5">
                         <div className="flex items-center gap-2 flex-wrap">
-                          <p className="font-semibold text-foreground">{s.name}</p>
+                          <p className="text-lg font-bold text-foreground">{s.name}</p>
                           {infoOnly && (
                             <span className="text-[10px] px-2 py-0.5 rounded-full bg-teal-100 text-teal-700 font-semibold">
                               {t(lang, "Info only", "जानकारी")}
                             </span>
                           )}
                         </div>
-                        <p className="text-xs text-muted-foreground mt-0.5">
+                        <p className="text-xs text-muted-foreground mt-1">
                           {t(lang, `${s.capacity} guests`, `${s.capacity} जना`)}
                           {plans.length > 0
                             ? ` · ${plans.length} ${t(lang, "plans", "योजना")}`
                             : ` · ${Math.round(s.slotDurationMinutes / 60)}h`}
                           {s.venueCount > 1 && ` · ${s.venueCount} ${t(lang, "at a time", "एकै समयमा")}`}
                         </p>
-                        {s.description && <p className="text-xs text-muted-foreground mt-1 line-clamp-1">{s.description}</p>}
-                      </div>
-                      <div className="text-right shrink-0">
-                        {plans.length > 0 && <p className="text-[10px] text-muted-foreground">{t(lang, "from", "देखि")}</p>}
-                        <span className="font-bold text-primary-text">{restaurant.currency} {fromPrice.toFixed(2)}</span>
+                        {s.description && <p className="text-sm text-muted-foreground mt-2 line-clamp-2">{s.description}</p>}
+                        <div className="mt-4 pt-4 border-t border-border flex items-end justify-between">
+                          <div>
+                            {plans.length > 0 && <p className="text-[10px] uppercase tracking-wide text-muted-foreground">{t(lang, "from", "देखि")}</p>}
+                            <span className="font-bold text-primary-text">{restaurant.currency} {fromPrice.toFixed(0)}</span>
+                          </div>
+                          <span className="text-sm font-semibold text-foreground">{t(lang, "Choose", "छान्नुहोस्")} →</span>
+                        </div>
                       </div>
                     </button>
                   );

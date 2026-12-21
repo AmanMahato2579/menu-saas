@@ -51,7 +51,7 @@ describe("access helpers", () => {
     expect(hasFeature(access(), "ordering")).toBe(true);
     expect(hasFeature(access(), "bookings")).toBe(false);
     expect(canOrder(access())).toBe(true);
-    expect(canOrder(access(), "HANDICRAFT")).toBe(false);
+    expect(canOrder(access(), "HANDICRAFT")).toBe(true);
     expect(canOrder(access(), "RESTAURANT")).toBe(true);
   });
 

@@ -54,7 +54,7 @@ const patchSchema = z
     autoOff: z.boolean().optional(),
     starNumber: z.number().int().min(1).max(10).nullable().optional(),
     starNote: z.string().max(500).nullable().optional(),
-    featureOverrides: z.record(z.string(), z.boolean()).optional(),
+    featureOverrides: z.record(z.string(), z.boolean().nullable()).optional(),
     extendDays: z.number().int().min(1).max(3650).optional(),
   })
   .refine((v) => !(v.starNumber === undefined && v.starNote !== undefined), {
@@ -129,10 +129,12 @@ export async function PATCH(
   if (data.starNote !== undefined) update.starNote = data.starNote;
   if (data.starNumber !== undefined) update.starNumber = data.starNumber;
   if (data.featureOverrides !== undefined) {
-    update.featureOverrides = JSON.stringify({
-      ...parseObjectOverrides(restaurant.featureOverrides),
-      ...data.featureOverrides,
-    });
+    const overrides = parseObjectOverrides(restaurant.featureOverrides);
+    for (const [key, value] of Object.entries(data.featureOverrides)) {
+      if (value === null) delete overrides[key];
+      else overrides[key] = value;
+    }
+    update.featureOverrides = JSON.stringify(overrides);
   }
 
   // Star assignment resets the subscription to an active, never-expiring
@@ -187,7 +189,7 @@ export async function PATCH(
     activities.push({ action: data.bookingsEnabled ? "bookings_enabled" : "bookings_disabled", detail: "" });
   if (data.featureOverrides !== undefined) {
     const changed = Object.entries(data.featureOverrides)
-      .map(([key, value]) => `${key} ${value ? "ON" : "OFF"}`)
+      .map(([key, value]) => `${key} ${value === null ? "RESET" : value ? "ON" : "OFF"}`)
       .join(", ");
     if (changed) activities.push({ action: "feature_changed", detail: changed });
   }

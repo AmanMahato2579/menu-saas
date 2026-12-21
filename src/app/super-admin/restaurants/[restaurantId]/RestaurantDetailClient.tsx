@@ -58,6 +58,7 @@ interface BusinessDetail {
   autoOff: boolean;
   starNumber: number | null;
   starNote: string | null;
+  featureOverrides: string | null;
   tableLimit: number;
   bookingsEnabled: boolean;
   createdAt: string;
@@ -69,6 +70,9 @@ interface Props {
   business: BusinessDetail;
   activity: ActivityRow[];
   features: Record<string, boolean>;
+  planBaseline: Record<string, boolean>;
+  planName: string | null;
+  planActive: boolean | null;
 }
 
 function subscriptionInfo(r: BusinessDetail): { label: string; className: string } {
@@ -90,7 +94,14 @@ function subscriptionInfo(r: BusinessDetail): { label: string; className: string
   return { label: r.subscriptionStatus ?? "ACTIVE", className: "bg-white/10 text-white/70" };
 }
 
-export default function BusinessDetailClient({ business: r, activity, features }: Props) {
+export default function BusinessDetailClient({
+  business: r,
+  activity,
+  features,
+  planBaseline,
+  planName,
+  planActive,
+}: Props) {
   const router = useRouter();
   const { toast } = useToast();
   const [, startTransition] = useTransition();
@@ -100,6 +111,17 @@ export default function BusinessDetailClient({ business: r, activity, features }
 
   const planStyle = planStyleVariant(r.plan);
   const sub = subscriptionInfo(r);
+  let overrides: Record<string, boolean> = {};
+  try {
+    const parsed = JSON.parse(r.featureOverrides ?? "{}");
+    if (parsed && typeof parsed === "object") {
+      overrides = Object.fromEntries(
+        Object.entries(parsed).filter(([, value]) => typeof value === "boolean")
+      ) as Record<string, boolean>;
+    }
+  } catch {
+    overrides = {};
+  }
 
   const patch = async (body: Record<string, unknown>) => {
     setBusy(true);
@@ -128,6 +150,13 @@ export default function BusinessDetailClient({ business: r, activity, features }
     if (ok) {
       toast({ title: `${label} ${!current ? "enabled" : "disabled"}`, variant: "success" });
     }
+  };
+
+  const resetFeatureOverride = async (key: string, label: string) => {
+    setTogglingFeature(key);
+    const ok = await patch({ featureOverrides: { [key]: null } });
+    setTogglingFeature(null);
+    if (ok) toast({ title: `${label} override reset`, variant: "success" });
   };
 
   const resetPassword = async () => {
@@ -166,7 +195,7 @@ export default function BusinessDetailClient({ business: r, activity, features }
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-3">
-        <BackButton fallbackHref="/super-admin/businesses" />
+        <BackButton fallbackHref="/super-admin/restaurants" />
         <span className="text-sm text-white/70">{r.name}</span>
       </div>
 
@@ -261,12 +290,30 @@ export default function BusinessDetailClient({ business: r, activity, features }
             <div className="flex items-center justify-between mb-4 gap-3 flex-wrap">
               <h2 className="text-lg font-bold">Feature access</h2>
               <p className="text-xs text-muted-foreground">
-                Overrides sit on top of the {planStyle.label} plan and apply immediately.
+                Plan + business override = effective access.
               </p>
+            </div>
+            <div className="mb-4 flex flex-wrap gap-2 text-xs">
+              <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-white/70">
+                Plan: {planName ?? planStyle.label}
+              </span>
+              {planActive === false && (
+                <span className="rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1 text-amber-300">
+                  Plan inactive — fallback access may apply
+                </span>
+              )}
+              {Object.keys(overrides).length > 0 && (
+                <span className="rounded-full border border-purple-500/30 bg-purple-500/10 px-3 py-1 text-purple-200">
+                  {Object.keys(overrides).length} business override{Object.keys(overrides).length === 1 ? "" : "s"}
+                </span>
+              )}
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {FEATURE_CATALOG.map((f) => {
                 const on = features[f.key] === true;
+                const planOn = planBaseline[f.key] === true;
+                const override = overrides[f.key];
+                const hasOverride = typeof override === "boolean";
                 return (
                   <div
                     key={f.key}
@@ -280,23 +327,37 @@ export default function BusinessDetailClient({ business: r, activity, features }
                       </div>
                       <div className="min-w-0">
                         <p className="font-medium text-sm truncate">{f.label}</p>
-                        <p className="text-[10px] text-muted-foreground">{f.group}</p>
+                        <p className="text-[10px] text-muted-foreground">
+                          Plan {planOn ? "on" : "off"} · {hasOverride ? `Override ${override ? "on" : "off"}` : "Inherited"}
+                        </p>
                       </div>
                     </div>
-                    <button
-                      onClick={() => toggleFeature(f.key, f.label, on)}
-                      disabled={togglingFeature === f.key || busy}
-                      className={`relative w-12 h-6 rounded-full transition-colors disabled:opacity-50 shrink-0 ${
-                        on ? "bg-[#7C3AED]" : "bg-white/15"
-                      }`}
-                      aria-label={`Toggle ${f.label}`}
-                    >
-                      <span
-                        className={`absolute top-0.5 w-5 h-5 rounded-full bg-card transition-all ${
-                          on ? "left-[26px]" : "left-0.5"
+                    <div className="flex items-center gap-2 shrink-0">
+                      {hasOverride && (
+                        <button
+                          type="button"
+                          onClick={() => resetFeatureOverride(f.key, f.label)}
+                          disabled={togglingFeature === f.key || busy}
+                          className="text-[10px] text-purple-200 underline underline-offset-2 disabled:opacity-50"
+                        >
+                          Reset
+                        </button>
+                      )}
+                      <button
+                        onClick={() => toggleFeature(f.key, f.label, on)}
+                        disabled={togglingFeature === f.key || busy}
+                        className={`relative w-12 h-6 rounded-full transition-colors disabled:opacity-50 ${
+                          on ? "bg-[#7C3AED]" : "bg-white/15"
                         }`}
-                      />
-                    </button>
+                        aria-label={`Toggle ${f.label}`}
+                      >
+                        <span
+                          className={`absolute top-0.5 w-5 h-5 rounded-full bg-card transition-all ${
+                            on ? "left-[26px]" : "left-0.5"
+                          }`}
+                        />
+                      </button>
+                    </div>
                   </div>
                 );
               })}
