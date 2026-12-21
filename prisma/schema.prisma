@@ -162,6 +162,13 @@ model MenuItem {
   categoryId          String
   name                String
   description         String?
+  catalogueType       CatalogueItemType @default(PRODUCT)
+  referenceCode       String?
+  unitLabel           String?
+  specifications      String?
+  isFeatured          Boolean           @default(false)
+  priceOnRequest      Boolean           @default(false)
+  isDraft             Boolean           @default(false)
   price               Decimal           @db.Decimal(10, 2)
   imageUrl            String?
   ingredients         String?
@@ -403,6 +410,20 @@ model PushSubscription {
 enum AccountType {
   RESTAURANT
   RESORT
+  BEAUTY_STUDIO
+  GAME_PARLOUR
+  POOL_HOUSE
+  FITNESS_CLUB
+  HANDICRAFT
+  INFORMATION
+}
+
+enum CatalogueItemType {
+  PRODUCT
+  PACKAGE
+  EXPERIENCE
+  FACILITY
+  INFORMATION
 }
 
 enum UserRole {

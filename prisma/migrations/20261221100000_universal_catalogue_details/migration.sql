@@ -1,0 +1,10 @@
+CREATE TYPE "CatalogueItemType" AS ENUM ('PRODUCT', 'PACKAGE', 'EXPERIENCE', 'FACILITY', 'INFORMATION');
+
+ALTER TABLE "MenuItem"
+ADD COLUMN "catalogueType" "CatalogueItemType" NOT NULL DEFAULT 'PRODUCT',
+ADD COLUMN "referenceCode" TEXT,
+ADD COLUMN "unitLabel" TEXT,
+ADD COLUMN "specifications" TEXT,
+ADD COLUMN "isFeatured" BOOLEAN NOT NULL DEFAULT false,
+ADD COLUMN "priceOnRequest" BOOLEAN NOT NULL DEFAULT false,
+ADD COLUMN "isDraft" BOOLEAN NOT NULL DEFAULT false;

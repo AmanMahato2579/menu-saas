@@ -158,7 +158,7 @@ export async function getPublicMenu(restaurantId: string) {
     orderBy: { createdAt: "asc" },
     include: {
       menuItems: {
-        where: { restaurantId, isAvailable: true },
+        where: { restaurantId, isAvailable: true, isDraft: false },
         orderBy: { createdAt: "asc" },
         include: { variants: { where: { isAvailable: true }, orderBy: { createdAt: "asc" } } },
       },
@@ -195,6 +195,14 @@ export interface CreateOrderInput {
   clientRequestId?: string | null;
 }
 
+class PriceOnRequestError extends Error {
+  readonly code = "PRICE_ON_REQUEST";
+
+  constructor() {
+    super("This listing requires a price enquiry and cannot be ordered online.");
+  }
+}
+
 /**
  * Resolve menu items/variants (tenant-safe), apply server-side pricing and
  * build OrderItem create rows. Shared by the customer and waiter order paths so
@@ -207,6 +215,7 @@ async function buildOrderItems(restaurantId: string, items: NewOrderInputItem[],
       id: { in: menuItemIds },
       restaurantId, // tenant isolation
       isAvailable: true,
+      isDraft: false,
     },
   });
 
@@ -226,6 +235,9 @@ async function buildOrderItems(restaurantId: string, items: NewOrderInputItem[],
   const builds = items.map((item) => {
     const menuItem = menuItemMap.get(item.menuItemId);
     if (!menuItem) throw new Error("One or more items are unavailable or invalid.");
+    if (menuItem.priceOnRequest) {
+      throw new PriceOnRequestError();
+    }
     const variant = item.variantId ? variantMap.get(item.variantId) : undefined;
     if (item.variantId && (!variant || variant.menuItemId !== menuItem.id)) {
       throw new Error("One or more item variants are unavailable or invalid.");

@@ -23,6 +23,7 @@ const businessSchema = z.object({
   address: z.string().optional(),
   description: z.string().max(1000).optional(),
   plan: z.string().max(64).optional(),
+  accountType: z.enum(["RESTAURANT", "RESORT", "BEAUTY_STUDIO", "GAME_PARLOUR", "POOL_HOUSE", "FITNESS_CLUB", "HANDICRAFT", "INFORMATION"]).default("RESTAURANT"),
   durationDays: z.preprocess((v) => (v === "" || v == null ? undefined : v), z.coerce.number().int().min(1).max(3650).optional()),
   starNumber: z.coerce.number().int().min(1).max(10).optional().nullable(),
 });
@@ -38,6 +39,7 @@ interface Business {
   tableLimit: number;
   isActive: boolean;
   plan: string;
+  accountType: "RESTAURANT" | "RESORT" | "BEAUTY_STUDIO" | "GAME_PARLOUR" | "POOL_HOUSE" | "FITNESS_CLUB" | "HANDICRAFT" | "INFORMATION";
   planName?: string | null;
   bookingsEnabled: boolean;
   brandColor: string;
@@ -99,7 +101,7 @@ export default function SuperAdminClient({ businesses, plans, filtered = false, 
   const { register, handleSubmit, reset, watch, formState: { errors, isSubmitting } } =
     useForm<BusinessForm>({
       resolver: zodResolver(businessSchema) as unknown as Resolver<BusinessForm>,
-      defaultValues: { tableCount: 0, plan: defaultPlanId, starNumber: null },
+      defaultValues: { tableCount: 0, plan: defaultPlanId, starNumber: null, accountType: "RESTAURANT" },
     });
 
   const name = watch("name");
@@ -219,6 +221,7 @@ export default function SuperAdminClient({ businesses, plans, filtered = false, 
       address: form.get("address") || null,
       tableLimit: Number(form.get("tableLimit")),
       plan: form.get("plan"),
+      accountType: form.get("accountType"),
       bookingsEnabled: form.get("bookingsEnabled") === "on",
       brandColor: form.get("brandColor") || "orange",
       neverExpires: form.get("neverExpires") === "on",
@@ -259,7 +262,7 @@ export default function SuperAdminClient({ businesses, plans, filtered = false, 
           ? `Owner: ${data.ownerEmail} · Star #${data.starNumber}`
           : `Owner: ${data.ownerEmail} · ${data.plan || "no plan yet"}${data.durationDays ? ` · ${data.durationDays} days` : ""}`,
       });
-      reset({ tableCount: 0, plan: defaultPlanId, starNumber: null });
+      reset({ tableCount: 0, plan: defaultPlanId, starNumber: null, accountType: "RESTAURANT" });
       setShowForm(false);
       startTransition(() => router.refresh());
     } else {
@@ -319,6 +322,20 @@ export default function SuperAdminClient({ businesses, plans, filtered = false, 
               <label className="text-sm text-white/70">Number of Tables</label>
               <input type="number" {...register("tableCount")} min={0} className={inputCls} />
               {errors.tableCount && <p className="text-red-400 text-xs">{errors.tableCount.message}</p>}
+            </div>
+            <div className="space-y-1">
+              <label className="text-sm text-white/70">Business type</label>
+              <select {...register("accountType")} className={inputCls}>
+                <option value="RESTAURANT">Restaurant / Cafe</option>
+                <option value="HANDICRAFT">Handicrafts / Retail</option>
+                <option value="BEAUTY_STUDIO">Beauty studio</option>
+                <option value="RESORT">Resort / Accommodation</option>
+                <option value="GAME_PARLOUR">Game parlour</option>
+                <option value="POOL_HOUSE">Pool house</option>
+                <option value="FITNESS_CLUB">Fitness club</option>
+                <option value="INFORMATION">Information / Digital presence</option>
+              </select>
+              <p className="text-xs text-white/60">Controls catalogue labels and which restaurant-only fields are shown.</p>
             </div>
             <div className="space-y-1">
               <label className="text-sm text-white/70">Plan</label>
@@ -415,6 +432,16 @@ export default function SuperAdminClient({ businesses, plans, filtered = false, 
                   <input name="phone" defaultValue={r.phone ?? ""} className={inputCls} placeholder="Phone" />
                   <input name="address" defaultValue={r.address ?? ""} className={inputCls} placeholder="Address" />
                   <input name="tableLimit" type="number" min="1" max="200" defaultValue={r.tableLimit} required className={inputCls} placeholder="QR table limit" />
+                  <select name="accountType" defaultValue={r.accountType} className={inputCls}>
+                    <option value="RESTAURANT">Restaurant / Cafe</option>
+                    <option value="HANDICRAFT">Handicrafts / Retail</option>
+                    <option value="BEAUTY_STUDIO">Beauty studio</option>
+                    <option value="RESORT">Resort / Accommodation</option>
+                    <option value="GAME_PARLOUR">Game parlour</option>
+                    <option value="POOL_HOUSE">Pool house</option>
+                    <option value="FITNESS_CLUB">Fitness club</option>
+                    <option value="INFORMATION">Information / Digital presence</option>
+                  </select>
                   <select name="plan" defaultValue={r.plan || ""} className={inputCls}>
                     <option value="">No plan</option>
                     {selectablePlans.map((plan) => (
@@ -500,6 +527,7 @@ export default function SuperAdminClient({ businesses, plans, filtered = false, 
                       {r.isActive ? "Active" : "Inactive"}
                     </span>
                     <span className={`text-xs px-2 py-0.5 rounded-full font-bold ${planStyle.badge}`}>{planStyle.label}</span>
+                    <span className="text-xs px-2 py-0.5 rounded-full bg-white/10 text-white/75">{r.accountType.replaceAll("_", " ").toLowerCase()}</span>
                     {r.starNumber != null && (
                       <span className="text-xs px-2 py-0.5 rounded-full bg-[#7C3AED]/20 text-[#C4B5FD] border border-purple-500/40">
                         ⭐ Star #{r.starNumber}

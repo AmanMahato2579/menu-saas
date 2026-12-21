@@ -25,7 +25,7 @@ export default async function MenuPage() {
         },
       },
     }),
-    prisma.restaurant.findUnique({ where: { id: restaurantId }, select: { language: true } }),
+    prisma.restaurant.findUnique({ where: { id: restaurantId }, select: { language: true, accountType: true } }),
   ]);
   const lang = restaurant?.language ?? "EN";
 
@@ -47,7 +47,7 @@ export default async function MenuPage() {
           </Link>
         </div>
       </div>
-      <MenuPageClient categories={JSON.parse(JSON.stringify(categories))} />
+      <MenuPageClient categories={JSON.parse(JSON.stringify(categories))} accountType={restaurant?.accountType ?? "RESTAURANT"} />
     </div>
   );
 }

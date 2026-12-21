@@ -158,8 +158,8 @@ export function hasFeature(access: EffectiveAccess, feature: string): boolean {
   return access.features[feature] === true;
 }
 
-export function canOrder(access: EffectiveAccess): boolean {
-  return hasFeature(access, "ordering");
+export function canOrder(access: EffectiveAccess, accountType?: string | null): boolean {
+  return (accountType == null || accountType === "RESTAURANT") && hasFeature(access, "ordering");
 }
 
 export function canBook(access: EffectiveAccess, bookingsEnabled: boolean): boolean {
@@ -270,6 +270,7 @@ export async function loadOperationalRestaurant(id: string) {
       limitOverrides: true,
       starNumber: true,
       bookingsEnabled: true,
+      accountType: true,
     },
   });
   if (!restaurant) return null;

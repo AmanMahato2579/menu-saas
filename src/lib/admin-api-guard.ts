@@ -14,7 +14,7 @@ import {
 export async function requireAdminApiAccess(restaurantId: string) {
   const restaurant = await prisma.restaurant.findUnique({
     where: { id: restaurantId },
-    select: { plan: true, featureOverrides: true, limitOverrides: true, starNumber: true, bookingsEnabled: true },
+    select: { plan: true, featureOverrides: true, limitOverrides: true, starNumber: true, bookingsEnabled: true, accountType: true },
   });
   if (!restaurant) return null;
   return getAdminAccessContext(restaurant);

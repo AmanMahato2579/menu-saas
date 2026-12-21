@@ -33,8 +33,8 @@ function accessWith(features: string[]): EffectiveAccess {
   };
 }
 
-function ctxWith(features: string[], bookingsEnabled = true): AdminAccessContext {
-  return { access: accessWith(features), bookingsEnabled };
+function ctxWith(features: string[], bookingsEnabled = true, accountType?: string): AdminAccessContext {
+  return { access: accessWith(features), bookingsEnabled, accountType };
 }
 
 describe("admin capability helpers", () => {
@@ -66,6 +66,20 @@ describe("admin capability helpers", () => {
     expect(canManageOrders(ctx)).toBe(true);
     expect(canSeeRevenue(ctx)).toBe(true);
     expect(canUseQrTables(ctx)).toBe(false);
+  });
+
+  it("keeps restaurant order and table operations out of non-restaurant workspaces", () => {
+    const catalogueBusiness = ctxWith(
+      ["digital_menu", "menu_management", "qr_tables", "ordering", "order_management"],
+      true,
+      "HANDICRAFT"
+    );
+    expect(canUseMenu(catalogueBusiness)).toBe(true);
+    expect(canTakeOrders(catalogueBusiness)).toBe(false);
+    expect(canManageOrders(catalogueBusiness)).toBe(false);
+    expect(canUseQrTables(catalogueBusiness)).toBe(false);
+    expect(isAdminRouteAllowed("/admin/tables", catalogueBusiness)).toBe(false);
+    expect(isAdminRouteAllowed("/admin/orders", catalogueBusiness)).toBe(false);
   });
 });
 

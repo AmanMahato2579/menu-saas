@@ -2,8 +2,9 @@
 
 This is the manual bootstrap for the GHCR-based pipeline. After this is done,
 deployments are performed by `.github/workflows/deploy.yml`; the server only
-pulls and runs an image. Do **not** run `npm ci`, `npm run build`, or
-`docker build` on the server.
+pulls and runs an image. The deploy script applies committed Prisma migrations
+from the pulled image before replacing the running app. Do **not** run `npm ci`,
+`npm run build`, or `docker build` on the server.
 
 See `CICD-PLAN.md` for the design and `DEPLOYMENT.md` for nginx/TLS details.
 
@@ -54,7 +55,8 @@ Run these once as root (adjust paths if needed):
 sudo mkdir -p /srv/menu-saas
 sudo chmod 700 /srv/menu-saas
 
-# Copy the two required files from this repo (via scp, git clone to /tmp, etc).
+# Copy the compose file and initial deployment script from this repo.
+# CI refreshes deploy-server.sh before each automated deployment.
 sudo cp ./docker-compose.yml /srv/menu-saas/docker-compose.yml
 sudo cp ./scripts/deploy-server.sh /srv/menu-saas/deploy-server.sh
 sudo chmod +x /srv/menu-saas/deploy-server.sh
@@ -154,7 +156,7 @@ Manual redeploy or rollback with a known tag:
 
 ```bash
 cd /srv/menu-saas
-sudo ./deploy-server.sh sha-abc1234
+sudo bash ./deploy-server.sh sha-abc1234
 ```
 
 You can also use **Actions → Deploy to home server → Run workflow** and enter
@@ -164,26 +166,29 @@ The script:
 
 1. exports `.env` and `deploy.env` into the shell,
 2. validates the Compose file,
-3. runs `docker compose pull app` and `docker compose up -d --no-deps app`,
-4. polls `/api/health` (30 attempts × 2s), printing logs on failure,
-5. prunes dangling images while keeping tagged ones for rollback.
+3. pulls the selected app image,
+4. runs `prisma migrate deploy` from that image using the server's runtime database credentials,
+5. stops if migrations fail; it never falls back to `db push` or marks migrations as applied,
+6. replaces the app container and polls `/api/health` (30 attempts × 2s),
+7. prunes dangling images while keeping tagged ones for rollback.
 
 ---
 
 ## 6. Database migrations
 
-The deploy job intentionally does **not** run migrations. If a change includes
-a Prisma migration, run it deliberately from a trusted machine before/after the
-deploy:
+Every release applies committed migrations before replacing the running app.
+Review the migration SQL and take a database backup before approving a
+production deployment. If a migration fails, the new app is not started and the
+existing app remains running. Resolve the migration issue explicitly; do not
+use `db push` or `prisma migrate resolve` to bypass it.
 
 ```bash
-npm ci
-npm run db:migrate        # prisma migrate deploy
+npm run db:migrate        # for a deliberate manual migration from a trusted machine
 ```
 
-Take a backup first (`scripts/backup-db.mjs`, or a Supabase snapshot). Never
-run `scripts/prepare-db.mjs` in this pipeline: it can use
-`prisma db push --accept-data-loss`.
+The Vercel build also runs `prisma migrate deploy` through
+`scripts/prepare-db.mjs`; that script now fails closed and never runs
+`prisma db push --accept-data-loss` or marks migrations as applied.
 
 ---
 

@@ -22,6 +22,13 @@ interface MenuItem {
   id: string;
   name: string;
   description: string | null;
+  catalogueType?: string;
+  referenceCode?: string | null;
+  unitLabel?: string | null;
+  specifications?: string | null;
+  isFeatured?: boolean;
+  priceOnRequest?: boolean;
+  isDraft?: boolean;
   price: string;
   imageUrl: string | null;
   isAvailable: boolean;
@@ -41,6 +48,7 @@ interface Category {
 
 interface Props {
   categories: Category[];
+  accountType: string;
 }
 
 type DragKind = "category" | "item" | "variant";
@@ -83,7 +91,7 @@ function DropLine({ show, before }: { show: boolean; before: boolean }) {
   );
 }
 
-export default function MenuPageClient({ categories }: Props) {
+export default function MenuPageClient({ categories, accountType }: Props) {
   const router = useRouter();
   const { toast } = useToast();
   const [, startTransition] = useTransition();
@@ -490,7 +498,7 @@ export default function MenuPageClient({ categories }: Props) {
                                 />
                               ) : (
                                 <div className="w-12 h-12 rounded-lg bg-muted flex items-center justify-center shrink-0 text-muted-foreground text-xl">
-                                  🍽️
+                                  {accountType === "RESTAURANT" ? "🍽️" : "📦"}
                                 </div>
                               )}
 
@@ -504,7 +512,7 @@ export default function MenuPageClient({ categories }: Props) {
                                   {item.hasNoteOption && (
                                     <StickyNote className="w-3.5 h-3.5 text-blue-400" />
                                   )}
-                                  <span
+                                  {accountType === "RESTAURANT" && <span
                                     className={`text-[10px] px-1.5 py-0.5 rounded font-semibold ${
                                       item.foodType === "NON_VEG"
                                         ? "bg-[#FEE2E2] text-[#DC2626]"
@@ -518,10 +526,17 @@ export default function MenuPageClient({ categories }: Props) {
                                       : item.foodType === "NONE"
                                       ? "⚪ Other"
                                       : "🟢 Veg"}
-                                  </span>
+                                  </span>}
+                                  {item.isFeatured && <Badge variant="secondary">Featured</Badge>}
+                                  {item.isDraft && <Badge variant="warning">Draft</Badge>}
                                 </div>
                                 {item.description && (
                                   <p className="text-xs text-muted-foreground truncate">{item.description}</p>
+                                )}
+                                {(item.catalogueType && item.catalogueType !== "PRODUCT" || item.unitLabel || item.referenceCode) && (
+                                  <p className="text-[11px] text-muted-foreground mt-1">
+                                    {[item.catalogueType && item.catalogueType !== "PRODUCT" ? item.catalogueType.toLowerCase() : null, item.unitLabel, item.referenceCode ? `Ref ${item.referenceCode}` : null].filter(Boolean).join(" · ")}
+                                  </p>
                                 )}
 
                                 {/* Variants (draggable, like items) */}
@@ -583,7 +598,7 @@ export default function MenuPageClient({ categories }: Props) {
 
                               {/* Price */}
                               <p className="font-semibold text-foreground text-sm shrink-0">
-                                {formatCurrency(item.price)}
+                                {item.priceOnRequest ? "Price on request" : formatCurrency(item.price)}{!item.priceOnRequest && item.unitLabel && <span className="ml-1 text-xs font-normal text-muted-foreground">{item.unitLabel}</span>}
                               </p>
 
                               {/* Available toggle */}
@@ -682,7 +697,10 @@ function AvailabilityView({ categories, onToggleItem, onToggleVariant }: Availab
                       <div className="flex items-center gap-3">
                         <p className="flex-1 min-w-0">
                           <span className="text-sm font-medium text-foreground">{item.name}</span>
-                          <span className="ml-2 text-xs text-muted-foreground">{formatCurrency(item.price)}</span>
+                          {item.isDraft && <Badge className="ml-2" variant="warning">Draft</Badge>}
+                          <span className="ml-2 text-xs text-muted-foreground">
+                            {item.priceOnRequest ? "Price on request" : formatCurrency(item.price)}
+                          </span>
                         </p>
                         <Switch
                           checked={item.isAvailable}

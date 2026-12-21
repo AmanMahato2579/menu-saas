@@ -8,6 +8,13 @@ const itemSchema = z.object({
   categoryId: z.string(),
   name: z.string().min(1).max(100),
   description: z.string().optional(),
+  catalogueType: z.enum(["PRODUCT", "PACKAGE", "EXPERIENCE", "FACILITY", "INFORMATION"]).default("PRODUCT"),
+  referenceCode: z.string().trim().max(80).optional().nullable(),
+  unitLabel: z.string().trim().max(40).optional().nullable(),
+  specifications: z.string().trim().max(4000).optional().nullable(),
+  isFeatured: z.boolean().default(false),
+  priceOnRequest: z.boolean().default(false),
+  isDraft: z.boolean().default(false),
   price: z.coerce.number().min(0).default(0),
   imageUrl: z.string().trim().optional().nullable().refine(
     (v) => !v || v === "" || v.startsWith("/uploads/menu/") || /^https?:\/\//i.test(v),
@@ -26,7 +33,7 @@ const itemSchema = z.object({
     isAvailable: z.boolean().optional(),
   })).max(20).default([]),
 }).superRefine((data, ctx) => {
-  if ((!data.variants || data.variants.length === 0) && data.price <= 0) {
+  if ((!data.variants || data.variants.length === 0) && data.price <= 0 && !data.priceOnRequest) {
     ctx.addIssue({
       code: z.ZodIssueCode.custom,
       message: "Price must be greater than 0 when no variants are added",
@@ -72,6 +79,9 @@ export async function POST(req: Request) {
   const item = await prisma.menuItem.create({
     data: {
       ...parsed.data,
+      referenceCode: parsed.data.referenceCode || null,
+      unitLabel: parsed.data.unitLabel || null,
+      specifications: parsed.data.specifications || null,
       price: finalPrice,
       restaurantId,
       categoryId: category.id,
