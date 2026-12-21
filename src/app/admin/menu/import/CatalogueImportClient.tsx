@@ -3,13 +3,14 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ClipboardPaste, Loader2, Upload } from "lucide-react";
+import { ArrowLeft, Check, ClipboardPaste, Copy, FileText, Loader2, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/components/ui/toast";
 import {
+  CATALOGUE_IMPORT_TEMPLATE,
   parseCatalogueText,
   type CatalogueTextParseResult,
   type ImportedCatalogueItem,
@@ -30,10 +31,29 @@ export default function CatalogueImportClient({ existingCategoryNames }: Props) 
   const { toast } = useToast();
   const [source, setSource] = useState("");
   const [result, setResult] = useState<CatalogueTextParseResult | null>(null);
-  const [saveAsDraft, setSaveAsDraft] = useState(true);
+  const [saveAsDraft, setSaveAsDraft] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [copiedFormat, setCopiedFormat] = useState(false);
+  const [showFormat, setShowFormat] = useState(true);
 
   const review = () => setResult(parseCatalogueText(source));
+
+  const copyFormat = async () => {
+    try {
+      await navigator.clipboard.writeText(CATALOGUE_IMPORT_TEMPLATE);
+      setCopiedFormat(true);
+      toast({ title: "Format copied", description: "Paste it anywhere, fill in your items, then paste back below.", variant: "success" });
+      setTimeout(() => setCopiedFormat(false), 2000);
+    } catch {
+      toast({ title: "Could not copy format", description: "Select and copy the template text manually.", variant: "destructive" });
+    }
+  };
+
+  const insertExample = () => {
+    setSource(CATALOGUE_IMPORT_TEMPLATE);
+    setResult(null);
+    toast({ title: "Template inserted", description: "Replace the example lines with your own items and review.", variant: "success" });
+  };
 
   const importItems = async () => {
     if (!result || result.errors.length > 0 || result.items.length === 0) return;
@@ -41,7 +61,7 @@ export default function CatalogueImportClient({ existingCategoryNames }: Props) 
     try {
       const items: ImportedCatalogueItem[] = result.items.map((item) => ({
         ...item,
-        isDraft: saveAsDraft || item.isDraft,
+        isDraft: saveAsDraft ? true : item.isDraft,
         isAvailable: saveAsDraft ? false : item.isAvailable,
       }));
       const response = await fetch("/api/admin/menu/import", {
@@ -60,8 +80,8 @@ export default function CatalogueImportClient({ existingCategoryNames }: Props) 
       }
 
       toast({
-        title: "Catalogue imported",
-        description: `${body.itemsCreated} item${body.itemsCreated === 1 ? "" : "s"} added; ${body.categoriesCreated} categor${body.categoriesCreated === 1 ? "y" : "ies"} created; ${body.itemsSkipped} duplicate${body.itemsSkipped === 1 ? "" : "s"} skipped. ${saveAsDraft ? "Items are saved as drafts." : ""}`,
+        title: saveAsDraft ? "Drafts imported" : "Catalogue published",
+        description: `${body.itemsCreated} item${body.itemsCreated === 1 ? "" : "s"} added; ${body.categoriesCreated} categor${body.categoriesCreated === 1 ? "y" : "ies"} created; ${body.itemsSkipped} duplicate${body.itemsSkipped === 1 ? "" : "s"} skipped.${saveAsDraft ? " Saved as drafts." : " Visible to customers right away."}`,
         variant: "success",
       });
       router.push("/admin/menu");
@@ -89,17 +109,51 @@ export default function CatalogueImportClient({ existingCategoryNames }: Props) 
           <ArrowLeft className="h-4 w-4" />
           Back to catalogue
         </Link>
-        <h1 className="mt-4 text-2xl font-bold text-foreground">Paste catalogue details</h1>
+        <h1 className="mt-4 text-2xl font-bold text-foreground">Bulk paste catalogue</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Paste the structured categories and item details. We’ll parse them into a reviewable catalogue before anything is saved.
+          Copy the format below, fill in your products or listings, paste them back, and import directly into your live catalogue.
         </p>
       </div>
+
+      {/* Copyable format template */}
+      <Card>
+        <CardHeader className="pb-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <CardTitle className="flex items-center gap-2 text-base">
+              <FileText className="h-4 w-4 text-primary" />
+              Copy format template
+            </CardTitle>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button type="button" variant="outline" size="sm" onClick={copyFormat}>
+                {copiedFormat ? <Check className="mr-1.5 h-3.5 w-3.5 text-success" /> : <Copy className="mr-1.5 h-3.5 w-3.5" />}
+                {copiedFormat ? "Copied" : "Copy format"}
+              </Button>
+              <Button type="button" variant="outline" size="sm" onClick={insertExample}>
+                Insert example
+              </Button>
+              <Button type="button" variant="ghost" size="sm" onClick={() => setShowFormat((v) => !v)}>
+                {showFormat ? "Hide" : "Show"}
+              </Button>
+            </div>
+          </div>
+        </CardHeader>
+        {showFormat && (
+          <CardContent className="space-y-2 pt-0">
+            <p className="text-xs text-muted-foreground">
+              Listing types: <strong>Product</strong>, <strong>Package</strong>, <strong>Experience</strong>, <strong>Facility</strong>, or <strong>Information</strong>. Optional lines can be removed if not needed.
+            </p>
+            <pre className="max-h-72 overflow-auto rounded-xl border border-border bg-muted/60 p-4 font-mono text-xs leading-6 text-foreground whitespace-pre-wrap select-all">
+              {CATALOGUE_IMPORT_TEMPLATE}
+            </pre>
+          </CardContent>
+        )}
+      </Card>
 
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
             <ClipboardPaste className="h-4 w-4 text-primary" />
-            Catalogue text
+            Paste your catalogue text
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -109,19 +163,7 @@ export default function CatalogueImportClient({ existingCategoryNames }: Props) 
               setSource(event.target.value);
               setResult(null);
             }}
-            placeholder={`## Create catalogue categories
-1. WOODEN HANDICRAFTS
-Hand-carved decor and traditional Nepali craft.
-
-## Add catalogue items
-Category 1: WOODEN HANDICRAFTS
-Item 1: Handcrafted Wooden Buddha Statue
-Category | WOODEN HANDICRAFTS
-Name | Handcrafted Wooden Buddha Statue
-Description | Hand-carved from natural wood.
-Price | Rs. 2,500
-Variants | Small – Rs. 1,500; Large – Rs. 4,000
-Photo URL | https://example.com/product.jpg`}
+            placeholder={CATALOGUE_IMPORT_TEMPLATE}
             rows={14}
             className="font-mono text-xs leading-6"
             aria-label="Paste structured catalogue text"
@@ -159,7 +201,7 @@ Photo URL | https://example.com/product.jpg`}
               </div>
               <div className="rounded-lg bg-muted p-3">
                 <p className="text-lg font-semibold text-foreground">{result.items.length}</p>
-                <p className="text-xs text-muted-foreground">Items to review</p>
+                <p className="text-xs text-muted-foreground">Items ready to import</p>
               </div>
             </div>
 
@@ -203,13 +245,16 @@ Photo URL | https://example.com/product.jpg`}
               })}
             </div>
 
-            <div className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-4 text-sm">
-              <p className="font-medium text-foreground">Review prices and photo links before publishing</p>
-              <p className="mt-1 text-xs text-muted-foreground">
-                External photo links may expire or block hotlinking. Imported items are drafts by default and won’t appear to customers until you publish them.
-              </p>
-              <label className="mt-4 flex cursor-pointer items-center justify-between gap-4">
-                <span className="font-medium text-foreground">Save imported items as drafts</span>
+            <div className="rounded-lg border border-border bg-muted/40 p-4 text-sm">
+              <label className="flex cursor-pointer items-center justify-between gap-4">
+                <div>
+                  <span className="font-medium text-foreground">Save as drafts instead of publishing right away</span>
+                  <p className="mt-0.5 text-xs text-muted-foreground">
+                    {saveAsDraft
+                      ? "Imported items will be hidden until you publish them."
+                      : "Items will go live immediately and appear to customers right away."}
+                  </p>
+                </div>
                 <Switch checked={saveAsDraft} onCheckedChange={setSaveAsDraft} aria-label="Save imported items as drafts" />
               </label>
             </div>
@@ -222,7 +267,7 @@ Photo URL | https://example.com/product.jpg`}
                 disabled={saving || result.errors.length > 0 || result.items.length === 0}
               >
                 {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Upload className="mr-2 h-4 w-4" />}
-                Import {result.items.length} item{result.items.length === 1 ? "" : "s"}
+                {saveAsDraft ? "Save" : "Publish"} {result.items.length} item{result.items.length === 1 ? "" : "s"}
               </Button>
             </div>
           </CardContent>

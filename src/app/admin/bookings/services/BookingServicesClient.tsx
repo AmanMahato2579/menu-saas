@@ -6,11 +6,30 @@ import { useRouter } from "next/navigation";
 import { t } from "@/lib/i18n";
 import { formatCurrency } from "@/lib/utils";
 import { useToast } from "@/components/ui/toast";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import ServiceThumb from "@/components/admin/ServiceThumb";
-import StatusChip from "@/components/admin/StatusChip";
-import { Loader2, Plus, Pencil, Trash2, X, CalendarCheck, ChevronRight, QrCode, Sparkles, Eye, EyeOff } from "lucide-react";
+import {
+  CalendarCheck,
+  ChevronDown,
+  ChevronRight,
+  ExternalLink,
+  Image as ImageIcon,
+  LayoutGrid,
+  Loader2,
+  Pencil,
+  Plus,
+  Power,
+  QrCode,
+  Sparkles,
+  Trash2,
+  Upload,
+  X,
+} from "lucide-react";
 import { minutesLabel, timeValueToMinutes, SERVICE_TYPES, typeLabel } from "./service-utils";
 
 interface BookableServicePlan {
@@ -47,22 +66,77 @@ interface Props {
   currency?: string;
   /** Root of the booking admin workspace, e.g. /admin/bookings or /bookings-admin. */
   basePath?: string;
+  slug?: string;
+  initialShowAdd?: boolean;
+  catalogueHref?: string;
 }
 
-export default function BookingServicesClient({ initialServices, language = "EN", currency = "Rs.", basePath = "/admin/bookings" }: Props) {
+export default function BookingServicesClient({
+  initialServices,
+  language = "EN",
+  currency = "Rs.",
+  basePath = "/admin/bookings",
+  slug = "",
+  initialShowAdd = false,
+  catalogueHref,
+}: Props) {
   const router = useRouter();
   const { toast } = useToast();
   const [services, setServices] = React.useState<BookableService[]>(initialServices);
-  const [showAdd, setShowAdd] = React.useState(false);
+  const [prevInitial, setPrevInitial] = React.useState(initialServices);
+  if (prevInitial !== initialServices) {
+    setPrevInitial(initialServices);
+    setServices(initialServices);
+  }
+
+  const [view, setView] = React.useState<"manage" | "availability">("manage");
+  const [showAdd, setShowAdd] = React.useState(initialShowAdd);
   const [saving, setSaving] = React.useState(false);
   const [deletingId, setDeletingId] = React.useState<string | null>(null);
+  const [imageUrl, setImageUrl] = React.useState("");
+  const [uploading, setUploading] = React.useState(false);
+  const [defaultType, setDefaultType] = React.useState("OTHER");
+  const fileInputRef = React.useRef<HTMLInputElement | null>(null);
+  const [expanded, setExpanded] = React.useState<Record<string, boolean>>(() =>
+    Object.fromEntries(SERVICE_TYPES.map((type) => [type, true]))
+  );
 
-  const refresh = () => {
-    fetch("/api/admin/booking-services")
-      .then((res) => (res.ok ? res.json() : Promise.reject()))
-      .then(setServices)
-      .catch(() => {});
-    router.refresh();
+  const grouped = React.useMemo(() => {
+    const groups: { type: string; items: BookableService[] }[] = [];
+    for (const type of SERVICE_TYPES) {
+      const items = services.filter((s) => s.type === type);
+      if (items.length > 0) groups.push({ type, items });
+    }
+    return groups;
+  }, [services]);
+
+  const toggleGroup = (type: string) =>
+    setExpanded((prev) => ({ ...prev, [type]: !prev[type] }));
+
+  const openAddFor = (type = "OTHER") => {
+    setDefaultType(type);
+    setImageUrl("");
+    setShowAdd(true);
+  };
+
+  const uploadPhoto = async (file: File) => {
+    setUploading(true);
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      const res = await fetch("/api/admin/upload", { method: "POST", body: fd });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        toast({ title: body.error || t(language, "Upload failed", "अपलोड असफल"), variant: "destructive" });
+        return;
+      }
+      setImageUrl(String(body.url ?? ""));
+      toast({ title: t(language, "Photo uploaded", "फोटो अपलोड भयो"), variant: "success" });
+    } catch {
+      toast({ title: t(language, "Upload failed", "अपलोड असफल"), variant: "destructive" });
+    } finally {
+      setUploading(false);
+    }
   };
 
   const submit = async (form: HTMLFormElement) => {
@@ -79,17 +153,18 @@ export default function BookingServicesClient({ initialServices, language = "EN"
       return;
     }
     const payload = {
-      name: String(body.name),
+      name: String(body.name).trim(),
       type: String(body.type),
-      description: body.description ? String(body.description) : null,
+      description: body.description ? String(body.description).trim() : null,
       price: Number(body.price),
-      imageUrl: body.imageUrl ? String(body.imageUrl) : null,
+      imageUrl: imageUrl.trim() || null,
       capacity: Number(body.capacity),
       venueCount: Number(body.venueCount),
       slotDurationMinutes: Number(body.slotDuration) * 60,
       openingMinutes,
       closingMinutes,
       isBookable: body.isBookable === "on",
+      isActive: true,
     };
     try {
       const res = await fetch("/api/admin/booking-services", {
@@ -98,254 +173,440 @@ export default function BookingServicesClient({ initialServices, language = "EN"
         body: JSON.stringify(payload),
       });
       if (res.ok) {
-        toast({ title: typeLabel(payload.type, language) + " added", variant: "success" });
+        const created: BookableService = await res.json();
+        setServices((prev) => [...prev, { ...created, plans: [], _count: { bookings: 0 } }]);
+        setExpanded((prev) => ({ ...prev, [created.type]: true }));
+        setImageUrl("");
         setShowAdd(false);
-        refresh();
+        form.reset();
+        toast({
+          title: t(language, `${created.name} added`, `${created.name} थपियो`),
+          description: t(
+            language,
+            "Now visible in your catalogue and on your public booking page.",
+            "अब तपाईंको क्याटलग र सार्वजनिक बुकिङ पृष्ठमा देखिन्छ।"
+          ),
+          variant: "success",
+        });
+        router.refresh();
       } else {
-        const err = await res.json();
-        toast({ title: "Could not add service", variant: "destructive", description: typeof err.error === "string" ? err.error : "Invalid data" });
+        const err = await res.json().catch(() => ({}));
+        toast({
+          title: t(language, "Could not add service", "सेवा थप्न सकिएन"),
+          variant: "destructive",
+          description: typeof err.error === "string" ? err.error : t(language, "Invalid data", "अमान्य डेटा"),
+        });
       }
     } catch {
-      toast({ title: "Something went wrong", variant: "destructive" });
+      toast({ title: t(language, "Something went wrong", "केही गलत भयो"), variant: "destructive" });
     } finally {
       setSaving(false);
     }
   };
 
   const toggleActive = async (s: BookableService) => {
+    const next = !s.isActive;
+    setServices((prev) => prev.map((item) => (item.id === s.id ? { ...item, isActive: next } : item)));
     const res = await fetch(`/api/admin/booking-services/${s.id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ isActive: !s.isActive }),
+      body: JSON.stringify({ isActive: next }),
     });
     if (res.ok) {
-      toast({ title: s.isActive ? "Service hidden" : "Service visible to customers", variant: "success" });
-      refresh();
+      toast({
+        title: next
+          ? t(language, "Service visible to customers", "सेवा ग्राहकलाई देखिन्छ")
+          : t(language, "Service hidden from customers", "सेवा ग्राहकबाट लुकाइयो"),
+        variant: "success",
+      });
+      router.refresh();
     } else {
-      toast({ title: "Could not toggle service", variant: "destructive" });
+      setServices((prev) => prev.map((item) => (item.id === s.id ? { ...item, isActive: s.isActive } : item)));
+      toast({ title: t(language, "Could not update service", "सेवा अद्यावधिक गर्न सकिएन"), variant: "destructive" });
     }
   };
 
   const remove = async (s: BookableService) => {
+    if (!confirm(t(language, `Delete "${s.name}"?`, `"${s.name}" मेट्ने हो?`))) return;
     setDeletingId(s.id);
     const res = await fetch(`/api/admin/booking-services/${s.id}`, { method: "DELETE" });
     setDeletingId(null);
     if (res.ok) {
-      toast({ title: "Service deleted", variant: "success" });
-      refresh();
+      setServices((prev) => prev.filter((item) => item.id !== s.id));
+      toast({ title: t(language, "Service deleted", "सेवा मेटियो"), variant: "success" });
+      router.refresh();
     } else {
-      const err = await res.json();
-      toast({ title: "Could not delete service", variant: "destructive", description: err.error });
+      const err = await res.json().catch(() => ({}));
+      toast({ title: t(language, "Could not delete service", "सेवा मेट्न सकिएन"), variant: "destructive", description: err.error });
     }
   };
 
-  const fields = () => (
-    <>
-      <div className="space-y-1.5">
-        <label className="text-xs font-medium text-muted-foreground">{t(language, "Name *", "नाम *")}</label>
-        <Input name="name" required placeholder={t(language, "e.g. Deluxe Room", "जस्तै: डिलक्स कोठा")} />
-      </div>
-      <div className="space-y-1.5">
-        <label className="text-xs font-medium text-muted-foreground">{t(language, "Type *", "प्रकार *")}</label>
-        <select name="type" defaultValue="OTHER" className="w-full rounded-lg border border-border bg-card px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring">
-          {SERVICE_TYPES.map((type) => (
-            <option key={type} value={type}>{typeLabel(type, language)}</option>
-          ))}
-        </select>
-      </div>
-      <div className="space-y-1.5">
-        <label className="text-xs font-medium text-muted-foreground">{t(language, `Price (${currency}) *`, `मूल्य (${currency}) *`)}</label>
-        <Input name="price" type="number" min="0" step="0.01" required />
-      </div>
-      <div className="space-y-1.5">
-        <label className="text-xs font-medium text-muted-foreground">{t(language, "Capacity (guests)", "क्षमता (जना)")}</label>
-        <Input name="capacity" type="number" min="1" max="500" defaultValue={2} />
-      </div>
-      <div className="space-y-1.5">
-        <label className="text-xs font-medium text-muted-foreground">{t(language, "Concurrent bookings allowed", "एकै समयमा कति बुकिङ")}</label>
-        <Input name="venueCount" type="number" min="1" max="100" defaultValue={1} />
-        <p className="text-[11px] text-muted-foreground">
-          {t(language, "1 = a booked time slot is blocked for everyone.", "१ = बुक भएपछि त्यो समय सबैका लागि बन्द हुन्छ।")}
-        </p>
-      </div>
-      <div className="space-y-1.5">
-        <label className="text-xs font-medium text-muted-foreground">{t(language, "Duration (hours) *", "अवधि (घण्टा) *")}</label>
-        <Input name="slotDuration" type="number" min="1" max="24" defaultValue={1} required />
-      </div>
-      <div className="space-y-1.5">
-        <label className="text-xs font-medium text-muted-foreground">{t(language, "Available from", "उपलब्ध सुरु")}</label>
-        <Input name="openingTime" type="time" step={900} defaultValue={minutesLabel(480)} />
-      </div>
-      <div className="space-y-1.5">
-        <label className="text-xs font-medium text-muted-foreground">{t(language, "Available until", "उपलब्ध अन्त्य")}</label>
-        <Input name="closingTime" type="time" step={900} defaultValue={minutesLabel(1380)} />
-      </div>
-      <div className="space-y-1.5">
-        <label className="text-xs font-medium text-muted-foreground">{t(language, "Image URL (optional)", "छवि लिंक (वैकल्पिक)")}</label>
-        <Input name="imageUrl" type="url" placeholder="https://example.com/room.jpg" />
-      </div>
-      <div className="space-y-1.5 sm:col-span-2">
-        <label className="flex items-center gap-2 text-sm text-foreground">
-          <input type="checkbox" name="isBookable" defaultChecked className="w-4 h-4 accent-orange-500" />
-          {t(language, "Bookable online (uncheck for information-only listing)", "अनलाइन बुक गर्न मिल्ने (जानकारी मात्रका लागि नहटाउनुहोस्)")}
-        </label>
-      </div>
-      <div className="space-y-1.5 sm:col-span-2">
-        <label className="text-xs font-medium text-muted-foreground">{t(language, "Description", "विवरण")}</label>
-        <Textarea name="description" rows={2} />
-      </div>
-    </>
-  );
+  const liveHref = slug ? `/r/${slug}/book` : "";
 
   return (
     <div className="space-y-4">
+      {/* Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <Link
-          href={`${basePath}/bookings`}
-          className="text-sm font-medium text-muted-foreground hover:text-primary-text"
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex rounded-lg border border-border bg-card p-0.5">
+            <button
+              type="button"
+              onClick={() => setView("manage")}
+              className={`px-4 py-1.5 rounded-md text-sm font-medium transition-colors ${
+                view === "manage" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"
+              }`}
+            >
+              {t(language, "Manage", "व्यवस्थापन")}
+            </button>
+            <button
+              type="button"
+              onClick={() => setView("availability")}
+              className={`px-4 py-1.5 rounded-md text-sm font-medium transition-colors ${
+                view === "availability" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"
+              }`}
+            >
+              <Power className="inline w-3.5 h-3.5 mr-1" />
+              {t(language, "Availability", "उपलब्धता")}
+            </button>
+          </div>
+          {catalogueHref && (
+            <Link href={catalogueHref}>
+              <Button variant="outline" size="sm">
+                <LayoutGrid className="w-3.5 h-3.5 mr-1.5" />
+                {t(language, "All catalogue", "सबै क्याटलग")}
+              </Button>
+            </Link>
+          )}
+          {liveHref && (
+            <Link href={liveHref} target="_blank" rel="noreferrer">
+              <Button variant="outline" size="sm">
+                <ExternalLink className="w-3.5 h-3.5 mr-1.5" />
+                {t(language, "Live page", "लाइभ पृष्ठ")}
+              </Button>
+            </Link>
+          )}
+        </div>
+
+        <Button
+          type="button"
+          onClick={() => (showAdd ? setShowAdd(false) : openAddFor("OTHER"))}
+          size="sm"
         >
-          ← {t(language, "Back to bookings", "बुकिङहरूमा फर्कनुहोस्")}
-        </Link>
-        <button
-          onClick={() => setShowAdd((v) => !v)}
-          className="flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground hover:bg-primary/90 rounded-lg text-sm font-medium"
-        >
-          {showAdd ? <X className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
+          {showAdd ? <X className="w-4 h-4 mr-1.5" /> : <Plus className="w-4 h-4 mr-1.5" />}
           {t(language, showAdd ? "Cancel" : "Add service", showAdd ? "रद्द गर्नुहोस्" : "सेवा थप्नुहोस्")}
-        </button>
+        </Button>
       </div>
 
+      {/* Add service form */}
       {showAdd && (
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            submit(e.currentTarget);
-          }}
-          className="bg-card rounded-2xl border border-primary/20 p-5 grid grid-cols-1 sm:grid-cols-2 gap-4"
-        >
-          <div className="sm:col-span-2 flex items-center gap-2">
-            <CalendarCheck className="w-4 h-4 text-primary-text" />
-            <h3 className="text-sm font-semibold text-foreground">{t(language, "New bookable service", "नयाँ बुक हुने सेवा")}</h3>
-          </div>
-          {fields()}
-          <div className="sm:col-span-2 flex gap-2 pt-1">
-            <button
-              type="submit"
-              disabled={saving}
-              className="flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground hover:bg-primary/90 rounded-lg text-sm font-medium disabled:opacity-50"
+        <Card className="border-primary/25">
+          <CardHeader className="pb-3">
+            <CardTitle className="text-base flex items-center gap-2">
+              <CalendarCheck className="w-4 h-4 text-primary-text" />
+              {t(language, "New bookable service", "नयाँ बुक हुने सेवा")}
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                submit(e.currentTarget);
+              }}
+              className="grid grid-cols-1 sm:grid-cols-2 gap-4"
             >
-              {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
-              {t(language, "Add service", "सेवा थप्नुहोस्")}
-            </button>
-            <button type="button" onClick={() => setShowAdd(false)} className="px-4 py-2 rounded-lg border border-border text-muted-foreground text-sm">{t(language, "Cancel", "रद्द गर्नुहोस्")}</button>
-          </div>
-        </form>
-      )}
+              <div className="space-y-1.5">
+                <label className="text-xs font-medium text-muted-foreground">{t(language, "Name *", "नाम *")}</label>
+                <Input name="name" required placeholder={t(language, "e.g. Deluxe Room, Pool Pass, Private Session", "जस्तै: डिलक्स कोठा, पुल पास")} />
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-xs font-medium text-muted-foreground">{t(language, "Category / Type *", "वर्ग / प्रकार *")}</label>
+                <select
+                  name="type"
+                  key={defaultType}
+                  defaultValue={defaultType}
+                  className="w-full h-10 rounded-lg border border-border bg-card px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                >
+                  {SERVICE_TYPES.map((type) => (
+                    <option key={type} value={type}>{typeLabel(type, language)}</option>
+                  ))}
+                </select>
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-xs font-medium text-muted-foreground">{t(language, `Price (${currency}) *`, `मूल्य (${currency}) *`)}</label>
+                <Input name="price" type="number" min="0" step="0.01" required placeholder="1500" />
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-xs font-medium text-muted-foreground">{t(language, "Capacity (guests)", "क्षमता (जना)")}</label>
+                <Input name="capacity" type="number" min="1" max="500" defaultValue={2} />
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-xs font-medium text-muted-foreground">{t(language, "Concurrent bookings allowed", "एकै समयमा कति बुकिङ")}</label>
+                <Input name="venueCount" type="number" min="1" max="100" defaultValue={1} />
+                <p className="text-[11px] text-muted-foreground">
+                  {t(language, "1 = a booked time slot is blocked for everyone.", "१ = बुक भएपछि त्यो समय सबैका लागि बन्द हुन्छ।")}
+                </p>
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-xs font-medium text-muted-foreground">{t(language, "Duration (hours) *", "अवधि (घण्टा) *")}</label>
+                <Input name="slotDuration" type="number" min="1" max="24" defaultValue={1} required />
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-xs font-medium text-muted-foreground">{t(language, "Available from", "उपलब्ध सुरु")}</label>
+                <Input name="openingTime" type="time" step={900} defaultValue={minutesLabel(480)} />
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-xs font-medium text-muted-foreground">{t(language, "Available until", "उपलब्ध अन्त्य")}</label>
+                <Input name="closingTime" type="time" step={900} defaultValue={minutesLabel(1380)} />
+              </div>
 
-      {services.length === 0 ? (
-        <div className="bg-card rounded-2xl border border-dashed border-border p-10 text-center">
-          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary-text">
-            <Sparkles className="h-6 w-6" aria-hidden="true" />
-          </div>
-          <h3 className="text-lg font-semibold text-foreground">
-            {t(language, "Your service lineup starts here", "तपाईंको सेवा सूची यहाँबाट सुरु हुन्छ")}
-          </h3>
-          <p className="mx-auto mt-1 max-w-md text-sm text-muted-foreground">
-            {t(
-              language,
-              "Add a room, pool, hall or experience with a price and capacity. Guests will see it on your booking page right away.",
-              "मूल्य र क्षमतासहित कोठा, पोखरी, हल वा अनुभव थप्नुहोस्। ग्राहकहरूले यसलाई बुकिङ पृष्ठमा तुरुन्त देख्नेछन्।"
-            )}
-          </p>
-          <button
-            onClick={() => setShowAdd(true)}
-            className="mt-5 inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/90"
-          >
-            <Plus className="h-4 w-4" /> {t(language, "Add your first service", "पहिलो सेवा थप्नुहोस्")}
-          </button>
-        </div>
-      ) : (
-        <div className="grid gap-3">
-          {services.map((s) => {
-            const canDelete = !s._count || s._count.bookings === 0;
-            const planCount = (s.plans ?? []).filter((p) => p.isActive).length;
-            const detailHref = `${basePath}/services/${s.id}`;
-            const bookingCount = s._count?.bookings ?? 0;
-            return (
-              <div key={s.id} className="bg-card rounded-2xl border border-border p-4 hover:border-primary/30 hover:shadow-sm transition-[border-color,box-shadow] duration-150">
-                <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
-                  <Link href={detailHref} className="flex min-w-0 flex-1 items-start gap-4 group">
-                    <ServiceThumb name={s.name} type={s.type} imageUrl={s.imageUrl} />
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="text-base font-semibold text-foreground group-hover:text-primary-text">{s.name}</h3>
-                        <span className="inline-flex items-center rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-semibold text-primary-text">
-                          {typeLabel(s.type, language)}
-                        </span>
-                        <StatusChip
-                          status={s.isActive ? "ACCEPTED" : "HIDDEN"}
-                          label={t(language, s.isActive ? "Active" : "Hidden", s.isActive ? "सक्रिय" : "लुकाइएको")}
-                        />
-                        {!s.imageUrl && (
-                          <span className="step-pill">{t(language, "No photo yet", "फोटो छैन")}</span>
-                        )}
-                        {s.isActive && s.isBookable && (
-                          <span className="step-pill" data-state="done">{t(language, "Available today", "आज उपलब्ध")}</span>
-                        )}
-                        {!s.isBookable && (
-                          <span className="step-pill">{t(language, "Info only", "जानकारी मात्र")}</span>
-                        )}
-                        {bookingCount === 0 && (
-                          <span className="step-pill" data-state="current">{t(language, "New", "नयाँ")}</span>
-                        )}
-                      </div>
-                      <div className="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm text-muted-foreground">
-                        <span className="text-xl font-semibold text-foreground font-heading">{formatCurrency(Number(s.price), currency)}</span>
-                        <span>{s.capacity} {t(language, "guests", "जना")}</span>
-                        <span aria-hidden="true">·</span>
-                        <span>{Math.round(s.slotDurationMinutes / 60)}h {t(language, "slot", "स्लट")}</span>
-                        <span aria-hidden="true">·</span>
-                        <span>{s.venueCount} {t(language, "at a time", "एकै समयमा")}</span>
-                        {planCount > 0 && <><span aria-hidden="true">·</span><span>{planCount} {t(language, "plans", "योजना")}</span></>}
-                        {bookingCount > 0 && <><span aria-hidden="true">·</span><span>{bookingCount} {t(language, "bookings", "बुकिङ")}</span></>}
-                      </div>
-                      {s.description && <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{s.description}</p>}
-                    </div>
-                    <ChevronRight className="mt-1 hidden h-4 w-4 shrink-0 text-muted-foreground group-hover:text-primary-text sm:block" />
-                  </Link>
-                  <div className="flex flex-wrap gap-1.5 sm:w-32 sm:flex-col">
-                    <Link href={detailHref} className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-muted-foreground hover:bg-muted/40">
-                      <Pencil className="h-3.5 w-3.5" /> {t(language, "Edit", "सम्पादन")}
-                    </Link>
-                    {basePath.startsWith("/bookings-admin") && (
-                      <Link
-                        href={`${basePath}/bookings?tab=qr&service=${s.id}`}
-                        className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-muted-foreground hover:bg-muted/40"
-                      >
-                        <QrCode className="h-3.5 w-3.5" /> {t(language, "QR", "QR")}
-                      </Link>
+              {/* Photo upload + URL */}
+              <div className="space-y-2 sm:col-span-2">
+                <label className="text-xs font-medium text-muted-foreground">{t(language, "Photo / Image (optional)", "फोटो / छवि (वैकल्पिक)")}</label>
+                <div className="flex flex-col sm:flex-row gap-3 items-start">
+                  <div className="w-20 h-20 rounded-xl border border-border bg-muted/40 overflow-hidden flex items-center justify-center shrink-0">
+                    {imageUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={imageUrl} alt="Service preview" className="w-full h-full object-cover" />
+                    ) : (
+                      <ImageIcon className="w-5 h-5 text-muted-foreground" />
                     )}
-                    <button
-                      onClick={() => toggleActive(s)}
-                      className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-muted-foreground hover:bg-muted/40"
-                    >
-                      {s.isActive ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
-                      {t(language, s.isActive ? "Hide" : "Show", s.isActive ? "लुकाउनुहोस्" : "देखाउनुहोस्")}
-                    </button>
-                    <button
-                      onClick={() => remove(s)}
-                      disabled={!canDelete || deletingId === s.id}
-                      className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-[#FECACA] px-3 py-1.5 text-xs font-medium text-[#DC2626] hover:bg-[#FEE2E2] disabled:opacity-40"
-                      title={canDelete ? undefined : t(language, "Deactivate this service instead", "यसको सट्टा सेवा बन्द गर्नुहोस्")}
-                    >
-                      {deletingId === s.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
-                      {t(language, "Delete", "मेट्नुहोस्")}
-                    </button>
+                  </div>
+                  <div className="flex-1 w-full space-y-2">
+                    <div className="flex flex-wrap gap-2">
+                      <input
+                        ref={fileInputRef}
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp,image/gif"
+                        className="hidden"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (file) void uploadPhoto(file);
+                          e.target.value = "";
+                        }}
+                      />
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={uploading}
+                        onClick={() => fileInputRef.current?.click()}
+                      >
+                        {uploading ? <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" /> : <Upload className="w-3.5 h-3.5 mr-1.5" />}
+                        {t(language, "Upload photo", "फोटो अपलोड")}
+                      </Button>
+                      {imageUrl && (
+                        <Button type="button" variant="ghost" size="sm" onClick={() => setImageUrl("")}>
+                          <X className="w-3.5 h-3.5 mr-1" /> {t(language, "Remove", "हटाउनुहोस्")}
+                        </Button>
+                      )}
+                    </div>
+                    <Input
+                      name="imageUrl"
+                      type="text"
+                      value={imageUrl}
+                      onChange={(e) => setImageUrl(e.target.value)}
+                      placeholder="Or paste image URL (https://... or /uploads/menu/...)"
+                    />
                   </div>
                 </div>
               </div>
-            );
-          })}
+
+              <div className="space-y-1.5 sm:col-span-2">
+                <label className="flex items-center gap-2 text-sm text-foreground cursor-pointer">
+                  <input type="checkbox" name="isBookable" defaultChecked className="w-4 h-4 accent-primary" />
+                  {t(language, "Bookable online (uncheck for information-only listing)", "अनलाइन बुक गर्न मिल्ने (जानकारी मात्रका लागि अनचेक गर्नुहोस्)")}
+                </label>
+              </div>
+              <div className="space-y-1.5 sm:col-span-2">
+                <label className="text-xs font-medium text-muted-foreground">{t(language, "Description", "विवरण")}</label>
+                <Textarea name="description" rows={2} placeholder={t(language, "Describe what guests receive and any important details.", "अतिथिले के पाउँछन् र मुख्य विवरण लेख्नुहोस्।")} />
+              </div>
+              <div className="sm:col-span-2 flex gap-2 pt-1">
+                <Button type="submit" disabled={saving}>
+                  {saving ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : <Plus className="w-4 h-4 mr-1.5" />}
+                  {t(language, "Publish service", "सेवा प्रकाशित गर्नुहोस्")}
+                </Button>
+                <Button type="button" variant="outline" onClick={() => setShowAdd(false)}>
+                  {t(language, "Cancel", "रद्द गर्नुहोस्")}
+                </Button>
+              </div>
+            </form>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Empty state */}
+      {services.length === 0 ? (
+        <Card className="border-dashed">
+          <CardContent className="py-14 text-center">
+            <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary-text">
+              <Sparkles className="h-6 w-6" aria-hidden="true" />
+            </div>
+            <h3 className="text-lg font-semibold text-foreground">
+              {t(language, "No services in your catalogue yet", "तपाईंको क्याटलगमा अहिलेसम्म कुनै सेवा छैन")}
+            </h3>
+            <p className="mx-auto mt-1 max-w-md text-sm text-muted-foreground">
+              {t(
+                language,
+                "Add a room, pool, hall, session, or activity with a price and capacity. Guests see it right away.",
+                "मूल्य र क्षमतासहित कोठा, पोखरी, हल वा अनुभव थप्नुहोस्। ग्राहकहरूले यसलाई तुरुन्त देख्नेछन्।"
+              )}
+            </p>
+            <Button type="button" onClick={() => openAddFor("OTHER")} className="mt-5">
+              <Plus className="h-4 w-4 mr-1.5" /> {t(language, "Add your first service", "पहिलो सेवा थप्नुहोस्")}
+            </Button>
+          </CardContent>
+        </Card>
+      ) : view === "availability" ? (
+        <div className="space-y-4">
+          {grouped.map(({ type, items }) => (
+            <Card key={type} className="overflow-hidden">
+              <CardHeader className="py-3 px-5 bg-muted/40">
+                <CardTitle className="text-sm font-semibold text-foreground">
+                  {typeLabel(type, language)}
+                  <span className="ml-2 text-xs font-normal text-muted-foreground">
+                    {items.length} {t(language, items.length === 1 ? "service" : "services", "सेवा")}
+                  </span>
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="p-0 divide-y">
+                {items.map((s) => (
+                  <div key={s.id} className="flex items-center gap-3 px-5 py-3">
+                    <p className="flex-1 min-w-0">
+                      <span className="text-sm font-medium text-foreground">{s.name}</span>
+                      <span className="ml-2 text-xs text-muted-foreground">{formatCurrency(Number(s.price), currency)}</span>
+                      {!s.isBookable && <Badge className="ml-2" variant="secondary">{t(language, "Info only", "जानकारी")}</Badge>}
+                    </p>
+                    <Switch
+                      checked={s.isActive}
+                      onCheckedChange={() => toggleActive(s)}
+                      aria-label={`Toggle ${s.name}`}
+                    />
+                  </div>
+                ))}
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      ) : (
+        <div className="space-y-4">
+          {grouped.map(({ type, items }) => (
+            <Card key={type} className="overflow-hidden">
+              <CardHeader
+                className="py-3 cursor-pointer hover:bg-muted/40 transition-colors"
+                onClick={() => toggleGroup(type)}
+              >
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    {expanded[type] ? (
+                      <ChevronDown className="w-4 h-4 text-muted-foreground" />
+                    ) : (
+                      <ChevronRight className="w-4 h-4 text-muted-foreground" />
+                    )}
+                    <CardTitle className="text-base">{typeLabel(type, language)}</CardTitle>
+                    <span className="text-sm text-muted-foreground">
+                      {items.length} {t(language, items.length === 1 ? "service" : "services", "सेवा")}
+                    </span>
+                  </div>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    className="text-xs"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      openAddFor(type);
+                    }}
+                  >
+                    + {t(language, "Add", "थप्नुहोस्")}
+                  </Button>
+                </div>
+              </CardHeader>
+
+              {expanded[type] && (
+                <CardContent className="p-0 border-t divide-y">
+                  {items.map((s) => {
+                    const canDelete = !s._count || s._count.bookings === 0;
+                    const planCount = (s.plans ?? []).filter((p) => p.isActive).length;
+                    const detailHref = `${basePath}/services/${s.id}`;
+                    const bookingCount = s._count?.bookings ?? 0;
+                    return (
+                      <div
+                        key={s.id}
+                        className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-4 hover:bg-muted/40 transition-colors sm:flex-nowrap sm:gap-4 sm:px-6"
+                      >
+                        <Link href={detailHref} className="shrink-0">
+                          <ServiceThumb name={s.name} type={s.type} imageUrl={s.imageUrl} />
+                        </Link>
+                        <Link href={detailHref} className="flex-1 min-w-0 basis-full sm:basis-auto group">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <p className="font-medium text-foreground text-sm group-hover:text-primary-text">{s.name}</p>
+                            <Badge variant={s.isBookable ? "secondary" : "outline"} className="text-[10px]">
+                              {s.isBookable ? t(language, "Bookable", "बुक हुने") : t(language, "Info only", "जानकारी")}
+                            </Badge>
+                            {planCount > 0 && (
+                              <span className="text-[11px] text-muted-foreground">
+                                {planCount} {t(language, "plans", "योजना")}
+                              </span>
+                            )}
+                          </div>
+                          {s.description && (
+                            <p className="text-xs text-muted-foreground truncate mt-0.5">{s.description}</p>
+                          )}
+                          <p className="text-[11px] text-muted-foreground mt-1">
+                            {s.capacity} {t(language, "guests", "जना")} · {Math.round(s.slotDurationMinutes / 60)}h {t(language, "slot", "स्लट")} · {minutesLabel(s.openingMinutes)}–{minutesLabel(s.closingMinutes)}
+                            {bookingCount > 0 ? ` · ${bookingCount} ${t(language, "bookings", "बुकिङ")}` : ""}
+                          </p>
+                        </Link>
+
+                        <p className="font-semibold text-foreground text-sm shrink-0">
+                          {formatCurrency(Number(s.price), currency)}
+                        </p>
+
+                        <button
+                          type="button"
+                          onClick={() => toggleActive(s)}
+                          className={`text-xs px-2.5 py-1 rounded-full font-medium transition-colors shrink-0 ${
+                            s.isActive
+                              ? "bg-[#DCFCE7] text-[#166534] hover:bg-[#BBF7D0] dark:bg-[#0F3320] dark:text-[#4ADE80]"
+                              : "bg-muted text-muted-foreground hover:bg-muted/80"
+                          }`}
+                        >
+                          {s.isActive ? t(language, "Available", "उपलब्ध") : t(language, "Hidden", "लुकाइएको")}
+                        </button>
+
+                        <div className="flex items-center gap-1 shrink-0">
+                          <Link
+                            href={`${basePath.startsWith("/bookings-admin") ? "/bookings-admin/bookings" : "/admin/bookings"}?tab=qr&service=${s.id}`}
+                            className="p-1.5 rounded-md hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
+                            title={t(language, "QR code", "QR कोड")}
+                          >
+                            <QrCode className="w-4 h-4" />
+                          </Link>
+                          <Link
+                            href={detailHref}
+                            className="p-1.5 rounded-md hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
+                            title={t(language, "Edit service", "सेवा सम्पादन")}
+                          >
+                            <Pencil className="w-4 h-4" />
+                          </Link>
+                          <button
+                            type="button"
+                            onClick={() => remove(s)}
+                            disabled={!canDelete || deletingId === s.id}
+                            className="p-1.5 rounded-md hover:bg-[#FEE2E2] text-muted-foreground hover:text-[#DC2626] transition-colors disabled:opacity-40"
+                            title={canDelete ? t(language, "Delete service", "सेवा मेट्नुहोस्") : t(language, "Has bookings — hide instead", "बुकिङ इतिहास छ — लुकाउनुहोस्")}
+                          >
+                            {deletingId === s.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </CardContent>
+              )}
+            </Card>
+          ))}
         </div>
       )}
     </div>

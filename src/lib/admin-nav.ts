@@ -89,8 +89,8 @@ export function buildAdminNav(opts: {
 
   const bookingsMoney: NavItem[] = [];
   if (showBookings) {
-    bookingsMoney.push({ href: `${base}/bookings/services`, label: t(language, "Services", "सेवाहरू"), icon: Package, featureKey: "bookings" });
-    bookingsMoney.push({ href: `${base}/bookings`, label: t(language, "Bookings", "बुकिङहरू"), icon: CalendarCheck, featureKey: "bookings" });
+    bookingsMoney.push({ href: `${base}/bookings/services`, label: t(language, "Bookable services", "बुक हुने सेवाहरू"), icon: Package, featureKey: "bookings" });
+    bookingsMoney.push({ href: `${base}/bookings`, label: t(language, "Bookings & QR", "बुकिङ र QR"), icon: CalendarCheck, featureKey: "bookings" });
   }
   if (showRevenue) bookingsMoney.push({ href: `${base}/revenue`, label: t(language, "Revenue", "आय"), icon: Wallet });
 

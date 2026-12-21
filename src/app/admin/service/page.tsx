@@ -39,7 +39,7 @@ export default async function ServicePage() {
           {t(lang, "Take Order", "अर्डर लिनुहोस्")}
         </h1>
         <p className="text-muted-foreground text-sm mt-1">
-          {t(lang, "Select a table, add items and send the order to the kitchen.", "टेबल छान्नुहोस्, वस्तुहरू थप्नुहोस् र अर्डर किचनमा पठाउनुहोस्।")}
+          {t(lang, "Select a table, add items and send the order for preparation.", "टेबल छान्नुहोस्, वस्तुहरू थप्नुहोस् र अर्डर तयारीका लागि पठाउनुहोस्।")}
         </p>
       </div>
       <ServiceTables

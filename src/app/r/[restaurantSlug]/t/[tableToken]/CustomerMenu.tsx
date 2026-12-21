@@ -65,18 +65,42 @@ interface TableSession {
   id: string;
 }
 
+interface CustomerBookableService {
+  id: string;
+  name: string;
+  type: string;
+  description: string | null;
+  price: string;
+  imageUrl: string | null;
+  capacity: number;
+  slotDurationMinutes: number;
+  isBookable: boolean;
+  plans?: { id: string; name: string; price: string; isActive: boolean }[];
+}
+
 interface Props {
   restaurant: Restaurant;
   table: { id: string; tableNumber: number };
   tableSession: TableSession | null;
   categories: Category[];
+  bookableServices?: CustomerBookableService[];
+  bookingEnabled?: boolean;
   /** False for view-only plans (resort / pool house): menu can be browsed but not ordered. */
   orderingEnabled?: boolean;
   /** Shows a one-time confirmation after a guest submits a booking. */
   bookingRequested?: boolean;
 }
 
-export default function CustomerMenu({ restaurant, table, tableSession, categories, orderingEnabled = true, bookingRequested = false }: Props) {
+export default function CustomerMenu({
+  restaurant,
+  table,
+  tableSession,
+  categories,
+  bookableServices = [],
+  bookingEnabled = false,
+  orderingEnabled = true,
+  bookingRequested = false,
+}: Props) {
   const params = useParams();
   const [lang, setLang] = useCustomerLanguage(restaurant.id, restaurant.language ?? "EN");
   const [customerName, setCustomerName] = useState("");
@@ -461,9 +485,25 @@ export default function CustomerMenu({ restaurant, table, tableSession, categori
         </div>
 
         {/* Category Nav */}
-        {categories.length > 1 && (
+        {(categories.length > 1 || (bookingEnabled && bookableServices.length > 0)) && (
           <div className="sticky top-0 z-30 bg-background/70 backdrop-blur-xl px-4 sm:px-6 pt-4 pb-2 border-b border-border/40">
             <div className="flex gap-2 overflow-x-auto pb-1 -mx-4 px-4">
+              {bookingEnabled && bookableServices.length > 0 && (
+                <button
+                  onClick={() => {
+                    setActiveCategory("bookable-services");
+                    document.getElementById("bookable-services")?.scrollIntoView({ behavior: "smooth", block: "start" });
+                  }}
+                  className={`shrink-0 inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-medium transition-all ${
+                    activeCategory === "bookable-services"
+                      ? "bg-primary text-primary-foreground shadow-sm"
+                      : "bg-card text-muted-foreground border hover:border-primary/30"
+                  }`}
+                >
+                  <CalendarCheck className="w-3.5 h-3.5" />
+                  {t(lang, "Services", "सेवाहरू")}
+                </button>
+              )}
               {categories.map((cat) => (
                 <button
                   key={cat.id}
@@ -477,6 +517,71 @@ export default function CustomerMenu({ restaurant, table, tableSession, categori
                   {cat.name}
                 </button>
               ))}
+            </div>
+          </div>
+        )}
+
+        {/* Bookable Services shown directly in the same catalogue UI */}
+        {bookingEnabled && bookableServices.length > 0 && (
+          <div id="bookable-services" className="px-4 sm:px-6 pt-6 scroll-mt-16">
+            <div className="flex items-end justify-between gap-4 mb-4">
+              <h2 className="text-2xl font-bold text-foreground tracking-tight">{t(lang, "Bookable Services", "बुक हुने सेवाहरू")}</h2>
+              <span className="text-xs text-muted-foreground bg-card border border-border rounded-full px-3 py-1">
+                {bookableServices.length} {t(lang, "services", "सेवाहरू")}
+              </span>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {bookableServices.map((service) => {
+                const activePlans = (service.plans ?? []).filter((p) => p.isActive);
+                const lowestPlan = activePlans.length
+                  ? Math.min(...activePlans.map((p) => Number(p.price)))
+                  : null;
+                const displayPrice = lowestPlan ?? Number(service.price);
+                return (
+                  <Link
+                    key={service.id}
+                    href={`${baseUrl}/book?service=${service.id}`}
+                    className="bg-card/95 backdrop-blur rounded-2xl shadow-sm border border-border flex overflow-hidden menu-card-hover"
+                  >
+                    {service.imageUrl ? (
+                      <img
+                        src={service.imageUrl}
+                        alt={service.name}
+                        className="w-28 sm:w-32 min-h-[132px] object-cover shrink-0"
+                        loading="lazy"
+                      />
+                    ) : (
+                      <div className="w-24 sm:w-28 min-h-[132px] shrink-0 bg-gradient-to-br from-primary/15 via-primary/8 to-muted flex items-center justify-center">
+                        <CalendarCheck className="w-8 h-8 text-primary-text" strokeWidth={1.6} />
+                      </div>
+                    )}
+                    <div className="flex-1 p-4 flex flex-col justify-between min-w-0">
+                      <div>
+                        <div className="flex items-center gap-2 flex-wrap mb-0.5">
+                          <p className="font-semibold text-foreground">{service.name}</p>
+                          <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-primary/10 text-primary-text">
+                            {service.isBookable ? t(lang, "Bookable", "बुक हुने") : t(lang, "Info only", "जानकारी")}
+                          </span>
+                        </div>
+                        {service.description && (
+                          <p className="text-xs text-muted-foreground mt-0.5 line-clamp-2">{service.description}</p>
+                        )}
+                        <p className="text-[11px] text-muted-foreground mt-1">
+                          {service.capacity} {t(lang, "guests", "जना")} · {Math.round(service.slotDurationMinutes / 60)}h
+                          {activePlans.length > 0 ? ` · ${activePlans.length} ${t(lang, "plans", "योजना")}` : ""}
+                        </p>
+                      </div>
+                      <div className="flex items-center justify-between mt-2">
+                        <p className="font-bold text-primary-text">
+                          {lowestPlan != null && <span className="text-[11px] font-normal text-muted-foreground mr-1">{t(lang, "From", "देखि")}</span>}
+                          {formatCurrency(displayPrice, restaurant.currency)}
+                        </p>
+                        <span className="text-xs font-semibold text-foreground">{t(lang, "Book", "बुक")} →</span>
+                      </div>
+                    </div>
+                  </Link>
+                );
+              })}
             </div>
           </div>
         )}
@@ -508,14 +613,16 @@ export default function CustomerMenu({ restaurant, table, tableSession, categori
 
         {/* Menu Categories */}
         {filteredCategories.length === 0 ? (
-          <div className="text-center py-24 px-4 text-muted-foreground bg-card/60 mx-4 mt-6 rounded-3xl border border-dashed border-border">
-            <p className="text-4xl mb-3">🍽️</p>
-            <p className="font-medium text-lg">
-              {foodFilter === "ALL"
-                ? t(lang, "No menu items available yet", "अहिलेसम्म कुनै मेनु आइटम छैन")
-                : t(lang, `No ${foodFilter === "VEG" ? "veg" : "non-veg"} items available`, `कुनै ${foodFilter === "VEG" ? "शाकाहारी" : "मासु"} परिकार छैन`)}
-            </p>
-          </div>
+          bookingEnabled && bookableServices.length > 0 && foodFilter === "ALL" ? null : (
+            <div className="text-center py-24 px-4 text-muted-foreground bg-card/60 mx-4 mt-6 rounded-3xl border border-dashed border-border">
+              <p className="text-4xl mb-3">{restaurant.accountType === "RESTAURANT" ? "🍽️" : "📦"}</p>
+              <p className="font-medium text-lg">
+                {foodFilter === "ALL"
+                  ? t(lang, "No catalogue items available yet", "अहिलेसम्म कुनै क्याटलग वस्तु छैन")
+                  : t(lang, `No ${foodFilter === "VEG" ? "veg" : "non-veg"} items available`, `कुनै ${foodFilter === "VEG" ? "शाकाहारी" : "मासु"} परिकार छैन`)}
+              </p>
+            </div>
+          )
         ) : (
           <div className="px-4 sm:px-6 pt-6 space-y-10">
             {filteredCategories.map((category) => (
@@ -680,6 +787,7 @@ export default function CustomerMenu({ restaurant, table, tableSession, categori
           item={selectedItem}
           currency={restaurant.currency}
           lang={lang}
+          accountType={restaurant.accountType}
           onClose={() => setSelectedItem(null)}
           onAddToCart={addToCart}
         />

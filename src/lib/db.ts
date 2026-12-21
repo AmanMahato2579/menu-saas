@@ -616,10 +616,10 @@ export async function setOrderItemQuantity(itemId: string, restaurantId: string,
     );
   }
 
-  // Once cooking starts you cannot add to an item; create a new line instead.
+  // Once preparation starts you cannot add to an item; create a new line instead.
   if (item.status === "PREPARING" && quantity > item.quantity) {
     throw Object.assign(
-      new Error("This item is already cooking — add a new item instead."),
+      new Error("This item is already being prepared — add a new item instead."),
       { code: "NOT_EDITABLE" }
     );
   }

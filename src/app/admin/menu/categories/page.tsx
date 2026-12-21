@@ -19,7 +19,7 @@ export default async function CategoriesPage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-foreground">Categories</h1>
-        <p className="text-muted-foreground text-sm mt-1">Organize your menu into sections</p>
+        <p className="text-muted-foreground text-sm mt-1">Organize your catalogue into sections</p>
       </div>
       <CategoriesClient
         categories={JSON.parse(JSON.stringify(categories))}

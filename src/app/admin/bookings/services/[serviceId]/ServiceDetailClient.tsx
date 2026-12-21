@@ -26,6 +26,7 @@ import {
   EyeOff,
   Plus,
   Info,
+  Upload,
 } from "lucide-react";
 import { formatPlanDuration, formatPrice, minutesLabel, planUnitToMinutes, timeValueToMinutes, SERVICE_TYPES, typeLabel } from "../service-utils";
 
@@ -91,6 +92,9 @@ export default function ServiceDetailClient({ service: initialService, recentBoo
   const [busyPlanId, setBusyPlanId] = React.useState<string | null>(null);
   const [editingHours, setEditingHours] = React.useState(false);
   const [savingHours, setSavingHours] = React.useState(false);
+  const [editImageUrl, setEditImageUrl] = React.useState(initialService.imageUrl ?? "");
+  const [uploadingImage, setUploadingImage] = React.useState(false);
+  const editFileRef = React.useRef<HTMLInputElement | null>(null);
 
   const tr = (en: string, nep: string) => t(language, en, nep);
   const currency = restaurant.currency;
@@ -140,6 +144,7 @@ export default function ServiceDetailClient({ service: initialService, recentBoo
       if (res.ok) {
         const updated = await res.json();
         setService((prev) => ({ ...prev, ...updated }));
+        setEditImageUrl(updated.imageUrl ?? "");
         setEditing(false);
         toast({ title: tr("Service updated", "सेवा अद्यावधिक भयो"), variant: "success" });
         router.refresh();
@@ -334,8 +339,62 @@ export default function ServiceDetailClient({ service: initialService, recentBoo
         <Input name="closingTime" type="time" step={900} defaultValue={minutesLabel(service.closingMinutes)} required />
       </div>
       <div className="space-y-1.5">
-        <label className="text-xs font-medium text-muted-foreground">{tr("Image URL (optional)", "छवि लिंक (वैकल्पिक)")}</label>
-        <Input name="imageUrl" type="url" defaultValue={service.imageUrl ?? ""} placeholder="https://example.com/room.jpg" />
+        <label className="text-xs font-medium text-muted-foreground">{tr("Photo / Image (optional)", "फोटो / छवि (वैकल्पिक)")}</label>
+        <div className="flex flex-wrap gap-2">
+          <input
+            ref={editFileRef}
+            type="file"
+            accept="image/png,image/jpeg,image/webp,image/gif"
+            className="hidden"
+            onChange={async (e) => {
+              const file = e.target.files?.[0];
+              if (!file) return;
+              setUploadingImage(true);
+              try {
+                const fd = new FormData();
+                fd.append("file", file);
+                const res = await fetch("/api/admin/upload", { method: "POST", body: fd });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok) {
+                  toast({ title: data.error || tr("Upload failed", "अपलोड असफल"), variant: "destructive" });
+                  return;
+                }
+                setEditImageUrl(String(data.url ?? ""));
+                toast({ title: tr("Photo uploaded", "फोटो अपलोड भयो"), variant: "success" });
+              } catch {
+                toast({ title: tr("Upload failed", "अपलोड असफल"), variant: "destructive" });
+              } finally {
+                setUploadingImage(false);
+                e.target.value = "";
+              }
+            }}
+          />
+          <button
+            type="button"
+            onClick={() => editFileRef.current?.click()}
+            disabled={uploadingImage}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground hover:bg-muted disabled:opacity-50"
+          >
+            {uploadingImage ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Upload className="h-3.5 w-3.5" />}
+            {tr("Upload photo", "फोटो अपलोड")}
+          </button>
+          {editImageUrl && (
+            <button
+              type="button"
+              onClick={() => setEditImageUrl("")}
+              className="inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs text-muted-foreground hover:bg-muted"
+            >
+              <X className="h-3.5 w-3.5" /> {tr("Remove", "हटाउनुहोस्")}
+            </button>
+          )}
+        </div>
+        <Input
+          name="imageUrl"
+          type="text"
+          value={editImageUrl}
+          onChange={(e) => setEditImageUrl(e.target.value)}
+          placeholder="Or paste image URL (https://... or /uploads/menu/...)"
+        />
       </div>
       <div className="space-y-1.5 sm:col-span-2 flex flex-col gap-2">
         <label className="flex items-center gap-2 text-sm text-foreground">

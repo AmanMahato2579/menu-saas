@@ -141,7 +141,7 @@ export default function OrdersPageClient({ restaurant, table, orders: initialOrd
             </div>
             <div className="text-center flex-1 border-x border-border">
               <p className="text-3xl font-black text-primary-text">{preparing}</p>
-              <p className="text-[11px] text-muted-foreground font-medium mt-1">{t(lang, "In the kitchen", "किचनमा")}</p>
+              <p className="text-[11px] text-muted-foreground font-medium mt-1">{t(lang, "Preparing", "तयारीमा")}</p>
             </div>
             <div className="text-center flex-1">
               <p className="text-3xl font-black text-[#15803D]">
@@ -238,7 +238,7 @@ export default function OrdersPageClient({ restaurant, table, orders: initialOrd
               href={baseUrl}
               className="block border-2 border-orange-500 text-primary-text rounded-2xl p-4 text-center font-bold hover:bg-muted transition-colors"
             >
-              {t(lang, "Add more food", "अझै खाना थप्नुहोस्")}
+              {t(lang, "Add more items", "अझै वस्तु थप्नुहोस्")}
             </Link>
             <Link
               href={`${baseUrl}/bill`}

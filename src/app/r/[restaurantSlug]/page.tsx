@@ -263,41 +263,79 @@ export default async function SlugMenuPage({ params, searchParams }: Props) {
           )}
         </div>
 
-        {/* Booking services (shown for booking-only or mixed businesses) */}
+        {/* Unified section jump bar when both services and catalogue items exist */}
+        {showBooking && showMenu && (
+          <div className="mt-8 flex gap-2 overflow-x-auto pb-1">
+            <a
+              href="#bookable-services"
+              className="shrink-0 inline-flex items-center gap-1.5 rounded-full bg-primary text-primary-foreground px-4 py-2 text-sm font-medium shadow-sm"
+            >
+              <CalendarCheck className="w-3.5 h-3.5" />
+              {t(lang, "Bookable Services", "बुक हुने सेवाहरू")} ({bookableServices.length})
+            </a>
+            {categories.map((cat) => (
+              <a
+                key={cat.id}
+                href={`#cat-${cat.id}`}
+                className="shrink-0 rounded-full border border-border bg-card px-4 py-2 text-sm font-medium text-foreground hover:border-primary/30 transition-colors"
+              >
+                {cat.name}
+              </a>
+            ))}
+          </div>
+        )}
+
+        {/* Booking services (shown in the same catalogue layout) */}
         {showBooking && (
-          <section className="mt-10 space-y-4">
+          <section id="bookable-services" className="mt-8 scroll-mt-6 space-y-4">
             <div className="flex items-end justify-between gap-4">
               <div>
-                <h2 className="text-2xl font-bold text-foreground tracking-tight">{t(lang, "Available services", "उपलब्ध सेवाहरू")}</h2>
-                <p className="text-sm text-muted-foreground mt-1">{t(lang, "Select a service to request a booking.", "बुकिङ अनुरोध गर्न सेवा छान्नुहोस्।")}</p>
+                <h2 className="text-2xl font-bold text-foreground tracking-tight">{t(lang, "Bookable Services", "बुक हुने सेवाहरू")}</h2>
+                <p className="text-sm text-muted-foreground mt-1">{t(lang, "Browse available services and select one to book or enquire.", "उपलब्ध सेवाहरू हेर्नुहोस् र बुक गर्न वा सोधपुछ गर्न छान्नुहोस्।")}</p>
               </div>
               <span className="text-xs text-muted-foreground bg-card border border-border rounded-full px-3 py-1">{bookableServices.length} {t(lang, "services", "सेवाहरू")}</span>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-              {bookableServices.map((service) => (
-                <Link key={service.id} href={`/r/${restaurantSlug}/book?service=${service.id}`} className="bg-card/95 rounded-2xl shadow-sm border border-border overflow-hidden menu-card-hover block">
-                  {service.imageUrl ? (
-                    <img src={service.imageUrl} alt={service.name} className="w-full h-40 object-cover" loading="lazy" />
-                  ) : (
-                    <div className="w-full h-40 bg-gradient-to-br from-primary/18 via-primary/8 to-muted flex items-center justify-center">
-                      <CalendarCheck className="w-12 h-12 text-primary-text" strokeWidth={1.5} />
-                    </div>
-                  )}
-                  <div className="p-4">
-                    <div className="flex items-start justify-between gap-3">
-                      <div>
-                        <p className="text-lg font-bold text-foreground">{service.name}</p>
-                        {service.description && <p className="text-sm text-muted-foreground mt-1 line-clamp-2">{service.description}</p>}
+              {bookableServices.map((service) => {
+                const activePlans = service.plans.filter((p) => p.isActive);
+                const lowestPlan = activePlans.length
+                  ? Math.min(...activePlans.map((p) => p.price.toNumber()))
+                  : null;
+                const displayPrice = lowestPlan ?? service.price.toNumber();
+                return (
+                  <Link key={service.id} href={`/r/${restaurantSlug}/book?service=${service.id}`} className="bg-card/95 rounded-2xl shadow-sm border border-border flex overflow-hidden menu-card-hover">
+                    {service.imageUrl ? (
+                      <img src={service.imageUrl} alt={service.name} className="w-28 sm:w-32 min-h-[120px] object-cover shrink-0" loading="lazy" />
+                    ) : (
+                      <div className="w-24 sm:w-28 min-h-[120px] shrink-0 bg-gradient-to-br from-primary/15 via-primary/8 to-muted flex items-center justify-center">
+                        <CalendarCheck className="w-8 h-8 text-primary-text" strokeWidth={1.6} />
                       </div>
-                      <span className="text-[10px] font-semibold px-2 py-1 rounded-full bg-primary/10 text-primary-text shrink-0">{service.type.replace("_", " ")}</span>
+                    )}
+                    <div className="flex-1 p-4 flex flex-col justify-between min-w-0">
+                      <div>
+                        <div className="flex items-center gap-2 flex-wrap mb-1">
+                          <p className="font-semibold text-foreground leading-snug">{service.name}</p>
+                          <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-primary/10 text-primary-text">
+                            {service.isBookable ? t(lang, "Bookable", "बुक हुने") : t(lang, "Info only", "जानकारी")}
+                          </span>
+                        </div>
+                        {service.description && <p className="text-xs text-muted-foreground mt-1 line-clamp-2">{service.description}</p>}
+                        <p className="text-[11px] text-muted-foreground mt-1.5">
+                          {t(lang, "Up to", "सम्म")} {service.capacity} {t(lang, "guests", "जना")} · {Math.round(service.slotDurationMinutes / 60)}h
+                          {activePlans.length > 0 ? ` · ${activePlans.length} ${t(lang, "plans", "योजना")}` : ""}
+                        </p>
+                      </div>
+                      <div className="flex items-end justify-between mt-3 gap-2">
+                        <p className="font-bold text-primary-text text-base">
+                          {lowestPlan != null && <span className="text-[11px] font-normal text-muted-foreground mr-1">{t(lang, "From", "देखि")}</span>}
+                          {formatCurrency(displayPrice, restaurant.currency)}
+                        </p>
+                        <span className="text-xs font-semibold text-foreground">{t(lang, "Book", "बुक")} →</span>
+                      </div>
                     </div>
-                    <div className="mt-4 pt-3 border-t border-border flex items-center justify-between gap-2">
-                      <p className="text-sm font-semibold text-primary-text">{t(lang, "View & book", "हेर्नुहोस् र बुक गर्नुहोस्")} →</p>
-                      <span className="text-xs text-muted-foreground">{t(lang, "Up to", "सम्म")} {service.capacity} {t(lang, "guests", "अतिथि")}</span>
-                    </div>
-                  </div>
-                </Link>
-              ))}
+                  </Link>
+                );
+              })}
             </div>
           </section>
         )}
@@ -306,7 +344,7 @@ export default async function SlugMenuPage({ params, searchParams }: Props) {
         {showMenu ? (
           <div className="mt-10 space-y-10">
             {categories.map((category) => (
-              <section key={category.id}>
+              <section key={category.id} id={`cat-${category.id}`} className="scroll-mt-6">
                 <div className="flex items-end justify-between gap-4 mb-4">
                   <div>
                     <h2 className="text-2xl font-bold text-foreground tracking-tight">{category.name}</h2>

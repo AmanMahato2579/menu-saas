@@ -34,6 +34,29 @@ export interface ImportedCatalogueItem {
   variants: ImportedVariant[];
 }
 
+export const CATALOGUE_IMPORT_TEMPLATE = `## Create catalogue categories
+1. SIGNATURE COLLECTION
+Short description of this category.
+
+## Add catalogue items
+Category 1: SIGNATURE COLLECTION
+Item 1: Example Item Name
+Category | SIGNATURE COLLECTION
+Name | Example Item Name
+Description | Clear description of what the customer receives.
+Listing type | Product
+Key details | Detail 1; Detail 2; Duration or material
+Price unit | each
+Reference code | REF-001
+Price | Rs. 1,500
+Variants | Small – Rs. 1,000; Large – Rs. 2,000
+Photo URL | https://example.com/photo.jpg
+Featured | OFF
+Available | ON
+Special Instructions | ON
+Needs Preparation | ON
+Discount | 0`;
+
 export interface CatalogueTextParseResult {
   categories: ImportedCategory[];
   items: ImportedCatalogueItem[];
@@ -170,7 +193,12 @@ export function parseCatalogueText(source: string): CatalogueTextParseResult {
   const commonAvailability = parseBoolean(getCommonValue(commonLines, "Available") ?? "", true);
   const commonDraft = parseBoolean(getCommonValue(commonLines, "Draft") ?? "", false);
   const commonSpicy = parseBoolean(getCommonValue(commonLines, "Spicy Option") ?? "", false);
-  const commonPreparation = parseBoolean(getCommonValue(commonLines, "Needs Kitchen Preparation") ?? "", false);
+  const commonPreparation = parseBoolean(
+    getCommonValue(commonLines, "Needs Preparation") ??
+      getCommonValue(commonLines, "Needs Kitchen Preparation") ??
+      "",
+    false
+  );
   const commonPriceOnRequest = parseBoolean(getCommonValue(commonLines, "Price on request") ?? "", false);
   const commonFoodType = /non[\s-]?veg/i.test(getCommonValue(commonLines, "Food Type") ?? "")
     ? "NON_VEG"
@@ -311,6 +339,7 @@ export function parseCatalogueText(source: string): CatalogueTextParseResult {
       case "spicy option":
         currentItem.hasSpicyOption = parseBoolean(value, currentItem.hasSpicyOption);
         break;
+      case "needs preparation":
       case "needs kitchen preparation":
         currentItem.requiresPreparation = parseBoolean(value, currentItem.requiresPreparation);
         break;

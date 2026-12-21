@@ -315,7 +315,7 @@ export default function OrdersClient({ sessions, restaurant, focusSessionId }: P
 
       {derived.totalUnserved > 0 && (
         <div className="bg-sky-50 border border-sky-200 rounded-xl px-4 py-2.5 text-sm text-sky-800 font-semibold flex items-center gap-2">
-          🏃 {derived.totalUnserved} {t(lang, "item(s) waiting in the kitchen queue", "वस्तुहरू किचन क्युमा पर्खिरहेका छन्")}
+          🏃 {derived.totalUnserved} {t(lang, "item(s) waiting in the preparation queue", "वस्तुहरू तयारी क्युमा पर्खिरहेका छन्")}
         </div>
       )}
 

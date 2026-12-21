@@ -27,7 +27,7 @@ export default async function OrdersPage({
           {t(restaurant?.language, "Orders & Table Checkout", "अर्डर र टेबल चेकआउट")}
         </h1>
         <p className="text-muted-foreground text-sm mt-1">
-          {t(restaurant?.language, "Manage kitchen orders and perform 1-click table checkout", "किचन अर्डर व्यवस्थापन गर्नुहोस् र एक-क्लिक टेबल चेकआउट गर्नुहोस्")}
+          {t(restaurant?.language, "Manage orders, preparation progress, and 1-click checkout", "अर्डर, तयारी स्थिति र एक-क्लिक चेकआउट व्यवस्थापन गर्नुहोस्")}
         </p>
       </div>
       <OrdersClient

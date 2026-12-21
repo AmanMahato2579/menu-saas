@@ -9,7 +9,10 @@ const updateSchema = z.object({
   type: z.enum(["ROOM", "POOL", "TABLE_GAME", "ADVENTURE", "OTHER"]).optional(),
   description: z.string().max(1000).nullable().optional(),
   price: z.coerce.number().min(0).optional(),
-  imageUrl: z.string().url().nullable().optional().or(z.literal("")),
+  imageUrl: z.string().trim().max(2048).nullable().optional().or(z.literal("")).refine(
+    (v) => !v || v === "" || v.startsWith("/uploads/menu/") || /^https?:\/\//i.test(v),
+    "Image URL must be an HTTP(S) URL or an uploaded photo path"
+  ),
   capacity: z.coerce.number().int().min(1).max(500).optional(),
   venueCount: z.coerce.number().int().min(1).max(100).optional(),
   slotDurationMinutes: z.coerce.number().int().min(30).max(1440).optional(),

@@ -28,11 +28,12 @@ interface Props {
   item: MenuItem;
   currency: string;
   lang?: string | null;
+  accountType?: string | null;
   onClose: () => void;
   onAddToCart: (item: CartItem) => void;
 }
 
-export default function MenuItemModal({ item, currency, lang = "EN", onClose, onAddToCart }: Props) {
+export default function MenuItemModal({ item, currency, lang = "EN", accountType, onClose, onAddToCart }: Props) {
   const [quantity, setQuantity] = useState(1);
   const [isSpicy, setIsSpicy] = useState(false);
   const [note, setNote] = useState("");
@@ -74,7 +75,7 @@ export default function MenuItemModal({ item, currency, lang = "EN", onClose, on
           />
         ) : (
           <div className="w-full h-28 sm:h-32 bg-gradient-to-r from-orange-100 to-amber-50 flex items-center justify-center text-5xl">
-            🍽️
+            {accountType === "RESTAURANT" || !accountType ? "🍽️" : "📦"}
           </div>
 
         )}
