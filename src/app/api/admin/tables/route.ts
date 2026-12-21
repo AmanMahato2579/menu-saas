@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { loadOperationalRestaurant, getEffectiveAccess, effectiveTableLimit } from "@/lib/plans";
+import { enforceAdminApiFeature } from "@/lib/admin-api-guard";
 
 async function getRestaurantId(): Promise<string | null> {
   const session = await auth();
@@ -16,6 +17,8 @@ const tableSchema = z.object({
 export async function GET() {
   const restaurantId = await getRestaurantId();
   if (!restaurantId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const featureDenied = await enforceAdminApiFeature(restaurantId, "/api/admin/tables");
+  if (featureDenied) return featureDenied;
 
   const tables = await prisma.table.findMany({
     where: { restaurantId },
@@ -27,6 +30,8 @@ export async function GET() {
 export async function POST(req: Request) {
   const restaurantId = await getRestaurantId();
   if (!restaurantId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const featureDenied = await enforceAdminApiFeature(restaurantId, "/api/admin/tables");
+  if (featureDenied) return featureDenied;
 
   const body = await req.json();
   const parsed = tableSchema.safeParse(body);

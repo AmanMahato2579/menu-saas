@@ -21,7 +21,7 @@ import {
   Wallet,
 } from "lucide-react";
 
-export const metadata = { title: "Bookings Dashboard – Qevyra" };
+export const metadata = { title: "Bookings Dashboard – Qveyra" };
 export const dynamic = "force-dynamic";
 
 /** Start of the rolling 30-day revenue window (kept outside render for purity). */

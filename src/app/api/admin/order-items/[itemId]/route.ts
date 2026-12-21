@@ -2,6 +2,7 @@ import { auth } from "@/lib/auth";
 import { setOrderItemStatus, serveOrderItem, setOrderItemQuantity } from "@/lib/db";
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { enforceAdminApiFeature } from "@/lib/admin-api-guard";
 
 const schema = z.discriminatedUnion("action", [
   z.object({
@@ -27,6 +28,16 @@ export async function PATCH(
 
   const parsed = schema.safeParse(await req.json());
   if (!parsed.success) return NextResponse.json({ error: "Invalid request" }, { status: 400 });
+
+  // Kitchen transitions are a separate catalog feature; order edits/cancellations
+  // remain available to every order-management capable plan.
+  const isKitchenAction =
+    parsed.data.action === "serve" ||
+    (parsed.data.action === "status" && (parsed.data.status === "PREPARING" || parsed.data.status === "SERVED"));
+  const featureDenied = await enforceAdminApiFeature(restaurantId, "/api/admin/order-items/[itemId]", {
+    capability: isKitchenAction ? "kitchen" : "orders",
+  });
+  if (featureDenied) return featureDenied;
 
   try {
     let result;

@@ -5,6 +5,7 @@ import { apiError, handleRouteError, readJson } from "@/lib/api";
 import { createNotification } from "@/lib/notifications";
 import { moveSession, swapSessions, mergeSessions, TableTransferError } from "@/lib/table-transfers";
 import { newRequestId } from "@/lib/logger";
+import { enforceAdminApiFeature } from "@/lib/admin-api-guard";
 
 async function getActor(): Promise<{ restaurantId: string; userId: string | null } | null> {
   const session = await auth();
@@ -46,6 +47,8 @@ export async function POST(
   try {
     const actor = await getActor();
     if (!actor) return apiError("Unauthorized", 401, { requestId });
+    const featureDenied = await enforceAdminApiFeature(actor.restaurantId, "/api/admin/sessions/[sessionId]/transfer");
+    if (featureDenied) return featureDenied;
 
     const { sessionId } = await params;
     const parsed = await readJson(req, bodySchema);

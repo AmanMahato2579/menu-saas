@@ -1,14 +1,16 @@
 import { requireRestaurantAdmin } from "@/lib/auth-guard";
+import { requireAdminPageAccess } from "@/lib/admin-page-guard";
 import { prisma } from "@/lib/prisma";
 import { t } from "@/lib/i18n";
 import { startOfBusinessDay } from "@/lib/db";
 import NotificationsClient from "./NotificationsClient";
 
-export const metadata = { title: "Notifications – Qevyra Admin" };
+export const metadata = { title: "Notifications – Qveyra Admin" };
 export const dynamic = "force-dynamic";
 
 export default async function NotificationsPage() {
   const user = await requireRestaurantAdmin();
+  await requireAdminPageAccess(user.restaurantId!, "/admin/notifications");
 
   const [notifications, unreadCount, restaurant] = await Promise.all([
     prisma.notification.findMany({

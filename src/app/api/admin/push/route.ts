@@ -33,11 +33,28 @@ export async function POST(req: Request) {
   const { endpoint, keys } = parsed.data;
   const userAgent = req.headers.get("user-agent") ?? undefined;
 
-  await prisma.pushSubscription.upsert({
+  // `endpoint` is globally unique. Never upsert it blindly: a tenant could
+  // otherwise overwrite another tenant's subscription and reassign its
+  // restaurantId. Claim ownership only for a new endpoint; update only rows we
+  // already own.
+  const existing = await prisma.pushSubscription.findUnique({
     where: { endpoint },
-    create: { restaurantId, endpoint, p256dh: keys.p256dh, auth: keys.auth, userAgent },
-    update: { restaurantId, p256dh: keys.p256dh, auth: keys.auth, userAgent },
+    select: { restaurantId: true },
   });
+  if (existing && existing.restaurantId !== restaurantId) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+
+  if (existing) {
+    await prisma.pushSubscription.update({
+      where: { endpoint },
+      data: { p256dh: keys.p256dh, auth: keys.auth, userAgent },
+    });
+  } else {
+    await prisma.pushSubscription.create({
+      data: { restaurantId, endpoint, p256dh: keys.p256dh, auth: keys.auth, userAgent },
+    });
+  }
 
   return NextResponse.json({ success: true });
 }

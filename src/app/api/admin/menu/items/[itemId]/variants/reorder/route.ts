@@ -2,6 +2,7 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { enforceAdminApiFeature } from "@/lib/admin-api-guard";
 
 const reorderSchema = z.object({
   order: z.array(z.string().min(1)).max(200),
@@ -18,6 +19,8 @@ export async function PATCH(
 ) {
   const restaurantId = await getRestaurantId();
   if (!restaurantId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const featureDenied = await enforceAdminApiFeature(restaurantId, "/api/admin/menu/items/[itemId]/variants/reorder");
+  if (featureDenied) return featureDenied;
 
   const { itemId } = await params;
   const item = await prisma.menuItem.findFirst({ where: { id: itemId, restaurantId } });

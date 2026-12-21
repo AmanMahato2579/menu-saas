@@ -2,6 +2,7 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { startOfBusinessDay } from "@/lib/db";
 import { NextResponse } from "next/server";
+import { enforceAdminApiFeature } from "@/lib/admin-api-guard";
 
 /**
  * On-demand physical cleanup of expired COMPLETED/REJECTED order history for
@@ -19,6 +20,8 @@ export async function POST() {
   if (!restaurantId) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+  const featureDenied = await enforceAdminApiFeature(restaurantId, "/api/admin/orders/cleanup");
+  if (featureDenied) return featureDenied;
 
   try {
     const cutoff = startOfBusinessDay();

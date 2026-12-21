@@ -2,6 +2,7 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { enforceAdminApiFeature } from "@/lib/admin-api-guard";
 
 const patchSchema = z.object({
   name: z.string().min(1).max(50).optional(),
@@ -20,6 +21,8 @@ export async function PATCH(
 ) {
   const restaurantId = await getRestaurantId();
   if (!restaurantId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const featureDenied = await enforceAdminApiFeature(restaurantId, "/api/admin/menu/categories/[categoryId]");
+  if (featureDenied) return featureDenied;
 
   const { categoryId } = await params;
   const existing = await prisma.category.findFirst({ where: { id: categoryId, restaurantId } });
@@ -39,6 +42,8 @@ export async function DELETE(
 ) {
   const restaurantId = await getRestaurantId();
   if (!restaurantId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const featureDenied = await enforceAdminApiFeature(restaurantId, "/api/admin/menu/categories/[categoryId]");
+  if (featureDenied) return featureDenied;
 
   const { categoryId } = await params;
   const existing = await prisma.category.findFirst({ where: { id: categoryId, restaurantId } });

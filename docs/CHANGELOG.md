@@ -1,5 +1,28 @@
 ﻿# Changelog
 
+## Unreleased (Qveyra universal dashboard and feature access)
+
+### Product / UX
+- Rebranded repository handoff and UI copy toward Qveyra and neutral business terminology while preserving `Restaurant` identifiers, URLs and QR tokens.
+- Added one feature-driven sidebar/nav configuration for `/admin` and `/bookings-admin`; booking-only accounts no longer see catalogue/tables/orders modules.
+- Made the admin dashboard and settings feature-aware: widgets, quick actions and settings sections follow effective plan entitlements.
+
+### Access control
+- Added central capability helpers over the existing effective-access model (no parallel permission system).
+- Added server-side page guards and a `/admin/feature-unavailable` destination for direct URLs to disabled modules.
+- Added central API route-family enforcement before tenant data reads/mutations; disabled modules return 403.
+- Blocked owners from self-enabling bookings unless the assigned plan grants the feature.
+
+### Documentation / tests
+- Added `docs/QVEYRA_HANDOFF.md` covering the attached architecture and sales/onboarding guides, implemented vs separate boundaries, API/feature matrix, onboarding rules and future contracts.
+- Added unit tests for capability helpers, route policy, dynamic navigation and API guard mapping (71 tests total).
+- Updated architecture, API, security, database and testing docs.
+
+### Compatibility
+- No schema/migration changes; no database reset or production data changes.
+- TrackIt and Qveyra network discovery remain separate future boundaries.
+
+
 ## Unreleased (2026-12-11 audit hardening)
 
 ### Security

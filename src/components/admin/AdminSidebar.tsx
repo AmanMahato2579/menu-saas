@@ -6,22 +6,11 @@ import { signOut } from "next-auth/react";
 import { cn } from "@/lib/utils";
 import { t } from "@/lib/i18n";
 import type { AdminUser } from "@/types";
-import {
-  LayoutDashboard,
-  ClipboardList,
-  UtensilsCrossed,
-  QrCode,
-  Settings,
-  LogOut,
-  Bell,
-  HandPlatter,
-  CalendarCheck,
-  Wallet,
-  Package,
-  Star,
-} from "lucide-react";
+import { LogOut } from "lucide-react";
 import InstallPWA from "./InstallPWA";
 import { BrandMark } from "./BrandMark";
+import { buildAdminNav, type NavGroup } from "@/lib/admin-nav";
+import type { AdminAccessContext } from "@/lib/admin-access";
 
 interface AdminSidebarProps {
   user: AdminUser;
@@ -30,11 +19,12 @@ interface AdminSidebarProps {
   /** Called when a nav link is clicked, so the mobile drawer can close itself. */
   onNavigate?: () => void;
   language?: string;
-  bookingsEnabled?: boolean;
   /** Render the dedicated booking-only workspace navigation. */
   bookingOnly?: boolean;
   /** Root path for navigation links (used by the /bookings-admin workspace). */
   basePath?: string;
+  /** Effective feature context; controls which nav items are shown. */
+  accessContext?: AdminAccessContext;
 }
 
 export default function AdminSidebar({
@@ -42,82 +32,12 @@ export default function AdminSidebar({
   open = false,
   onNavigate,
   language = "EN",
-  bookingsEnabled = false,
   bookingOnly = false,
   basePath = "/admin",
+  accessContext,
 }: AdminSidebarProps) {
   const pathname = usePathname();
-
-  type NavItem = {
-    href: string;
-    label: string;
-    icon: typeof LayoutDashboard;
-    exact?: boolean;
-  };
-  type NavGroup = { label: string; items: NavItem[] };
-
-  const navGroups: NavGroup[] = bookingOnly
-    ? [
-        {
-          label: t(language, "Workspace", "कार्यक्षेत्र"),
-          items: [
-            { href: basePath, label: t(language, "Dashboard", "ड्यासबोर्ड"), icon: LayoutDashboard, exact: true },
-          ],
-        },
-        {
-          label: t(language, "Bookings", "बुकिङ"),
-          items: [
-            { href: `${basePath}/services`, label: t(language, "Services", "सेवाहरू"), icon: Package },
-            { href: `${basePath}/bookings`, label: t(language, "Bookings & QR", "बुकिङ र QR"), icon: QrCode },
-            { href: `${basePath}/revenue`, label: t(language, "Revenue", "आय"), icon: Wallet },
-          ],
-        },
-        {
-          label: t(language, "Manage", "व्यवस्थापन"),
-          items: [
-            { href: `${basePath}/notifications`, label: t(language, "Notifications", "सूचनाहरू"), icon: Bell },
-            { href: "/rate-us", label: t(language, "Rate & Share", "मूल्याङ्कन र सेयर"), icon: Star },
-            { href: `${basePath}/settings`, label: t(language, "Settings", "सेटिङहरू"), icon: Settings },
-          ],
-        },
-      ]
-    : [
-        {
-          label: t(language, "Workspace", "कार्यक्षेत्र"),
-          items: [
-            { href: "/admin", label: t(language, "Dashboard", "ड्यासबोर्ड"), icon: LayoutDashboard, exact: true },
-          ],
-        },
-        {
-          label: t(language, "Operations", "सञ्चालन"),
-          items: [
-            { href: "/admin/service", label: t(language, "Take Order", "अर्डर लिनुहोस्"), icon: HandPlatter },
-            { href: "/admin/orders", label: t(language, "Orders", "अर्डरहरू"), icon: ClipboardList },
-            { href: "/admin/tables", label: t(language, "Tables", "टेबलहरू"), icon: QrCode },
-            { href: "/admin/menu", label: t(language, "Menu", "मेनु"), icon: UtensilsCrossed },
-          ],
-        },
-        {
-          label: t(language, "Bookings & money", "बुकिङ र आय"),
-          items: [
-            ...(bookingsEnabled
-              ? ([
-                  { href: "/admin/bookings/services", label: t(language, "Services", "सेवाहरू"), icon: Package },
-                  { href: "/admin/bookings", label: t(language, "Bookings", "बुकिङहरू"), icon: CalendarCheck },
-                ] satisfies NavItem[])
-              : []),
-            { href: "/admin/revenue", label: t(language, "Revenue", "आय"), icon: Wallet },
-          ],
-        },
-        {
-          label: t(language, "Manage", "व्यवस्थापन"),
-          items: [
-            { href: "/admin/notifications", label: t(language, "Notifications", "सूचनाहरू"), icon: Bell },
-            { href: "/admin/reviews", label: t(language, "Rate & Share", "मूल्याङ्कन र सेयर"), icon: Star },
-            { href: "/admin/settings", label: t(language, "Settings", "सेटिङहरू"), icon: Settings },
-          ],
-        },
-      ];
+  const navGroups: NavGroup[] = buildAdminNav({ language, bookingOnly, basePath, ctx: accessContext });
 
   const venueInitials = (user.restaurantName ?? "")
     .split(/\s+/)

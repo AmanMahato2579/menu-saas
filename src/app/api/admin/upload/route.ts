@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { mkdir, writeFile } from "fs/promises";
 import path from "path";
 import { randomUUID } from "crypto";
+import { enforceAdminApiFeature } from "@/lib/admin-api-guard";
 
 export const runtime = "nodejs";
 
@@ -18,6 +19,8 @@ export async function POST(req: Request) {
   const session = await auth();
   const restaurantId = (session?.user as { restaurantId?: string | null })?.restaurantId;
   if (!restaurantId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const featureDenied = await enforceAdminApiFeature(restaurantId, "/api/admin/upload");
+  if (featureDenied) return featureDenied;
 
   const form = await req.formData();
   const file = form.get("file");

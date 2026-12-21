@@ -3,12 +3,14 @@ import { prisma } from "@/lib/prisma";
 import { t } from "@/lib/i18n";
 import { getAdminBookableServices } from "@/lib/db";
 import BookingServicesClient from "@/app/admin/bookings/services/BookingServicesClient";
+import { requireAdminPageAccess } from "@/lib/admin-page-guard";
 
 export const metadata = { title: "Services – Bookings Admin" };
 export const dynamic = "force-dynamic";
 
 export default async function BookingOnlyServicesPage() {
   const user = await requireRestaurantAdmin();
+  await requireAdminPageAccess(user.restaurantId!, "/admin/bookings/services"); // uses same capability
   const [restaurant, services] = await Promise.all([
     prisma.restaurant.findUnique({
       where: { id: user.restaurantId! },

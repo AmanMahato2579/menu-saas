@@ -2,13 +2,15 @@ import { requireRestaurantAdmin } from "@/lib/auth-guard";
 import { prisma } from "@/lib/prisma";
 import { t } from "@/lib/i18n";
 import { getAdminBookableServices } from "@/lib/db";
-import BookingServicesClient from "./BookingServicesClient";
+import BookingServicesClient from "@/app/admin/bookings/services/BookingServicesClient";
+import { requireAdminPageAccess } from "@/lib/admin-page-guard";
 
 export const metadata = { title: "Booking Services – Qveyra Admin" };
 export const dynamic = "force-dynamic";
 
 export default async function BookingServicesPage() {
   const user = await requireRestaurantAdmin();
+  await requireAdminPageAccess(user.restaurantId!, "/admin/bookings/services");
   const [restaurant, services] = await Promise.all([
     prisma.restaurant.findUnique({
       where: { id: user.restaurantId! },
@@ -32,7 +34,7 @@ export default async function BookingServicesPage() {
       <div>
         <h1 className="text-2xl font-bold text-foreground">{t(lang, "Booking Services", "बुकिङ सेवाहरू")}</h1>
         <p className="text-muted-foreground text-sm mt-1">
-          {t(lang, "Rooms, pools, games and adventures customers can reserve", "ग्राहकले बुक गर्न सक्ने कोठा, पोखरी, खेल र साहसिक सेवाहरू")}
+          {t(lang, "Create bookable rooms, pools, table games and activities for guests.", "ग्राहकहरूका लागि कोठा, पोखरी, टेबल गेम र गतिविधिहरू बनाउनुहोस्।")}
         </p>
       </div>
       <BookingServicesClient

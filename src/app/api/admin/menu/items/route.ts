@@ -2,6 +2,7 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { enforceAdminApiFeature } from "@/lib/admin-api-guard";
 
 const itemSchema = z.object({
   categoryId: z.string(),
@@ -49,6 +50,8 @@ function deriveFoodType(variants: { foodType?: string | null }[]): "VEG" | "NON_
 export async function POST(req: Request) {
   const restaurantId = await getRestaurantId();
   if (!restaurantId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const featureDenied = await enforceAdminApiFeature(restaurantId, "/api/admin/menu/items");
+  if (featureDenied) return featureDenied;
 
   const body = await req.json();
   const parsed = itemSchema.safeParse(body);

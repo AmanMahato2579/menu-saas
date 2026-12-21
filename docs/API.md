@@ -23,8 +23,21 @@ Bookable hours are stored on `BookableService` as `openingMinutes` / `closingMin
 `/admin/bookings/services/[serviceId]` through `PATCH /api/admin/booking-services/[id]`.
 
 ## Admin endpoints (`/api/admin/*`)
-Require authenticated restaurant-admin session; proxy also enforces same-origin for unsafe methods.
-Includes menu/categories/items/variants, tables, sessions, orders/order-items, offers, bookings, settings, upload, notifications.
+Require an authenticated restaurant-admin session; proxy also enforces same-origin for unsafe methods. Every `restaurantId` is taken from the server session, never from the client.
+
+Feature enforcement is centralised in `src/lib/admin-api-guard.ts`:
+
+| API family | Required entitlement |
+| --- | --- |
+| `/api/admin/menu/*`, `/api/admin/upload` | `menu_management` |
+| `/api/admin/booking-services/*`, `/api/admin/bookings/*` | `bookings` feature + business booking toggle |
+| `/api/admin/tables/*`, `/api/admin/sessions/*` | `qr_tables` |
+| `/api/admin/orders/*`, `/api/admin/order-items/*` | `ordering` / `table_ordering` / `order_management` |
+| settings, notifications, change-password, push | authenticated account operations |
+
+Each guarded handler calls `enforceAdminApiFeature()` before reading or mutating tenant data. Disabled features return `403` with a safe error message. Feature visibility in the UI is not the security boundary.
+
+Includes menu/categories/items/variants, tables, sessions, orders/order-items, bookings, settings, upload, notifications.
 
 ## Super-admin endpoints (`/api/super-admin/*`)
 Require authenticated super-admin session. Includes restaurants, plans, settings, activity, password reset.
