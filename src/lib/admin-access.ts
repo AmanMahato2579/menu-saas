@@ -16,6 +16,7 @@ export type AdminFeature =
 export interface AdminAccessContext {
   access: EffectiveAccess;
   bookingsEnabled: boolean;
+  accountType?: string;
 }
 
 export interface RestaurantForAccess {
@@ -24,11 +25,16 @@ export interface RestaurantForAccess {
   limitOverrides?: string | null;
   starNumber?: number | null;
   bookingsEnabled?: boolean | null;
+  accountType?: string | null;
 }
 
 export async function getAdminAccessContext(restaurant: RestaurantForAccess): Promise<AdminAccessContext> {
   const access = await getEffectiveAccess(restaurant);
-  return { access, bookingsEnabled: restaurant.bookingsEnabled ?? false };
+  return {
+    access,
+    bookingsEnabled: restaurant.bookingsEnabled ?? false,
+    accountType: restaurant.accountType ?? undefined,
+  };
 }
 
 export function can(access: EffectiveAccess, feature: AdminFeature): boolean {
@@ -48,23 +54,29 @@ export function canManageMenu(ctx: AdminAccessContext): boolean {
 }
 
 export function canUseQrTables(ctx: AdminAccessContext): boolean {
-  return can(ctx.access, "qr_tables");
+  return supportsRestaurantOperations(ctx) && can(ctx.access, "qr_tables");
 }
 
 export function canTakeOrders(ctx: AdminAccessContext): boolean {
-  return can(ctx.access, "ordering") || can(ctx.access, "table_ordering") || can(ctx.access, "order_management");
+  return supportsRestaurantOperations(ctx) &&
+    (can(ctx.access, "ordering") || can(ctx.access, "table_ordering") || can(ctx.access, "order_management"));
 }
 
 export function canManageOrders(ctx: AdminAccessContext): boolean {
-  return can(ctx.access, "order_management") || can(ctx.access, "ordering") || can(ctx.access, "table_ordering");
+  return supportsRestaurantOperations(ctx) &&
+    (can(ctx.access, "order_management") || can(ctx.access, "ordering") || can(ctx.access, "table_ordering"));
+}
+
+function supportsRestaurantOperations(ctx: AdminAccessContext): boolean {
+  return ctx.accountType === undefined || ctx.accountType === "RESTAURANT";
 }
 
 export function canUseKitchen(ctx: AdminAccessContext): boolean {
-  return can(ctx.access, "kitchen_workflow");
+  return supportsRestaurantOperations(ctx) && can(ctx.access, "kitchen_workflow");
 }
 
 export function canSeeOrderHistory(ctx: AdminAccessContext): boolean {
-  return can(ctx.access, "order_history") || canManageOrders(ctx);
+  return supportsRestaurantOperations(ctx) && (can(ctx.access, "order_history") || canManageOrders(ctx));
 }
 
 export function canSeeRevenue(ctx: AdminAccessContext): boolean {

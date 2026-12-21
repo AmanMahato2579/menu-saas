@@ -44,7 +44,7 @@ const patchSchema = z
     tableLimit: z.number().int().min(1).max(200).optional(),
     isActive: z.boolean().optional(),
     plan: z.string().max(64).nullable().optional(),
-    accountType: z.enum(["RESTAURANT", "RESORT"]).optional(),
+    accountType: z.enum(["RESTAURANT", "RESORT", "BEAUTY_STUDIO", "GAME_PARLOUR", "POOL_HOUSE", "FITNESS_CLUB", "HANDICRAFT", "INFORMATION"]).optional(),
     bookingsEnabled: z.boolean().optional(),
     brandColor: z.string().refine((v) => BRAND_COLOR_KEYS.has(v)).optional(),
     subscriptionStatus: z.enum(["ACTIVE", "EXPIRED", "CANCELLED", "SUSPENDED"]).optional(),

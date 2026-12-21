@@ -4,11 +4,19 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import type { Prisma } from "@prisma/client";
 import { enforceAdminApiFeature } from "@/lib/admin-api-guard";
+import { DRAFT_REVIEW_MARKER } from "@/lib/catalogue";
 
 const patchSchema = z.object({
   categoryId: z.string().optional(),
   name: z.string().min(1).max(100).optional(),
   description: z.string().optional().nullable(),
+  catalogueType: z.enum(["PRODUCT", "PACKAGE", "EXPERIENCE", "FACILITY", "INFORMATION"]).optional(),
+  referenceCode: z.string().trim().max(80).optional().nullable(),
+  unitLabel: z.string().trim().max(40).optional().nullable(),
+  specifications: z.string().trim().max(4000).optional().nullable(),
+  isFeatured: z.boolean().optional(),
+  priceOnRequest: z.boolean().optional(),
+  isDraft: z.boolean().optional(),
   price: z.coerce.number().min(0).optional(),
   imageUrl: z.string().trim().optional().nullable().refine(
     (v) => !v || v === "" || v.startsWith("/uploads/menu/") || /^https?:\/\//i.test(v),
@@ -58,9 +66,21 @@ export async function PATCH(
   const parsed = patchSchema.safeParse(body);
   if (!parsed.success) return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });
 
+  const isDraft = parsed.data.isDraft ?? existing.isDraft;
+  const specifications = parsed.data.specifications ?? existing.specifications;
+  if (!isDraft && specifications?.includes(DRAFT_REVIEW_MARKER)) {
+    return NextResponse.json(
+      { error: "Verify the suggested details and remove the review marker before publishing." },
+      { status: 400 }
+    );
+  }
+
   const { variants, ...rest } = parsed.data;
   const updateData = { ...rest } as Prisma.MenuItemUpdateInput;
   if (parsed.data.imageUrl === "") updateData.imageUrl = null;
+  if (parsed.data.referenceCode === "") updateData.referenceCode = null;
+  if (parsed.data.unitLabel === "") updateData.unitLabel = null;
+  if (parsed.data.specifications === "") updateData.specifications = null;
 
   if (variants && variants.length > 0 && (!updateData.price || Number(updateData.price) <= 0)) {
     updateData.price = Math.max(...variants.map(v => v.price));

@@ -30,6 +30,7 @@ interface Restaurant {
   wifiName?: string | null;
   wifiPassword?: string | null;
   address?: string | null;
+  accountType?: "RESTAURANT" | "RESORT" | string;
 }
 
 interface MenuItem {
@@ -39,6 +40,11 @@ interface MenuItem {
   price: string;
   imageUrl: string | null;
   ingredients: string | null;
+  catalogueType: string;
+  unitLabel: string | null;
+  specifications: string | null;
+  isFeatured: boolean;
+  priceOnRequest: boolean;
   discountPercent: number;
   isAvailable: boolean;
   hasSpicyOption: boolean;
@@ -212,8 +218,13 @@ export default function CustomerMenu({ restaurant, table, tableSession, categori
     }
   };
 
-  const wifiName = restaurant.wifiName?.trim() || "Qevyra Guest (demo)";
-  const wifiPassword = restaurant.wifiPassword?.trim() || "welcome123";
+  const wifiName = restaurant.wifiName?.trim() ?? "";
+  const wifiPassword = restaurant.wifiPassword?.trim() ?? "";
+  const hasRealWifi = Boolean(wifiName || wifiPassword);
+  const hasFoodItems = categories.some((category) =>
+    category.menuItems.some((item) => item.foodType === "VEG" || item.foodType === "NON_VEG")
+  );
+  const showFoodFilters = restaurant.accountType === "RESTAURANT" && hasFoodItems;
   const copyWifiPassword = async () => {
     try {
       await navigator.clipboard.writeText(wifiPassword);
@@ -291,7 +302,7 @@ export default function CustomerMenu({ restaurant, table, tableSession, categori
               />
             ) : (
               <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-white/15 backdrop-blur flex items-center justify-center text-3xl sm:text-4xl shadow-xl ring-1 ring-white/20">
-                🍽️
+                {restaurant.accountType === "RESTAURANT" ? "🍽️" : "🏢"}
               </div>
             )}
             <div>
@@ -324,26 +335,27 @@ export default function CustomerMenu({ restaurant, table, tableSession, categori
                 )}
               </div>
             </div>
-            <div className="mt-3 pt-3 border-t border-border flex items-center justify-between gap-3">
-              <div className="flex items-start gap-2 min-w-0">
-                <Wifi className="w-4 h-4 text-primary-text mt-0.5 shrink-0" />
-                <div className="min-w-0">
-                  <p className="text-xs font-medium text-foreground">{t(lang, "WiFi", "WiFi")}: <span className="font-normal">{wifiName}</span></p>
-                  <p className="text-xs text-muted-foreground truncate">{t(lang, "Password", "पासवर्ड")}: <span className="font-mono text-foreground">{wifiPassword}</span></p>
-                  {!restaurant.wifiName && !restaurant.wifiPassword && (
-                    <p className="text-[10px] text-muted-foreground mt-0.5">{t(lang, "(Demo WiFi shown until admin sets real details)", "(एडमिनले वास्तविक विवरण नदिएसम्म डेमो WiFi देखाइन्छ)")}</p>
-                  )}
+            {hasRealWifi && (
+              <div className="mt-3 pt-3 border-t border-border flex items-center justify-between gap-3">
+                <div className="flex items-start gap-2 min-w-0">
+                  <Wifi className="w-4 h-4 text-primary-text mt-0.5 shrink-0" />
+                  <div className="min-w-0">
+                    {wifiName && <p className="text-xs font-medium text-foreground">{t(lang, "WiFi", "WiFi")}: <span className="font-normal">{wifiName}</span></p>}
+                    {wifiPassword && <p className="text-xs text-muted-foreground truncate">{t(lang, "Password", "पासवर्ड")}: <span className="font-mono text-foreground">{wifiPassword}</span></p>}
+                  </div>
                 </div>
+                {wifiPassword && (
+                  <button
+                    type="button"
+                    onClick={copyWifiPassword}
+                    className="shrink-0 inline-flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-lg border border-border text-muted-foreground hover:bg-muted/40"
+                  >
+                    {copiedWifi ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                    {copiedWifi ? t(lang, "Copied", "कपी भयो") : t(lang, "Copy", "कपी")}
+                  </button>
+                )}
               </div>
-              <button
-                type="button"
-                onClick={copyWifiPassword}
-                className="shrink-0 inline-flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-lg border border-border text-muted-foreground hover:bg-muted/40"
-              >
-                {copiedWifi ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                {copiedWifi ? t(lang, "Copied", "कपी भयो") : t(lang, "Copy", "कपी")}
-              </button>
-            </div>
+            )}
           </div>
         </div>
 
@@ -469,28 +481,30 @@ export default function CustomerMenu({ restaurant, table, tableSession, categori
           </div>
         )}
 
-        {/* Food Type Filter */}
-        <div className="px-4 sm:px-6 pt-4">
-          <div className="flex gap-2">
-            {(["ALL", "VEG", "NON_VEG"] as const).map((f) => (
-              <button
-                key={f}
-                onClick={() => setFoodFilter(f)}
-                className={`px-4 py-1.5 rounded-full text-sm font-medium border transition-all ${
-                  foodFilter === f
-                    ? f === "NON_VEG"
-                      ? "bg-red-500 text-white border-red-500"
-                      : f === "VEG"
-                      ? "bg-[#15803D] text-white border-green-500"
-                      : "bg-primary text-primary-foreground border-orange-500"
-                    : "bg-card text-muted-foreground border-border hover:border-primary/30"
-                }`}
-              >
-                {f === "ALL" ? t(lang, "All", "सबै") : f === "VEG" ? t(lang, "🟢 Veg", "🟢 शाकाहारी") : t(lang, "🔴 Non-Veg", "🔴 मासु")}
-              </button>
-            ))}
+        {/* Food Type Filter — only for restaurant food catalogues */}
+        {showFoodFilters && (
+          <div className="px-4 sm:px-6 pt-4">
+            <div className="flex gap-2">
+              {(["ALL", "VEG", "NON_VEG"] as const).map((f) => (
+                <button
+                  key={f}
+                  onClick={() => setFoodFilter(f)}
+                  className={`px-4 py-1.5 rounded-full text-sm font-medium border transition-all ${
+                    foodFilter === f
+                      ? f === "NON_VEG"
+                        ? "bg-red-500 text-white border-red-500"
+                        : f === "VEG"
+                        ? "bg-[#15803D] text-white border-green-500"
+                        : "bg-primary text-primary-foreground border-orange-500"
+                      : "bg-card text-muted-foreground border-border hover:border-primary/30"
+                  }`}
+                >
+                  {f === "ALL" ? t(lang, "All", "सबै") : f === "VEG" ? t(lang, "🟢 Veg", "🟢 शाकाहारी") : t(lang, "🔴 Non-Veg", "🔴 मासु")}
+                </button>
+              ))}
+            </div>
           </div>
-        </div>
+        )}
 
         {/* Menu Categories */}
         {filteredCategories.length === 0 ? (
@@ -528,20 +542,27 @@ export default function CustomerMenu({ restaurant, table, tableSession, categori
                           loading="lazy"
                         />
                       ) : (
-                        <div className="w-24 sm:w-28 min-h-[132px] shrink-0 bg-gradient-to-br from-primary/10 to-primary/5 flex items-center justify-center text-2xl">🍽️</div>
+                        <div className="w-24 sm:w-28 min-h-[132px] shrink-0 bg-gradient-to-br from-primary/10 to-primary/5 flex items-center justify-center text-2xl">{restaurant.accountType === "RESTAURANT" ? "🍽️" : "📦"}</div>
                       )}
                       <div className="flex-1 p-4 flex flex-col justify-between min-w-0">
                         <div>
                           <div className="flex items-center gap-1.5 mb-0.5">
-                            {resolveType(item) === "NONE" ? (
-                              <span className="w-3 h-3 rounded-sm border-2 border-border flex-shrink-0" title="Other" />
-                            ) : (
-                              <span className={`w-3 h-3 rounded-sm border-2 flex-shrink-0 ${resolveType(item) === "NON_VEG" ? "border-red-500" : "border-green-500"}`} title={resolveType(item) === "NON_VEG" ? "Non-Veg" : "Veg"} />
+                            {restaurant.accountType === "RESTAURANT" && (
+                              resolveType(item) === "NONE" ? (
+                                <span className="w-3 h-3 rounded-sm border-2 border-border flex-shrink-0" title="Other" />
+                              ) : (
+                                <span className={`w-3 h-3 rounded-sm border-2 flex-shrink-0 ${resolveType(item) === "NON_VEG" ? "border-red-500" : "border-green-500"}`} title={resolveType(item) === "NON_VEG" ? "Non-Veg" : "Veg"} />
+                              )
                             )}
                             <p className="font-semibold text-foreground">{item.name}</p>
                           </div>
                           {item.description && (
                             <p className="text-xs text-muted-foreground mt-0.5 line-clamp-2">{item.description}</p>
+                          )}
+                          {item.specifications && (
+                            <p className="text-xs text-muted-foreground mt-1 line-clamp-2">
+                              {item.specifications.split(/\r?\n/).map((detail) => detail.trim()).filter(Boolean).slice(0, 2).join(" · ")}
+                            </p>
                           )}
                           {item.ingredients && (
                             <div className="flex flex-wrap gap-1 mt-1.5">
@@ -561,15 +582,18 @@ export default function CustomerMenu({ restaurant, table, tableSession, categori
                               </span>
                             )}
                             <p className="font-bold text-primary-text">
-                              {formatCurrency(
-                                item.discountPercent > 0
-                                  ? parseFloat(item.price) - (parseFloat(item.price) * item.discountPercent / 100)
-                                  : item.price,
-                                restaurant.currency
-                              )}
+                              {item.priceOnRequest
+                                ? t(lang, "Contact for price", "मूल्यका लागि सम्पर्क गर्नुहोस्")
+                                : formatCurrency(
+                                    item.discountPercent > 0
+                                      ? parseFloat(item.price) - (parseFloat(item.price) * item.discountPercent / 100)
+                                      : item.price,
+                                    restaurant.currency
+                                  )}
+                              {!item.priceOnRequest && item.unitLabel && <span className="ml-1 text-xs font-normal text-muted-foreground">{item.unitLabel}</span>}
                             </p>
                           </div>
-                          {orderingEnabled && (
+                          {orderingEnabled && !item.priceOnRequest && (
                             <button
                               onClick={() => {
                                 if (!tableSession) {

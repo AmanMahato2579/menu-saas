@@ -15,16 +15,17 @@ export default async function SettingsPage() {
 
   if (!restaurant) return <div>Restaurant not found.</div>;
   const lang = restaurant.language;
+  const isRestaurant = restaurant.accountType === "RESTAURANT";
   const access = await getAdminAccessContext(restaurant);
 
   return (
     <div className="max-w-2xl space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-foreground">
-          {t(lang, "Restaurant Settings", "रेस्टुरेन्ट सेटिङहरू")}
+          {isRestaurant ? t(lang, "Restaurant Settings", "रेस्टुरेन्ट सेटिङहरू") : t(lang, "Business Settings", "व्यवसाय सेटिङहरू")}
         </h1>
         <p className="text-muted-foreground text-sm mt-1">
-          {t(lang, "Update your restaurant information", "आफ्नो रेस्टुरेन्टको जानकारी अपडेट गर्नुहोस्")}
+          {isRestaurant ? t(lang, "Update your restaurant information", "आफ्नो रेस्टुरेन्टको जानकारी अपडेट गर्नुहोस्") : t(lang, "Update your business information", "आफ्नो व्यवसायको जानकारी अपडेट गर्नुहोस्")}
         </p>
       </div>
       <SettingsClient

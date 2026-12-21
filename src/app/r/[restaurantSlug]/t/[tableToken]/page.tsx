@@ -66,7 +66,7 @@ export default async function MenuPage({ params, searchParams }: Props) {
     loadOperationalRestaurant(restaurant.id),
   ]);
   const access = op ? await getEffectiveAccess(op) : null;
-  const orderingEnabled = access ? canOrder(access) : false;
+  const orderingEnabled = access ? canOrder(access, restaurant.accountType) : false;
 
   return (
     <CustomerMenu

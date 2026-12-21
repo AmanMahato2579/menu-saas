@@ -39,7 +39,7 @@ export async function PATCH(req: Request) {
 
   const restaurant = await prisma.restaurant.findUnique({
     where: { id: restaurantId },
-    select: { plan: true, featureOverrides: true, limitOverrides: true, starNumber: true, bookingsEnabled: true },
+    select: { plan: true, featureOverrides: true, limitOverrides: true, starNumber: true, bookingsEnabled: true, accountType: true },
   });
   if (!restaurant) return NextResponse.json({ error: "Not found" }, { status: 404 });
 

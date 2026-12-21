@@ -23,6 +23,13 @@ const itemSchema = z.object({
   categoryId: z.string().min(1, "Category is required"),
   name: z.string().min(1, "Name is required").max(100),
   description: z.string().optional(),
+  catalogueType: z.enum(["PRODUCT", "PACKAGE", "EXPERIENCE", "FACILITY", "INFORMATION"]).default("PRODUCT"),
+  referenceCode: z.string().max(80).optional(),
+  unitLabel: z.string().max(40).optional(),
+  specifications: z.string().max(4000).optional(),
+  isFeatured: z.boolean().default(false),
+  priceOnRequest: z.boolean().default(false),
+  isDraft: z.boolean().default(false),
   price: z.coerce.number().min(0, "Price cannot be negative").optional().default(0),
   imageUrl: z.string().trim().optional().or(z.literal("")),
   isAvailable: z.boolean().default(true),
@@ -38,7 +45,7 @@ const itemSchema = z.object({
     foodType: z.enum(FOOD_TYPES).default("NONE"),
   })).default([]),
 }).superRefine((data, ctx) => {
-  if ((!data.variants || data.variants.length === 0) && (!data.price || data.price <= 0)) {
+  if ((!data.variants || data.variants.length === 0) && (!data.price || data.price <= 0) && !data.priceOnRequest) {
     ctx.addIssue({
       code: z.ZodIssueCode.custom,
       message: "Please enter a price or add at least one variant.",
@@ -59,6 +66,13 @@ interface MenuItem {
   categoryId: string;
   name: string;
   description: string | null;
+  catalogueType?: "PRODUCT" | "PACKAGE" | "EXPERIENCE" | "FACILITY" | "INFORMATION";
+  referenceCode?: string | null;
+  unitLabel?: string | null;
+  specifications?: string | null;
+  isFeatured?: boolean;
+  priceOnRequest?: boolean;
+  isDraft?: boolean;
   price: string;
   imageUrl: string | null;
   ingredients: string | null;
@@ -80,9 +94,10 @@ interface Props {
   categories: Category[];
   defaultCategoryId?: string;
   item?: MenuItem;
+  accountType?: "RESTAURANT" | "RESORT" | string;
 }
 
-export default function MenuItemForm({ categories, defaultCategoryId, item }: Props) {
+export default function MenuItemForm({ categories, defaultCategoryId, item, accountType = "RESTAURANT" }: Props) {
   const router = useRouter();
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -101,6 +116,13 @@ export default function MenuItemForm({ categories, defaultCategoryId, item }: Pr
       categoryId: item?.categoryId ?? defaultCategoryId ?? "",
       name: item?.name ?? "",
       description: item?.description ?? "",
+      catalogueType: item?.catalogueType ?? "PRODUCT",
+      referenceCode: item?.referenceCode ?? "",
+      unitLabel: item?.unitLabel ?? "",
+      specifications: item?.specifications ?? "",
+      isFeatured: item?.isFeatured ?? false,
+      priceOnRequest: item?.priceOnRequest ?? false,
+      isDraft: item?.isDraft ?? false,
       price: item?.price ? parseFloat(item.price) : undefined,
       imageUrl: item?.imageUrl ?? "",
       ingredients: item?.ingredients ?? "",
@@ -125,6 +147,8 @@ export default function MenuItemForm({ categories, defaultCategoryId, item }: Pr
   const requiresPreparation = watch("requiresPreparation");
   const foodType = watch("foodType");
   const watchedVariants = watch("variants");
+  const priceOnRequest = watch("priceOnRequest");
+  const isDraft = watch("isDraft");
   const imageUrlValue = watch("imageUrl");
 
   const onSubmit = async (data: ItemForm) => {
@@ -181,17 +205,56 @@ export default function MenuItemForm({ categories, defaultCategoryId, item }: Pr
             <Label htmlFor="description">Description</Label>
             <Textarea
               id="description"
-              placeholder="Delicious steamed dumplings served with authentic tomato chutney"
+              placeholder={accountType === "RESTAURANT"
+                ? "Describe the dish, portion, and what makes it special."
+                : "Describe what customers receive, what is included, and any important conditions."}
               rows={3}
               {...register("description")}
             />
+          </div>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="catalogueType">Listing type</Label>
+            <Select id="catalogueType" {...register("catalogueType")}>
+              <option value="PRODUCT">Product</option>
+              <option value="PACKAGE">Package</option>
+              <option value="EXPERIENCE">Experience</option>
+              <option value="FACILITY">Facility</option>
+              <option value="INFORMATION">Information</option>
+            </Select>
+          </div>
+
+          {accountType !== "RESTAURANT" && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label htmlFor="unitLabel">Price unit</Label>
+                <Input id="unitLabel" placeholder="e.g. per person, per night, each" {...register("unitLabel")} />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="referenceCode">Reference code (optional)</Label>
+                <Input id="referenceCode" placeholder="e.g. QV-001" {...register("referenceCode")} />
+              </div>
+            </div>
+          )}
+
+          <div className="space-y-1.5">
+            <Label htmlFor="specifications">Key details</Label>
+            <Textarea
+              id="specifications"
+              placeholder={accountType === "RESTAURANT"
+                ? "One detail per line, e.g. serving size or dietary note."
+                : "One detail per line, e.g. materials, duration, capacity, inclusions, or conditions."}
+              rows={4}
+              {...register("specifications")}
+            />
+            <p className="text-xs text-muted-foreground">These details are shown on the public catalogue.</p>
           </div>
 
           {/* Price */}
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
               <Label htmlFor="price">
-                {watchedVariants && watchedVariants.length > 0 ? "Base Price (Rs.) (Optional)" : "Price (Rs.) *"}
+                {watchedVariants && watchedVariants.length > 0 ? "Base Price (Rs.) (Optional)" : priceOnRequest ? "Price (optional)" : "Price (Rs.) *"}
               </Label>
               {watchedVariants && watchedVariants.length > 0 && (
                 <span className="text-[11px] text-primary-text font-medium bg-muted px-2 py-0.5 rounded border border-primary/20">
@@ -204,11 +267,23 @@ export default function MenuItemForm({ categories, defaultCategoryId, item }: Pr
               type="number"
               step="1"
               min="0"
+              disabled={priceOnRequest}
               placeholder={watchedVariants && watchedVariants.length > 0 ? "Auto-filled from variants" : "180"}
               {...register("price")}
               className="appearance-none [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
             />
             {errors.price && <p className="text-[#DC2626] text-xs">{errors.price.message}</p>}
+          </div>
+
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm font-medium text-foreground">Price on request</p>
+              <p className="text-xs text-muted-foreground">Use when the price varies or must be confirmed directly</p>
+            </div>
+            <Switch
+              checked={priceOnRequest}
+              onCheckedChange={(val) => setValue("priceOnRequest", val, { shouldValidate: true })}
+            />
           </div>
 
           {/* Variants Block */}
@@ -217,7 +292,9 @@ export default function MenuItemForm({ categories, defaultCategoryId, item }: Pr
               <div>
                 <Label className="text-sm font-semibold">Item Variants (Optional)</Label>
                 <p className="text-xs text-muted-foreground mt-0.5">
-                  Add different portions or types (e.g. Veg / Chicken / Buff, Half / Full, Small / Medium / Large), each with its own price &amp; food type (Veg, Non-Veg, or None/Other).
+                  {accountType === "RESTAURANT"
+                    ? "Add portions or types such as Veg / Chicken, Half / Full, or Small / Large, each with its own price and food type."
+                    : "Add options such as sizes, packages, or tiers, each with its own price."}
                 </p>
               </div>
               <Button
@@ -248,14 +325,16 @@ export default function MenuItemForm({ categories, defaultCategoryId, item }: Pr
                       {...register(`variants.${index}.price`)}
                       className="w-28"
                     />
-                    <select
-                      {...register(`variants.${index}.foodType`)}
-                      className="w-32 h-10 rounded-md border border-input bg-background px-3 py-2 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-ring"
-                    >
-                      <option value="VEG">🟢 Veg</option>
-                      <option value="NON_VEG">🔴 Non-Veg</option>
-                      <option value="NONE">⚪ None / Other</option>
-                    </select>
+                    {accountType === "RESTAURANT" && (
+                      <select
+                        {...register(`variants.${index}.foodType`)}
+                        className="w-32 h-10 rounded-md border border-input bg-background px-3 py-2 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-ring"
+                      >
+                        <option value="VEG">🟢 Veg</option>
+                        <option value="NON_VEG">🔴 Non-Veg</option>
+                        <option value="NONE">⚪ None / Other</option>
+                      </select>
+                    )}
                     <Button
                       type="button"
                       variant="ghost"
@@ -274,12 +353,12 @@ export default function MenuItemForm({ categories, defaultCategoryId, item }: Pr
 
           {/* Image */}
           <div className="space-y-2">
-            <Label htmlFor="imageUrl">Food Photo (optional)</Label>
+            <Label htmlFor="imageUrl">{accountType === "RESTAURANT" ? "Food Photo (optional)" : "Listing Image (optional)"}</Label>
             <div className="flex flex-col sm:flex-row gap-3 items-start">
               <div className="w-28 h-28 rounded-xl border border-border bg-muted/40 overflow-hidden flex items-center justify-center shrink-0">
                 {imageUrlValue ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={imageUrlValue} alt="Food preview" className="w-full h-full object-cover" />
+                  <img src={imageUrlValue} alt="Listing preview" className="w-full h-full object-cover" />
                 ) : (
                   <div className="text-muted-foreground flex flex-col items-center gap-1">
                     <ImageIcon className="w-6 h-6" />
@@ -344,14 +423,27 @@ export default function MenuItemForm({ categories, defaultCategoryId, item }: Pr
                 <p className="text-xs text-muted-foreground">Upload from your device (JPG/PNG/WEBP, max 5MB), or paste an image URL.</p>
               </div>
             </div>
+            {accountType !== "RESTAURANT" && (
+              <div className="flex items-center justify-between border-t pt-3">
+                <div>
+                  <p className="text-sm font-medium text-foreground">Featured listing</p>
+                  <p className="text-xs text-muted-foreground">Highlight this listing in the public catalogue</p>
+                </div>
+                <Switch
+                  checked={watch("isFeatured")}
+                  onCheckedChange={(val) => setValue("isFeatured", val)}
+                />
+              </div>
+            )}
           </div>
 
-          {/* Display Order */}
-          <div className="space-y-1.5">
-            <Label htmlFor="ingredients">Ingredients</Label>
-            <Input id="ingredients" placeholder="e.g. Chicken, Flour, Spices" {...register("ingredients")} />
-            <p className="text-xs text-muted-foreground">Comma-separated ingredients</p>
-          </div>
+          {accountType === "RESTAURANT" && (
+            <div className="space-y-1.5">
+              <Label htmlFor="ingredients">Ingredients</Label>
+              <Input id="ingredients" placeholder="e.g. Chicken, Flour, Spices" {...register("ingredients")} />
+              <p className="text-xs text-muted-foreground">Comma-separated ingredients</p>
+            </div>
+          )}
 
           {/* Discount */}
           <div className="space-y-1.5">
@@ -369,7 +461,7 @@ export default function MenuItemForm({ categories, defaultCategoryId, item }: Pr
             {errors.discountPercent && <p className="text-[#DC2626] text-xs">{errors.discountPercent.message}</p>}
           </div>
 
-          {/* Food Type */}
+          {accountType === "RESTAURANT" && (
           <div className="space-y-2 rounded-xl border bg-muted/40 p-3">
             <Label>Food Type</Label>
             <div className="flex flex-wrap gap-3">
@@ -423,6 +515,7 @@ export default function MenuItemForm({ categories, defaultCategoryId, item }: Pr
               Use <strong>None / Other</strong> for drinks, beverages, snacks and other non-food items. No Veg/Non-Veg indicator will be shown for these.
             </p>
           </div>
+          )}
 
           {/* Toggles */}
           <div className="space-y-3 pt-2 border-t">
@@ -439,6 +532,20 @@ export default function MenuItemForm({ categories, defaultCategoryId, item }: Pr
 
             <div className="flex items-center justify-between">
               <div>
+                <p className="text-sm font-medium text-foreground">Draft — hidden from customers</p>
+                <p className="text-xs text-muted-foreground">
+                  {isDraft ? "Keep this listing hidden until its details are verified." : "This listing can appear publicly when available."}
+                </p>
+              </div>
+              <Switch
+                checked={isDraft}
+                onCheckedChange={(val) => setValue("isDraft", val)}
+              />
+            </div>
+
+            {accountType === "RESTAURANT" && (
+            <div className="flex items-center justify-between">
+              <div>
                 <p className="text-sm font-medium text-foreground">Spicy Option</p>
                 <p className="text-xs text-muted-foreground">Let customers choose Normal or Spicy</p>
               </div>
@@ -447,7 +554,9 @@ export default function MenuItemForm({ categories, defaultCategoryId, item }: Pr
                 onCheckedChange={(val) => setValue("hasSpicyOption", val)}
               />
             </div>
+            )}
 
+            {accountType === "RESTAURANT" && (
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm font-medium text-foreground">Special Instructions</p>
@@ -458,7 +567,9 @@ export default function MenuItemForm({ categories, defaultCategoryId, item }: Pr
                 onCheckedChange={(val) => setValue("hasNoteOption", val)}
               />
             </div>
+            )}
 
+            {accountType === "RESTAURANT" && (
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm font-medium text-foreground">Needs Kitchen Preparation</p>
@@ -473,6 +584,7 @@ export default function MenuItemForm({ categories, defaultCategoryId, item }: Pr
                 onCheckedChange={(val) => setValue("requiresPreparation", val)}
               />
             </div>
+            )}
           </div>
 
           {/* Actions */}

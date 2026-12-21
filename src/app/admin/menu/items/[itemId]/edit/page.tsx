@@ -13,7 +13,7 @@ export default async function EditMenuItemPage({ params }: Props) {
   const { itemId } = await params;
   const user = await requireRestaurantAdmin();
 
-  const [item, categories] = await Promise.all([
+  const [item, categories, restaurant] = await Promise.all([
     prisma.menuItem.findFirst({
       where: { id: itemId, restaurantId: user.restaurantId! },
       include: { variants: { orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }] } },
@@ -21,6 +21,10 @@ export default async function EditMenuItemPage({ params }: Props) {
     prisma.category.findMany({
       where: { restaurantId: user.restaurantId!, isActive: true },
       orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+    }),
+    prisma.restaurant.findUnique({
+      where: { id: user.restaurantId! },
+      select: { accountType: true },
     }),
   ]);
 
@@ -36,6 +40,7 @@ export default async function EditMenuItemPage({ params }: Props) {
         categories={JSON.parse(JSON.stringify(categories))}
         defaultCategoryId={item.categoryId}
         item={JSON.parse(JSON.stringify(item))}
+        accountType={restaurant?.accountType}
       />
     </div>
   );

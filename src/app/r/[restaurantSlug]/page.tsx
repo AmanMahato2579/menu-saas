@@ -5,7 +5,7 @@ import type { Metadata } from "next";
 import { formatCurrency } from "@/lib/utils";
 import { loadOperationalRestaurant, getEffectiveAccess, canOrder, canBook } from "@/lib/plans";
 import { t } from "@/lib/i18n";
-import { QrCode, Utensils, Languages, CalendarCheck, CheckCircle2, Wifi } from "lucide-react";
+import { QrCode, Utensils, Languages, CalendarCheck, CheckCircle2, MapPin, Phone } from "lucide-react";
 
 interface Props {
   params: Promise<{ restaurantSlug: string }>;
@@ -57,7 +57,7 @@ export default async function SlugMenuPage({ params, searchParams }: Props) {
   // Subscription gating: BRONZE = view-only menu; ordering needs the `ordering` feature.
   const op = await loadOperationalRestaurant(restaurant.id);
   const access = op ? await getEffectiveAccess(op) : null;
-  const orderingEnabled = access ? canOrder(access) : false;
+  const orderingEnabled = access ? canOrder(access, restaurant.accountType) : false;
   const bookingEnabled = access && op ? canBook(access, op.bookingsEnabled) : false;
 
   const categories = await getPublicMenu(restaurant.id);
@@ -67,6 +67,8 @@ export default async function SlugMenuPage({ params, searchParams }: Props) {
   const showMenu = totalItems > 0;
   const showBooking = bookingEnabled && hasBookableServices;
   const bookingOnly = showBooking && !showMenu;
+  const isRestaurant = restaurant.accountType === "RESTAURANT";
+  const hasRealWifi = Boolean(restaurant.wifiName?.trim() || restaurant.wifiPassword?.trim());
 
   return (
     <div className="min-h-screen customer-surface pb-16">
@@ -88,7 +90,13 @@ export default async function SlugMenuPage({ params, searchParams }: Props) {
                 </div>
               )}
               <div>
-                <p className="text-white/70 text-xs font-semibold tracking-[0.18em] uppercase mb-1">{bookingOnly ? t(lang, "Bookings", "बुकिङ") : t(lang, "Digital Menu", "डिजिटल मेनु")}</p>
+                <p className="text-white/70 text-xs font-semibold tracking-[0.18em] uppercase mb-1">
+                  {bookingOnly
+                    ? t(lang, "Reservations", "आरक्षण")
+                    : isRestaurant
+                      ? t(lang, "Digital Menu", "डिजिटल मेनु")
+                      : t(lang, "Business Catalogue", "व्यवसायिक क्याटलग")}
+                </p>
                 <h1 className="text-3xl sm:text-4xl font-bold tracking-tight">{restaurant.name}</h1>
                 {restaurant.description && (
                   <p className="text-white/80 text-sm mt-2 max-w-2xl">{restaurant.description}</p>
@@ -110,34 +118,33 @@ export default async function SlugMenuPage({ params, searchParams }: Props) {
 
       <div className="max-w-6xl mx-auto px-4 sm:px-6">
 
-        {/* Restaurant info / WiFi (read-only for customers) */}
+        {/* Business introduction */}
         <div className="mt-6 grid grid-cols-1 lg:grid-cols-3 gap-4">
-          <div className="lg:col-span-2 bg-card/90 backdrop-blur rounded-2xl border border-border shadow-sm p-5">
+          <div className={`${hasRealWifi ? "lg:col-span-2" : "lg:col-span-3"} bg-card/90 backdrop-blur rounded-2xl border border-border shadow-sm p-5`}>
             <div className="min-w-0">
-              <p className="font-semibold text-foreground text-lg">{restaurant.name}</p>
-              <p className="text-sm text-muted-foreground mt-1">
-                {restaurant.address?.trim() || (bookingOnly
-                  ? t(lang, "Browse available services and send a booking request.", "उपलब्ध सेवाहरू हेर्नुहोस् र बुकिङ अनुरोध पठाउनुहोस्।")
-                  : t(lang, "Welcome! Scan, browse the menu and order from your table.", "स्वागत छ! स्क्यान गरेर मेनु हेर्नुहोस् र टेबलबाट अर्डर गर्नुहोस्।"))}
-              </p>
+              <p className="font-semibold text-foreground text-lg">{t(lang, "About", "परिचय")}</p>
+              {restaurant.address?.trim() && (
+                <p className="text-sm text-muted-foreground mt-1 inline-flex items-center gap-1.5">
+                  <MapPin className="w-4 h-4" /> {restaurant.address}
+                </p>
+              )}
+              {restaurant.phone?.trim() && (
+                <a href={`tel:${restaurant.phone}`} className="text-sm text-muted-foreground mt-1 flex items-center gap-1.5 hover:text-foreground">
+                  <Phone className="w-4 h-4" /> {restaurant.phone}
+                </a>
+              )}
               {restaurant.openingHours && (
                 <p className="text-xs text-muted-foreground mt-2 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-muted">{t(lang, "Open:", "खुल्ने समय:")} {restaurant.openingHours}</p>
               )}
             </div>
           </div>
-          <div className="bg-card/90 backdrop-blur rounded-2xl border border-border shadow-sm p-5 flex items-start gap-3">
-            <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
-              <Wifi className="w-5 h-5 text-primary-text" />
-            </div>
-            <div className="min-w-0">
+          {hasRealWifi && (
+            <div className="bg-card/90 backdrop-blur rounded-2xl border border-border shadow-sm p-5">
               <p className="text-xs font-semibold text-foreground uppercase tracking-wide">{t(lang, "WiFi for guests", "अतिथिका लागि WiFi")}</p>
-              <p className="text-sm font-medium text-foreground mt-1">{restaurant.wifiName?.trim() || "Qveyra Guest (demo)"}</p>
-              <p className="text-xs text-muted-foreground mt-0.5">{t(lang, "Password", "पासवर्ड")}: <span className="font-mono text-foreground">{restaurant.wifiPassword?.trim() || "welcome123"}</span></p>
-              {!restaurant.wifiName && !restaurant.wifiPassword && (
-                <p className="text-[10px] text-muted-foreground mt-1">{t(lang, "(Demo WiFi shown until admin sets real details)", "(एडमिनले वास्तविक विवरण नदिएसम्म डेमो WiFi देखाइन्छ)")}</p>
-              )}
+              {restaurant.wifiName?.trim() && <p className="text-sm font-medium text-foreground mt-1">{restaurant.wifiName.trim()}</p>}
+              {restaurant.wifiPassword?.trim() && <p className="text-xs text-muted-foreground mt-1">{t(lang, "Password", "पासवर्ड")}: <span className="font-mono text-foreground">{restaurant.wifiPassword.trim()}</span></p>}
             </div>
-          </div>
+          )}
         </div>
 
         {booked === "1" && (
@@ -178,12 +185,16 @@ export default async function SlugMenuPage({ params, searchParams }: Props) {
           ) : showMenu ? (
             <div className="rounded-2xl border border-border bg-card/90 backdrop-blur p-5 flex items-start gap-3 shadow-sm">
               <div className="w-10 h-10 rounded-xl bg-muted flex items-center justify-center shrink-0">
-                <Utensils className="w-5 h-5 text-muted-foreground" />
+                {isRestaurant ? <Utensils className="w-5 h-5 text-muted-foreground" /> : <MapPin className="w-5 h-5 text-muted-foreground" />}
               </div>
               <div>
-                <p className="font-semibold text-foreground">{t(lang, "Browse the menu", "मेनु हेर्नुहोस्")}</p>
+                <p className="font-semibold text-foreground">
+                  {isRestaurant ? t(lang, "Browse the menu", "मेनु हेर्नुहोस्") : t(lang, "Browse the catalogue", "क्याटलग हेर्नुहोस्")}
+                </p>
                 <p className="text-sm text-muted-foreground mt-1">
-                  {t(lang, "For ordering, please contact the restaurant. Online ordering is not enabled for this menu.", "अर्डरका लागि कृपया रेस्टुरेन्टमा सम्पर्क गर्नुहोस्। यो मेनुको लागि अनलाइन अर्डर सक्षम छैन।")}
+                  {isRestaurant
+                    ? t(lang, "For ordering, please contact the restaurant. Online ordering is not enabled for this menu.", "अर्डरका लागि कृपया रेस्टुरेन्टमा सम्पर्क गर्नुहोस्। यो मेनुको लागि अनलाइन अर्डर सक्षम छैन।")
+                    : t(lang, "Contact the business to confirm current availability, pricing, or purchase details.", "उपलब्धता, मूल्य वा खरिद विवरण पुष्टि गर्न व्यवसायमा सम्पर्क गर्नुहोस्।")}
                 </p>
               </div>
             </div>
@@ -297,28 +308,48 @@ export default async function SlugMenuPage({ params, searchParams }: Props) {
                         )}
                         <div className="flex-1 p-4 flex flex-col justify-between min-w-0">
                           <div>
-                            <div className="flex items-center gap-1.5 mb-1">
-                              {foodTypeBadge(item.foodType)}
+                            <div className="flex items-center gap-2 mb-1">
+                              {isRestaurant && foodTypeBadge(item.foodType)}
                               <p className="font-semibold text-foreground leading-snug">{item.name}</p>
+                              {item.isFeatured && (
+                                <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-primary/10 text-primary-text">
+                                  {t(lang, "Featured", "विशेष")}
+                                </span>
+                              )}
+                              {item.catalogueType !== "PRODUCT" && (
+                                <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-muted text-muted-foreground">
+                                  {item.catalogueType.toLowerCase()}
+                                </span>
+                              )}
                             </div>
                             {item.description && (
                               <p className="text-xs text-muted-foreground mt-1 line-clamp-2">{item.description}</p>
                             )}
+                            {item.specifications && (
+                              <ul className="mt-2 space-y-0.5 text-xs text-muted-foreground">
+                                {item.specifications.split(/\r?\n/).map((detail) => detail.trim()).filter(Boolean).slice(0, 4).map((detail, index) => (
+                                  <li key={`${item.id}-detail-${index}`} className="line-clamp-1">• {detail}</li>
+                                ))}
+                              </ul>
+                            )}
                           </div>
                           <div className="flex items-end justify-between mt-3 gap-2">
                             <div className="flex flex-col">
-                              {item.discountPercent > 0 && (
+                              {item.discountPercent > 0 && !item.priceOnRequest && (
                                 <span className="text-xs text-muted-foreground line-through">
                                   {formatCurrency(basePrice, restaurant.currency)}
                                 </span>
                               )} 
                               <p className="font-bold text-primary-text text-base">
-                                {bestVariant != null && lowVariant != null
+                                {item.priceOnRequest
+                                  ? t(lang, "Contact for price", "मूल्यका लागि सम्पर्क गर्नुहोस्")
+                                  : bestVariant != null && lowVariant != null
                                   ? `${formatCurrency(lowVariant, restaurant.currency)} – ${formatCurrency(bestVariant, restaurant.currency)}`
                                   : formatCurrency(finalPrice, restaurant.currency)}
+                                {!item.priceOnRequest && item.unitLabel && <span className="ml-1 text-xs font-normal text-muted-foreground">{item.unitLabel}</span>}
                               </p>
                             </div>
-                            {item.discountPercent > 0 && (
+                            {item.discountPercent > 0 && !item.priceOnRequest && (
                               <span className="text-[10px] font-semibold px-2 py-1 rounded-full bg-primary/10 text-primary-text">{item.discountPercent}% off</span>
                             )}
                           </div>

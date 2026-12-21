@@ -16,7 +16,8 @@
     "db:migrate:dev": "npx prisma migrate dev",
     "db:push": "npx prisma db push",
     "db:generate": "npx prisma generate",
-    "daily-reset": "npx tsx scripts/daily-reset.ts"
+    "daily-reset": "npx tsx scripts/daily-reset.ts",
+    "seed:catalogue-drafts": "npx tsx prisma/seed-catalogue-drafts.ts"
   },
   "dependencies": {
     "@auth/prisma-adapter": "^2.11.3",
@@ -62,6 +63,7 @@
     "@types/react-dom": "^19",
     "@types/web-push": "^3.6.4",
     "@vitest/coverage-v8": "^4.1.12",
+    "dotenv": "^16.6.1",
     "eslint": "^9",
     "eslint-config-next": "^16.4.6",
     "prisma": "^6.19.3",

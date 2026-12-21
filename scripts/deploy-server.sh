@@ -49,6 +49,9 @@ fi
 
 docker compose config --quiet
 docker compose pull app
+echo "Applying committed Prisma migrations before replacing the running app"
+docker compose run --rm --no-deps --name menu-saas-migrate --entrypoint node app \
+  node_modules/prisma/build/index.js migrate deploy
 docker compose up -d --no-deps app
 
 health_ok() {

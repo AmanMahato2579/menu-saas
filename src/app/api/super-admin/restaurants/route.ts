@@ -17,7 +17,7 @@ const schema = z.object({
   address: z.string().optional(),
   description: z.string().max(1000).optional(),
   plan: z.string().max(64).optional().nullable(),
-  accountType: z.enum(["RESTAURANT", "RESORT"]).optional(),
+  accountType: z.enum(["RESTAURANT", "RESORT", "BEAUTY_STUDIO", "GAME_PARLOUR", "POOL_HOUSE", "FITNESS_CLUB", "HANDICRAFT", "INFORMATION"]).optional(),
   durationDays: z.number().int().min(1).max(3650).optional(),
   starNumber: z.number().int().min(1).max(10).nullable().optional(),
 });

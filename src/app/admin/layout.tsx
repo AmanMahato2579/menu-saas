@@ -32,6 +32,7 @@ export default async function AdminLayout({
           featureOverrides: true,
           limitOverrides: true,
           starNumber: true,
+          accountType: true,
         },
       }),
     ]);

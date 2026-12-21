@@ -69,7 +69,7 @@ export async function POST(req: Request) {
       return apiError("Restaurant is unavailable", 403, { requestId });
     }
     const access = await getEffectiveAccess(restaurant);
-    if (!canOrder(access)) {
+    if (!canOrder(access, restaurant.accountType)) {
       return apiError("Ordering is not available at this restaurant.", 403, { requestId });
     }
 

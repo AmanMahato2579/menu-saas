@@ -17,6 +17,10 @@ export default async function NewMenuItemPage({ searchParams }: Props) {
     where: { restaurantId: user.restaurantId!, isActive: true },
     orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
   });
+  const restaurant = await prisma.restaurant.findUnique({
+    where: { id: user.restaurantId! },
+    select: { accountType: true },
+  });
 
   return (
     <div className="max-w-2xl mx-auto space-y-6">
@@ -27,6 +31,7 @@ export default async function NewMenuItemPage({ searchParams }: Props) {
       <MenuItemForm
         categories={JSON.parse(JSON.stringify(categories))}
         defaultCategoryId={params.categoryId}
+        accountType={restaurant?.accountType}
       />
     </div>
   );

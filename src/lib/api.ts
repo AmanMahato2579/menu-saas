@@ -84,7 +84,7 @@ export function handleRouteError(error: unknown, context: RouteErrorContext): Ne
 
   const code = (error as { code?: string } | null)?.code;
   const message = error instanceof Error ? error.message : String(error);
-  const isClientError = typeof code === "string" && ["NOT_FOUND", "TERMINAL", "PENDING_ORDER", "INVALID_TRANSITION", "INVALID_QUANTITY", "NOT_EDITABLE"].includes(code);
+  const isClientError = typeof code === "string" && ["NOT_FOUND", "TERMINAL", "PENDING_ORDER", "INVALID_TRANSITION", "INVALID_QUANTITY", "NOT_EDITABLE", "PRICE_ON_REQUEST"].includes(code);
 
   if (isClientError) {
     return apiError(message, code === "NOT_FOUND" ? 404 : 409, { requestId });

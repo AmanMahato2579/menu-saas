@@ -15,6 +15,9 @@ interface MenuItem {
   price: string;
   imageUrl: string | null;
   ingredients: string | null;
+  specifications?: string | null;
+  unitLabel?: string | null;
+  priceOnRequest?: boolean;
   discountPercent: number;
   hasSpicyOption: boolean;
   hasNoteOption: boolean;
@@ -94,16 +97,25 @@ export default function MenuItemModal({ item, currency, lang = "EN", onClose, on
               )}
             </div>
             <div className="flex flex-col items-end">
-              {item.discountPercent > 0 && (
+              {item.discountPercent > 0 && !item.priceOnRequest && (
                 <span className="text-sm text-muted-foreground line-through">
                   {formatCurrency(basePrice, currency)}
                 </span>
               )}
               <p className="text-xl font-bold text-primary-text shrink-0">
-                {formatCurrency(price, currency)}
+                {item.priceOnRequest ? t(lang, "Contact for price", "मूल्यका लागि सम्पर्क गर्नुहोस्") : formatCurrency(price, currency)}
+                {!item.priceOnRequest && item.unitLabel && <span className="ml-1 text-xs font-normal text-muted-foreground">{item.unitLabel}</span>}
               </p>
             </div>
           </div>
+
+          {item.specifications && (
+            <ul className="space-y-1 text-sm text-muted-foreground">
+              {item.specifications.split(/\r?\n/).map((detail) => detail.trim()).filter(Boolean).map((detail, index) => (
+                <li key={`${item.id}-detail-${index}`}>• {detail}</li>
+              ))}
+            </ul>
+          )}
 
           {item.variants && item.variants.length > 0 && (
             <div>
@@ -129,7 +141,7 @@ export default function MenuItemModal({ item, currency, lang = "EN", onClose, on
                         <span className="text-xs text-muted-foreground" title="Other">⚪</span>
                       )}
                     </div>
-                    <p className="text-xs font-semibold text-primary-text mt-1">{formatCurrency(entry.price, currency)}</p>
+                    {!item.priceOnRequest && <p className="text-xs font-semibold text-primary-text mt-1">{formatCurrency(entry.price, currency)}</p>}
                   </button>
                 ))}
               </div>
@@ -196,12 +208,14 @@ export default function MenuItemModal({ item, currency, lang = "EN", onClose, on
           )}
 
           {/* Add to Cart */}
-          <Button
-            onClick={handleAdd}
-            className="w-full bg-primary text-primary-foreground hover:bg-primary/90 h-14 rounded-2xl text-base font-bold shadow-lg "
-          >
-            {t(lang, "Add to Cart", "कार्टमा थप्नुहोस्")} · {formatCurrency(total, currency)}
-          </Button>
+          {!item.priceOnRequest && (
+            <Button
+              onClick={handleAdd}
+              className="w-full bg-primary text-primary-foreground hover:bg-primary/90 h-14 rounded-2xl text-base font-bold shadow-lg "
+            >
+              {t(lang, "Add to Cart", "कार्टमा थप्नुहोस्")} · {formatCurrency(total, currency)}
+            </Button>
+          )}
         </div>
       </div>
     </div>
