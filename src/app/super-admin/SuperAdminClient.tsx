@@ -320,7 +320,7 @@ export default function SuperAdminClient({ businesses, plans, filtered = false, 
             </div>
             <div className="space-y-1">
               <label className="text-sm text-white/70">Number of Tables</label>
-              <input type="number" {...register("tableCount")} min={0} className={inputCls} />
+              <input type="number" {...register("tableCount")} min={0} onWheel={(event) => event.currentTarget.blur()} className={inputCls} />
               {errors.tableCount && <p className="text-red-400 text-xs">{errors.tableCount.message}</p>}
             </div>
             <div className="space-y-1">
@@ -351,7 +351,7 @@ export default function SuperAdminClient({ businesses, plans, filtered = false, 
             </div>
             <div className="space-y-1">
               <label className="text-sm text-white/70">Subscription length (days, optional)</label>
-              <input type="number" min={1} max={3650} {...register("durationDays")} placeholder="auto (365 days)" className={inputCls} />
+              <input type="number" min={1} max={3650} {...register("durationDays")} onWheel={(event) => event.currentTarget.blur()} placeholder="auto (365 days)" className={inputCls} />
               {errors.durationDays && <p className="text-red-400 text-xs">{errors.durationDays.message}</p>}
             </div>
             <div className="space-y-1">
@@ -431,7 +431,7 @@ export default function SuperAdminClient({ businesses, plans, filtered = false, 
                   <input name="name" defaultValue={r.name} required className={inputCls} placeholder="Business name" />
                   <input name="phone" defaultValue={r.phone ?? ""} className={inputCls} placeholder="Phone" />
                   <input name="address" defaultValue={r.address ?? ""} className={inputCls} placeholder="Address" />
-                  <input name="tableLimit" type="number" min="1" max="200" defaultValue={r.tableLimit} required className={inputCls} placeholder="QR table limit" />
+                  <input name="tableLimit" type="number" min="1" max="200" defaultValue={r.tableLimit} onWheel={(event) => event.currentTarget.blur()} required className={inputCls} placeholder="QR table limit" />
                   <select name="accountType" defaultValue={r.accountType} className={inputCls}>
                     <option value="RESTAURANT">Restaurant / Cafe</option>
                     <option value="HANDICRAFT">Handicrafts / Retail</option>

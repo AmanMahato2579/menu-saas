@@ -13,6 +13,7 @@ The codebase retains some historical `Restaurant` and `restaurantId` names for d
 - Publish a business page at `/r/[slug]`.
 - Organise public menu or catalogue items into categories.
 - Add descriptions, images, prices, discounts, variants, listing types, reference codes, price units, and key details.
+- Paste structured category and item text to preview and import a catalogue in bulk; duplicate items are skipped and imports are drafts by default.
 - Mark prices as “on request” when a real fixed price is not available; these listings are not orderable.
 - Feature selected listings on the public page.
 - Show contact/profile information configured by the business.
@@ -140,7 +141,7 @@ Business type can now be selected during Super Admin onboarding and changed when
 
 1. Sign in and confirm the workspace matches the plan.
 2. Complete the business profile, contact details, location, opening hours, branding, and language.
-3. Add categories and publish at least one listing, or create bookable services in the Services workspace.
+3. Add categories and listings. For an existing product list, use **Paste Catalogue** to preview and import multiple categories and items at once; review the imported records and keep them as drafts until prices and photo links are confirmed. Or create bookable services in the Services workspace.
 4. Configure prices, availability, capacity, and operating hours.
 5. Preview the public `/r/[slug]` page and test each customer action.
 6. For restaurants, configure table QR codes and test the order lifecycle.

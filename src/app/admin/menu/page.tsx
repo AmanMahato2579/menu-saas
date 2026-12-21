@@ -31,14 +31,17 @@ export default async function MenuPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-foreground">{t(lang, "Catalogue / Menu", "क्याटलग / मेनु")}</h1>
           <p className="text-muted-foreground text-sm mt-1">
             {t(lang, "Organise categories and items customers can browse or book.", "ग्राहकले हेर्न वा बुक गर्न सक्ने वर्ग र वस्तुहरू व्यवस्थापन गर्नुहोस्।")}
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          <Link href="/admin/menu/import">
+            <Button variant="outline">{t(lang, "Paste Catalogue", "क्याटलग टाँस्नुहोस्")}</Button>
+          </Link>
           <Link href="/admin/menu/categories">
             <Button variant="outline">{t(lang, "Manage Categories", "वर्गहरू व्यवस्थापन गर्नुहोस्")}</Button>
           </Link>
