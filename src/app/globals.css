@@ -35,6 +35,7 @@
 
 @layer base {
   :root {
+    color-scheme: light;
     --background: #FFFFFF;
     --foreground: #12123A;
     --card: #FFFFFF;
@@ -69,6 +70,7 @@
   /* OS default dark mode (handoff: respect prefers-color-scheme by default) */
   @media (prefers-color-scheme: dark) {
     :root:not(.light) {
+      color-scheme: dark;
       --background: #0B0B1F;
       --foreground: #F5F3FF;
       --card: #14143A;
@@ -96,6 +98,7 @@
 
   /* Manual dark toggle */
   .dark {
+    color-scheme: dark;
     --background: #0B0B1F;
     --foreground: #F5F3FF;
     --card: #14143A;
@@ -122,6 +125,7 @@
 
   /* Manual light override (when OS is dark but user picks light) */
   .light {
+    color-scheme: light;
     --background: #FFFFFF;
     --foreground: #12123A;
     --card: #FFFFFF;
@@ -158,6 +162,22 @@
     @apply bg-background text-foreground font-sans antialiased;
     font-family: 'Inter', system-ui, Arial, sans-serif;
     line-height: 1.6;
+  }
+  select {
+    color: var(--foreground);
+    color-scheme: inherit;
+  }
+  select option {
+    color: var(--foreground);
+    background-color: var(--card);
+  }
+  input[type="number"] {
+    -moz-appearance: textfield;
+  }
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
   }
   h1, h2, h3, h4, .font-heading {
     font-family: 'Plus Jakarta Sans', system-ui, Arial, sans-serif;

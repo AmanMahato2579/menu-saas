@@ -56,6 +56,7 @@ export default function SettingsForm({ settings }: { settings: Settings }) {
             type="number" min={1} max={200}
             value={form.defaultTableLimit}
             onChange={(e) => update({ defaultTableLimit: Number(e.target.value) })}
+            onWheel={(event) => event.currentTarget.blur()}
             className={inputCls}
           />
         </div>
@@ -65,6 +66,7 @@ export default function SettingsForm({ settings }: { settings: Settings }) {
             type="number" min={1} max={3650}
             value={form.defaultSubscriptionDays}
             onChange={(e) => update({ defaultSubscriptionDays: Number(e.target.value) })}
+            onWheel={(event) => event.currentTarget.blur()}
             className={inputCls}
           />
         </div>

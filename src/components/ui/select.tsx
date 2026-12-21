@@ -20,8 +20,10 @@ const Select = ({ children, ...props }: React.SelectHTMLAttributes<HTMLSelectEle
   </div>
 );
 
-const SelectItem = ({ children, ...props }: React.OptionHTMLAttributes<HTMLOptionElement>) => (
-  <option {...props}>{children}</option>
+const SelectItem = ({ children, className, ...props }: React.OptionHTMLAttributes<HTMLOptionElement>) => (
+  <option className={cn("bg-card text-foreground", className)} {...props}>
+    {children}
+  </option>
 );
 
 export { Select, SelectItem };

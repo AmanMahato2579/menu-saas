@@ -297,15 +297,15 @@ export default function PlanEditorClient({ plans, features, groups }: Props) {
             </div>
             <div className="space-y-1">
               <label className="text-xs text-muted-foreground">Monthly price (Rs., optional)</label>
-              <input type="number" min={0} step="0.01" value={newMonthly} onChange={(e) => setNewMonthly(e.target.value)} className={inputCls} />
+              <input type="number" min={0} step="0.01" value={newMonthly} onChange={(e) => setNewMonthly(e.target.value)} onWheel={(event) => event.currentTarget.blur()} className={inputCls} />
             </div>
             <div className="space-y-1">
               <label className="text-xs text-muted-foreground">Yearly price (Rs., optional)</label>
-              <input type="number" min={0} step="0.01" value={newYearly} onChange={(e) => setNewYearly(e.target.value)} className={inputCls} />
+              <input type="number" min={0} step="0.01" value={newYearly} onChange={(e) => setNewYearly(e.target.value)} onWheel={(event) => event.currentTarget.blur()} className={inputCls} />
             </div>
             <div className="space-y-1">
               <label className="text-xs text-muted-foreground">Maximum QR tables</label>
-              <input type="number" min={1} max={500} value={newQrTables} onChange={(e) => setNewQrTables(e.target.value)} className={inputCls} />
+              <input type="number" min={1} max={500} value={newQrTables} onChange={(e) => setNewQrTables(e.target.value)} onWheel={(event) => event.currentTarget.blur()} className={inputCls} />
             </div>
             <label className="flex items-center gap-2 text-sm text-white/85 self-end pb-2 cursor-pointer">
               <input type="checkbox" checked={newGrantAll} onChange={(e) => setNewGrantAll(e.target.checked)} className="w-4 h-4 accent-purple-500" />
@@ -400,6 +400,7 @@ export default function PlanEditorClient({ plans, features, groups }: Props) {
                   type="number" min={0} step="0.01"
                   value={draft.priceMonthly ?? ""}
                   onChange={(e) => setDraft(draft.id, { priceMonthly: e.target.value === "" ? null : Number(e.target.value) })}
+                  onWheel={(event) => event.currentTarget.blur()}
                   className={inputCls}
                 />
               </div>
@@ -409,6 +410,7 @@ export default function PlanEditorClient({ plans, features, groups }: Props) {
                   type="number" min={0} step="0.01"
                   value={draft.priceYearly ?? ""}
                   onChange={(e) => setDraft(draft.id, { priceYearly: e.target.value === "" ? null : Number(e.target.value) })}
+                  onWheel={(event) => event.currentTarget.blur()}
                   className={inputCls}
                 />
               </div>
@@ -421,6 +423,7 @@ export default function PlanEditorClient({ plans, features, groups }: Props) {
                     const value = Number(e.target.value);
                     if (Number.isFinite(value)) setDraft(draft.id, { limitKeys: { ...draft.limitKeys, qrTables: value } });
                   }}
+                  onWheel={(event) => event.currentTarget.blur()}
                   className={inputCls}
                 />
               </div>
