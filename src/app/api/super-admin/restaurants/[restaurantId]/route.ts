@@ -56,6 +56,8 @@ const patchSchema = z
     starNote: z.string().max(500).nullable().optional(),
     featureOverrides: z.record(z.string(), z.boolean().nullable()).optional(),
     extendDays: z.number().int().min(1).max(3650).optional(),
+    /** Set an auto-off countdown: deactivate (never delete) after N days. */
+    subscriptionDays: z.number().int().min(1).max(3650).nullable().optional(),
   })
   .refine((v) => !(v.starNumber === undefined && v.starNote !== undefined), {
     message: "starNote requires starNumber",
@@ -160,6 +162,20 @@ export async function PATCH(
     update.subscriptionStatus = "ACTIVE";
   }
 
+  // Set the number of days until automatic deactivation (not deletion).
+  // Takes precedence over other expiry fields in the same request.
+  if (data.subscriptionDays !== undefined) {
+    if (data.subscriptionDays === null) {
+      update.subscriptionExpiresAt = null;
+      update.neverExpires = true;
+    } else {
+      update.subscriptionExpiresAt = new Date(Date.now() + data.subscriptionDays * 86400000);
+      update.neverExpires = false;
+      update.autoOff = true;
+      update.subscriptionStatus = "ACTIVE";
+    }
+  }
+
   const updated = await prisma.restaurant.update({
     where: { id: restaurantId },
     data: update,
@@ -177,6 +193,13 @@ export async function PATCH(
   }
   if (data.extendDays !== undefined)
     activities.push({ action: "subscription_changed", detail: `Extended by ${data.extendDays} day(s)` });
+  if (data.subscriptionDays !== undefined)
+    activities.push({
+      action: "subscription_changed",
+      detail: data.subscriptionDays === null
+        ? "Never-expires enabled"
+        : `Auto-off set to ${data.subscriptionDays} day(s) from now (deactivate only)`,
+    });
   if (data.subscriptionExpiresAt !== undefined)
     activities.push({ action: "subscription_changed", detail: `Expiry set to ${data.subscriptionExpiresAt === null ? "none" : data.subscriptionExpiresAt}` });
   if (data.neverExpires !== undefined)

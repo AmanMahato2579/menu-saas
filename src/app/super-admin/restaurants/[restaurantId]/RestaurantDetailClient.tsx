@@ -20,6 +20,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { FEATURE_CATALOG, planStyleVariant } from "@/lib/plan-catalog";
+import { ATTENTION_DAYS, daysUntilExpiry } from "@/lib/super-admin-filters";
 import { actionLabel } from "@/lib/activity";
 import { formatDateShort, formatDateTimeShort } from "@/lib/utils";
 import BackButton from "@/components/super-admin/BackButton";
@@ -79,16 +80,22 @@ function subscriptionInfo(r: BusinessDetail): { label: string; className: string
   if (!r.isActive) return { label: "Inactive", className: "bg-red-500/20 text-red-400" };
   if (r.neverExpires) return { label: "Never expires", className: "bg-[#15803D]/20 text-green-400" };
   if (r.subscriptionExpiresAt) {
-    const days = Math.ceil((new Date(r.subscriptionExpiresAt).getTime() - Date.now()) / 86400000);
+    const days = daysUntilExpiry(r.subscriptionExpiresAt) ?? 0;
     if (days < 0) {
       return {
         label: `Expired ${Math.abs(days)}d ago · auto-off ${r.autoOff ? "ON" : "OFF"}`,
         className: "bg-red-500/20 text-red-400",
       };
     }
+    if (days < ATTENTION_DAYS) {
+      return {
+        label: `${days}d left · auto-off ${r.autoOff ? "ON" : "OFF"}`,
+        className: "bg-amber-500/20 text-amber-300",
+      };
+    }
     return {
       label: `${days} days left`,
-      className: days <= 14 ? "bg-amber-500/20 text-amber-300" : "bg-[#15803D]/20 text-green-400",
+      className: "bg-[#15803D]/20 text-green-400",
     };
   }
   return { label: r.subscriptionStatus ?? "ACTIVE", className: "bg-white/10 text-white/70" };
@@ -106,6 +113,9 @@ export default function BusinessDetailClient({
   const { toast } = useToast();
   const [, startTransition] = useTransition();
   const [busy, setBusy] = useState(false);
+  const [subscriptionDays, setSubscriptionDays] = useState(
+    r.neverExpires ? "" : String(Math.max(1, daysUntilExpiry(r.subscriptionExpiresAt) ?? 30))
+  );
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [togglingFeature, setTogglingFeature] = useState<string | null>(null);
 
@@ -140,6 +150,22 @@ export default function BusinessDetailClient({
       return true;
     } finally {
       setBusy(false);
+    }
+  };
+
+  const setAutoDeactivate = async () => {
+    const days = Number(subscriptionDays);
+    if (!Number.isInteger(days) || days < 1 || days > 3650) {
+      toast({ title: "Enter a valid number of days (1–3650)", variant: "destructive" });
+      return;
+    }
+    const ok = await patch({ subscriptionDays: days });
+    if (ok) {
+      toast({
+        title: `Will auto-deactivate in ${days} day${days === 1 ? "" : "s"}`,
+        description: "On expiry the business is deactivated — its data is kept.",
+        variant: "success",
+      });
     }
   };
 
@@ -416,12 +442,45 @@ export default function BusinessDetailClient({
               <div className="flex justify-between gap-3"><span className="text-muted-foreground">Never expires</span><span>{r.neverExpires ? "Yes" : "No"}</span></div>
               <div className="flex justify-between gap-3"><span className="text-muted-foreground">Auto-off on expiry</span><span>{r.autoOff ? "On" : "Off"}</span></div>
               {r.subscriptionExpiresAt && (
-                <div className="flex justify-between gap-3">
-                  <span className="text-muted-foreground">Expires</span>
-                  <span>{formatDateShort(r.subscriptionExpiresAt)}</span>
-                </div>
+                <>
+                  <div className="flex justify-between gap-3">
+                    <span className="text-muted-foreground">Expires</span>
+                    <span>{formatDateShort(r.subscriptionExpiresAt)}</span>
+                  </div>
+                  {!r.neverExpires && (
+                    <div className="flex justify-between gap-3">
+                      <span className="text-muted-foreground">Time left</span>
+                      <span>{Math.max(0, daysUntilExpiry(r.subscriptionExpiresAt) ?? 0)} days</span>
+                    </div>
+                  )}
+                </>
               )}
               {r.starNote && <p className="text-xs text-muted-foreground italic mt-2">Star note: {r.starNote}</p>}
+            </div>
+            <div className="mt-4 rounded-xl border border-purple-500/25 bg-[#7C3AED]/10 p-3 space-y-2">
+              <label className="text-sm text-white/80 block">Turn off after (days)</label>
+              <div className="flex gap-2">
+                <input
+                  type="number"
+                  min={1}
+                  max={3650}
+                  value={subscriptionDays}
+                  onChange={(e) => setSubscriptionDays(e.target.value)}
+                  onWheel={(event) => event.currentTarget.blur()}
+                  placeholder="e.g. 30"
+                  className="flex-1 min-w-0 bg-white/10 border border-white/20 text-white rounded-lg px-3 py-2 text-sm placeholder:text-white/50 focus:outline-none focus:ring-1 focus:ring-[#7C3AED]"
+                />
+                <button
+                  onClick={setAutoDeactivate}
+                  disabled={busy}
+                  className="px-3 py-2 rounded-lg bg-[#7C3AED] hover:bg-[#6D28D9] text-sm font-medium text-white disabled:opacity-50 shrink-0"
+                >
+                  Set auto-deactivate
+                </button>
+              </div>
+              <p className="text-xs text-purple-200/80">
+                When the countdown ends, the business is <strong>deactivated</strong> (switched off), never deleted.
+              </p>
             </div>
             <div className="mt-4 space-y-2">
               <button

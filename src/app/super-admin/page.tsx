@@ -4,7 +4,7 @@ import { listActivity, actionLabel } from "@/lib/activity";
 import Link from "next/link";
 import { Building2, Activity as ActivityIcon, Star as StarIcon, AlertTriangle, BadgeCheck } from "lucide-react";
 import { planStyleVariant } from "@/lib/plan-catalog";
-import { expiredRestaurantsWhere } from "@/lib/super-admin-filters";
+import { ATTENTION_DAYS, daysUntilExpiry, attentionNeededWhere, expiringSoonWhere, expiredRestaurantsWhere } from "@/lib/super-admin-filters";
 
 export const metadata = { title: "Overview – Super Admin" };
 export const dynamic = "force-dynamic";
@@ -12,41 +12,40 @@ export const dynamic = "force-dynamic";
 async function getOverview() {
   const now = new Date();
 
-  const [restaurantCount, activeCount, starCount, expiredCount, expiringCount, planBreakdown, recentActivity, plans] =
+  const [restaurantCount, activeCount, starCount, expiringCount, planBreakdown, recentActivity, plans] =
     await Promise.all([
       prisma.restaurant.count(),
       prisma.restaurant.count({ where: { isActive: true } }),
       prisma.restaurant.count({ where: { starNumber: { not: null } } }),
-      prisma.restaurant.count({ where: expiredRestaurantsWhere() }),
-      prisma.restaurant.count({
-        where: {
-          neverExpires: false,
-          isActive: true,
-          subscriptionExpiresAt: { not: null },
-        },
-      }),
+      prisma.restaurant.count({ where: attentionNeededWhere(now) }),
       prisma.restaurant.groupBy({ by: ["plan"], _count: true }),
       listActivity({ limit: 8 }),
       prisma.plan.findMany({ select: { id: true, name: true } }),
     ]);
 
-  const expiringSoon = expiringCount > 0
+  const ATTENTION_LIMIT = 10;
+  // Total count of businesses expiring within 10 days (for the "more x more" badge)
+  const totalExpiringCount = await prisma.restaurant.count({ where: expiringSoonWhere(now) });
+  // Total count of expired/inactive businesses
+  const totalExpiredCount = await prisma.restaurant.count({ where: expiredRestaurantsWhere() });
+  // Fetch all attention-needed restaurants once, then split by status
+  const allAttention = totalExpiredCount > 0 || totalExpiringCount > 0
     ? await prisma.restaurant.findMany({
-        where: { neverExpires: false, isActive: true, subscriptionExpiresAt: { not: null } },
-        select: { id: true, name: true, subscriptionExpiresAt: true },
-        orderBy: { subscriptionExpiresAt: "asc" },
-        take: expiringCount,
+        where: attentionNeededWhere(now),
+        select: { id: true, name: true, subscriptionExpiresAt: true, subscriptionStatus: true, isActive: true, neverExpires: true },
+        orderBy: {
+          subscriptionExpiresAt: "asc",
+        },
+        take: ATTENTION_LIMIT * 2, // fetch enough to split into both groups
       })
     : [];
 
-  const expired = expiredCount > 0
-    ? await prisma.restaurant.findMany({
-        where: expiredRestaurantsWhere(),
-        select: { id: true, name: true, subscriptionStatus: true, isActive: true, subscriptionExpiresAt: true, neverExpires: true },
-        orderBy: { createdAt: "asc" },
-        take: 10,
-      })
-    : [];
+  // Split into expired (isActive=false or subscriptionStatus !== "ACTIVE" or neverExpires=false + expired) and expiring Soon
+  const expired = allAttention.filter((r) => !r.isActive || r.subscriptionStatus !== "ACTIVE" || (r.neverExpires === false && r.subscriptionExpiresAt && new Date(r.subscriptionExpiresAt).getTime() < now.getTime())).slice(0, ATTENTION_LIMIT);
+  const expiringSoon = allAttention
+    .filter((r) => r.isActive && r.subscriptionStatus === "ACTIVE" && (!r.neverExpires || (!r.neverExpires && r.subscriptionExpiresAt && new Date(r.subscriptionExpiresAt).getTime() >= now.getTime())))
+    .sort((a, b) => (a.subscriptionExpiresAt ? new Date(a.subscriptionExpiresAt).getTime() : Infinity) - (b.subscriptionExpiresAt ? new Date(b.subscriptionExpiresAt).getTime() : Infinity))
+    .slice(0, ATTENTION_LIMIT);
 
   const starList = starCount > 0
     ? await prisma.restaurant.findMany({
@@ -56,11 +55,21 @@ async function getOverview() {
       })
     : [];
 
-  return { now, restaurantCount, activeCount, starCount, expiredCount, expiringSoon, expired, starList, planBreakdown, recentActivity, plans };
-}
-
-function daysUntil(date: Date, now: Date): number {
-  return Math.ceil((date.getTime() - now.getTime()) / 86400000);
+  return {
+    now,
+    restaurantCount,
+    activeCount,
+    starCount,
+    expiredCount: totalExpiredCount,
+    expiringCount: totalExpiringCount,
+    ATTENTION_LIMIT,
+    expiringSoon,
+    expired,
+    starList,
+    planBreakdown,
+    recentActivity,
+    plans,
+  };
 }
 
 export default async function OverviewPage() {
@@ -120,39 +129,60 @@ export default async function OverviewPage() {
         </div>
 
         <div className="bg-white/5 border border-white/10 rounded-2xl p-5">
-          <div className="flex items-center gap-2 mb-4">
-            <AlertTriangle className="w-4 h-4 text-amber-400" />
-            <h2 className="font-bold">Attention needed</h2>
+          <div className="flex items-start justify-between gap-3 mb-4">
+            <div>
+              <div className="flex items-center gap-2">
+                <AlertTriangle className="w-4 h-4 text-amber-400" />
+                <h2 className="font-bold">Attention needed</h2>
+              </div>
+              <p className="mt-1 text-xs text-white/55">
+                Inactive, expired, or turning off in under {ATTENTION_DAYS} days.
+              </p>
+            </div>
+            <Link href="/super-admin/restaurants" className="text-xs text-[#C4B5FD] hover:text-purple-200 shrink-0">
+              All businesses →
+            </Link>
           </div>
           {o.expired.length === 0 && o.expiringSoon.length === 0 ? (
-            <p className="text-sm text-white/60">All active subscriptions are healthy.</p>
+            <p className="text-sm text-white/60">Nothing needs attention right now.</p>
           ) : (
             <div className="space-y-2">
               {o.expired.map((r) => (
-                <div key={r.id} className="flex items-center justify-between text-sm">
-                  <span className="text-white/85">{r.name}</span>
-                  <span className="text-xs px-2 py-0.5 rounded-full bg-red-500/20 text-red-400">
+                <Link
+                  key={r.id}
+                  href={`/super-admin/restaurants/${r.id}`}
+                  className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm transition-colors hover:border-purple-500/40 hover:bg-[#7C3AED]/10"
+                >
+                  <span className="text-white/85 truncate hover:text-white">{r.name}</span>
+                  <span className="text-xs px-2 py-0.5 rounded-full bg-red-500/20 text-red-400 shrink-0">
                     {!r.isActive
                       ? "Inactive"
                       : r.subscriptionStatus && r.subscriptionStatus !== "ACTIVE"
                         ? r.subscriptionStatus
                         : "Expired"}
                   </span>
-                </div>
+                </Link>
               ))}
               {o.expiringSoon.map((r) => {
-                const days = r.subscriptionExpiresAt ? daysUntil(r.subscriptionExpiresAt, o.now) : null;
+                const days = daysUntilExpiry(r.subscriptionExpiresAt, o.now) ?? 0;
                 return (
-                  <div key={r.id} className="flex items-center justify-between text-sm">
-                    <span className="text-white/85">{r.name}</span>
-                    {days != null && (
-                      <span className={`text-xs px-2 py-0.5 rounded-full ${days <= 14 ? "bg-amber-500/20 text-amber-300" : "bg-white/10 text-white/70"}`}>
-                        {days < 0 ? "expired" : `${days}d remaining`}
-                      </span>
-                    )}
-                  </div>
+                  <Link
+                    key={r.id}
+                    href={`/super-admin/restaurants/${r.id}`}
+                    className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm transition-colors hover:border-purple-500/40 hover:bg-[#7C3AED]/10"
+                  >
+                    <span className="text-white/85 truncate hover:text-white">{r.name}</span>
+                    <span className="text-xs px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 shrink-0">
+                      {days <= 0 ? "Turning off today" : `${days}d left`}
+                    </span>
+                  </Link>
                 );
               })}
+              {o.expiringCount > o.ATTENTION_LIMIT && (
+                <p className="text-xs text-white/55 pt-1">
+                  +{o.expiringCount - o.ATTENTION_LIMIT} more expiring in under {ATTENTION_DAYS} days
+                </p>
+              )}
             </div>
           )}
         </div>

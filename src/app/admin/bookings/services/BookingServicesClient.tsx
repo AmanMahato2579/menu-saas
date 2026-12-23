@@ -14,9 +14,14 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import ServiceThumb from "@/components/admin/ServiceThumb";
 import {
+  BOOKING_SERVICES_IMPORT_TEMPLATE,
+  parseBookingServicesText,
+} from "@/lib/booking-services-import";
+import {
   CalendarCheck,
   ChevronDown,
   ChevronRight,
+  ClipboardPaste,
   ExternalLink,
   Image as ImageIcon,
   LayoutGrid,
@@ -91,6 +96,9 @@ export default function BookingServicesClient({
 
   const [view, setView] = React.useState<"manage" | "availability">("manage");
   const [showAdd, setShowAdd] = React.useState(initialShowAdd);
+  const [showImport, setShowImport] = React.useState(false);
+  const [importText, setImportText] = React.useState("");
+  const [importing, setImporting] = React.useState(false);
   const [saving, setSaving] = React.useState(false);
   const [deletingId, setDeletingId] = React.useState<string | null>(null);
   const [imageUrl, setImageUrl] = React.useState("");
@@ -147,7 +155,7 @@ export default function BookingServicesClient({
     if (closingMinutes <= openingMinutes) {
       setSaving(false);
       toast({
-        title: t(language, "Closing time must be after opening time", "बन्द हुने समय खुल्ने समयपछि हुनुपर्छ"),
+        title: t(language, "Available until must be after Available from", "उपलब्ध अन्त्य खुल्ने समयपछि हुनुपर्छ"),
         variant: "destructive",
       });
       return;
@@ -201,6 +209,69 @@ export default function BookingServicesClient({
       toast({ title: t(language, "Something went wrong", "केही गलत भयो"), variant: "destructive" });
     } finally {
       setSaving(false);
+    }
+  };
+
+  const importServices = async () => {
+    setImporting(true);
+    try {
+      const pasted = importText.trim();
+      let data: unknown[];
+
+      if (pasted.startsWith("[") || pasted.startsWith("{")) {
+        const parsedJson: unknown = JSON.parse(pasted);
+        data = Array.isArray(parsedJson)
+          ? parsedJson
+          : parsedJson && typeof parsedJson === "object" && "services" in parsedJson && Array.isArray((parsedJson as { services?: unknown }).services)
+            ? (parsedJson as { services: unknown[] }).services
+            : [];
+        if (data.length === 0) {
+          toast({ title: t(language, "Bulk import expects a JSON array", "बल्ख इम्पोर्ट JSON एरे चाहिन्छ"), variant: "destructive" });
+          return;
+        }
+      } else {
+        const parsedText = parseBookingServicesText(pasted);
+        if (parsedText.errors.length > 0) {
+          toast({
+            title: t(language, "Fix pasted service text", "पेस्ट गरिएको सेवा टेक्स्ट सुधार्नुहोस्"),
+            description: parsedText.errors.slice(0, 3).join(" "),
+            variant: "destructive",
+          });
+          return;
+        }
+        data = parsedText.services;
+      }
+
+      const res = await fetch("/api/admin/booking-services/import", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ services: data }),
+      });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        toast({
+          title: t(language, "Bulk import failed", "बल्ख इम्पोर्ट असफल"),
+          description: typeof body.error === "string" ? body.error : t(language, "Invalid data", "मान्य डेटा"),
+          variant: "destructive",
+        });
+        return;
+      }
+      toast({
+        title: t(language, "Services imported", "सेवाहरू इम्पोर्ट भयो"),
+        description: `${body.created ?? 0} added; ${body.skipped ?? 0} duplicates skipped.`,
+        variant: "success",
+      });
+      setShowImport(false);
+      setImportText("");
+      router.refresh();
+    } catch (error) {
+      toast({
+        title: t(language, "Bulk import failed", "बल्ख इम्पोर्ट असफल"),
+        description: error instanceof Error ? error.message : t(language, "Invalid JSON", "मान्य JSON"),
+        variant: "destructive",
+      });
+    } finally {
+      setImporting(false);
     }
   };
 
@@ -287,14 +358,25 @@ export default function BookingServicesClient({
           )}
         </div>
 
-        <Button
-          type="button"
-          onClick={() => (showAdd ? setShowAdd(false) : openAddFor("OTHER"))}
-          size="sm"
-        >
-          {showAdd ? <X className="w-4 h-4 mr-1.5" /> : <Plus className="w-4 h-4 mr-1.5" />}
-          {t(language, showAdd ? "Cancel" : "Add service", showAdd ? "रद्द गर्नुहोस्" : "सेवा थप्नुहोस्")}
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => setShowImport(true)}
+          >
+            <ClipboardPaste className="w-3.5 h-3.5 mr-1.5" />
+            {t(language, "Bulk import", "बल्ख इम्पोर्ट")}
+          </Button>
+          <Button
+            type="button"
+            onClick={() => (showAdd ? setShowAdd(false) : openAddFor("OTHER"))}
+            size="sm"
+          >
+            {showAdd ? <X className="w-4 h-4 mr-1.5" /> : <Plus className="w-4 h-4 mr-1.5" />}
+            {t(language, showAdd ? "Cancel" : "Add service", showAdd ? "रद्द गर्नुहोस्" : "सेवा थप्नुहोस्")}
+          </Button>
+        </div>
       </div>
 
       {/* Add service form */}
@@ -352,11 +434,11 @@ export default function BookingServicesClient({
               </div>
               <div className="space-y-1.5">
                 <label className="text-xs font-medium text-muted-foreground">{t(language, "Available from", "उपलब्ध सुरु")}</label>
-                <Input name="openingTime" type="time" step={900} defaultValue={minutesLabel(480)} />
+                <Input name="openingTime" type="time" step={900} defaultValue={minutesLabel(480)} required />
               </div>
               <div className="space-y-1.5">
                 <label className="text-xs font-medium text-muted-foreground">{t(language, "Available until", "उपलब्ध अन्त्य")}</label>
-                <Input name="closingTime" type="time" step={900} defaultValue={minutesLabel(1380)} />
+                <Input name="closingTime" type="time" step={900} defaultValue={minutesLabel(1380)} required />
               </div>
 
               {/* Photo upload + URL */}
@@ -431,6 +513,42 @@ export default function BookingServicesClient({
                 </Button>
               </div>
             </form>
+          </CardContent>
+        </Card>
+      )}
+
+      {showImport && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base flex items-center gap-2">
+              <ClipboardPaste className="w-4 h-4 text-primary-text" />
+              {t(language, "Bulk import bookable services", "बल्ख इम्पोर्ट बुक हुने सेवाहरू")}
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <p className="text-sm text-muted-foreground">
+              {t(language, "Paste structured service text or a JSON array, then import.", "संरचित सेवा टेक्स्ट वा JSON एरे पेस्ट गर्नुहोस् र इम्पोर्ट गर्नुहोस्।")}
+            </p>
+            <Textarea
+              value={importText}
+              onChange={(event) => setImportText(event.target.value)}
+              rows={10}
+              placeholder={BOOKING_SERVICES_IMPORT_TEMPLATE}
+              className="font-mono text-xs"
+              aria-label="Bulk import services text or JSON"
+            />
+            <div className="flex flex-wrap gap-2">
+              <Button type="button" variant="outline" onClick={() => setImportText(BOOKING_SERVICES_IMPORT_TEMPLATE)}>
+                {t(language, "Use template", "टेम्प्लेट प्रयोग गर्नुहोस्")}
+              </Button>
+              <Button type="button" onClick={importServices} disabled={importing || !importText.trim()}>
+                {importing ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : <ClipboardPaste className="w-4 h-4 mr-1.5" />}
+                {t(language, "Import", "इम्पोर्ट")}
+              </Button>
+              <Button type="button" variant="outline" onClick={() => setShowImport(false)}>
+                {t(language, "Cancel", "रद्द गर्नुहोस्")}
+              </Button>
+            </div>
           </CardContent>
         </Card>
       )}
