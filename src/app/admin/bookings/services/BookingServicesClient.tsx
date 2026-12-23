@@ -313,6 +313,9 @@ export default function BookingServicesClient({
   };
 
   const liveHref = slug ? `/r/${slug}/book` : "";
+  const bulkPasteHref = basePath.startsWith("/bookings-admin")
+    ? "/bookings-admin/services/import"
+    : "/admin/bookings/services/import";
 
   return (
     <div className="space-y-4">
@@ -359,6 +362,12 @@ export default function BookingServicesClient({
         </div>
 
         <div className="flex flex-wrap gap-2">
+          <Link href={bulkPasteHref}>
+            <Button type="button" variant="outline" size="sm">
+              <ClipboardPaste className="w-3.5 h-3.5 mr-1.5" />
+              {t(language, "Bulk paste services", "सेवाहरू बल्क पेस्ट")}
+            </Button>
+          </Link>
           <Button
             type="button"
             variant="outline"
