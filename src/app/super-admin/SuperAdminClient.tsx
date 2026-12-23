@@ -12,6 +12,7 @@ import { Plus, Building2, Users, QrCode, CheckCircle, XCircle, Loader2, Trash2, 
 import { slugify, formatDateShort } from "@/lib/utils";
 import { planStyleVariant } from "@/lib/plan-catalog";
 import { BRAND_PALETTES } from "@/lib/brand";
+import { ATTENTION_DAYS, daysUntilExpiry } from "@/lib/super-admin-filters";
 
 const businessSchema = z.object({
   name: z.string().min(2, "Name too short"),
@@ -77,9 +78,10 @@ function subscriptionInfo(r: Business): { label: string; className: string } {
   if (!r.isActive) return { label: "Inactive", className: "bg-red-500/20 text-red-400" };
   if (r.neverExpires) return { label: "Never expires", className: "bg-[#15803D]/20 text-green-400" };
   if (r.subscriptionExpiresAt) {
-    const days = Math.ceil((new Date(r.subscriptionExpiresAt).getTime() - Date.now()) / 86400000);
+    const days = daysUntilExpiry(r.subscriptionExpiresAt);
+    if (days == null) return { label: r.subscriptionStatus ?? "ACTIVE", className: "bg-white/10 text-white/70" };
     if (days < 0) return { label: `Expired ${Math.abs(days)}d ago · auto-off ${r.autoOff ? "ON" : "OFF"}`, className: "bg-red-500/20 text-red-400" };
-    if (days <= 14) return { label: `${days} days left`, className: "bg-amber-500/20 text-amber-300" };
+    if (days < ATTENTION_DAYS) return { label: `${days}d left · auto-off ${r.autoOff ? "ON" : "OFF"}`, className: "bg-amber-500/20 text-amber-300" };
     return { label: `${days} days left`, className: "bg-[#15803D]/20 text-green-400" };
   }
   return { label: r.subscriptionStatus ?? "ACTIVE", className: "bg-white/10 text-white/70" };
@@ -97,6 +99,8 @@ export default function SuperAdminClient({ businesses, plans, filtered = false, 
   const [editing, setEditing] = useState<Business | null>(null);
   const [editSaving, setEditSaving] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [neverExpiresDraft, setNeverExpiresDraft] = useState(false);
+  const [subscriptionDaysDraft, setSubscriptionDaysDraft] = useState("30");
 
   const { register, handleSubmit, reset, watch, formState: { errors, isSubmitting } } =
     useForm<BusinessForm>({
@@ -209,12 +213,11 @@ export default function SuperAdminClient({ businesses, plans, filtered = false, 
     toast(res.ok ? { title: "Owner password reset", variant: "success" } : { title: "Could not reset password", variant: "destructive" });
   };
 
-  const editBusiness = async (event: React.FormEvent<HTMLFormElement>) => {
+  const editBusiness = async (event: React.FormEvent<HTMLFormElement>, r: Business) => {
     event.preventDefault();
-    if (!editing) return;
     const form = new FormData(event.currentTarget);
-    setEditSaving(true);
-    const expiresRaw = String(form.get("subscriptionExpiresAt") ?? "");
+    const neverExpires = form.get("neverExpires") === "on";
+    const daysRaw = String(form.get("subscriptionDays") ?? "").trim();
     const body: Record<string, unknown> = {
       name: form.get("name"),
       phone: form.get("phone") || null,
@@ -224,22 +227,37 @@ export default function SuperAdminClient({ businesses, plans, filtered = false, 
       accountType: form.get("accountType"),
       bookingsEnabled: form.get("bookingsEnabled") === "on",
       brandColor: form.get("brandColor") || "orange",
-      neverExpires: form.get("neverExpires") === "on",
-      autoOff: form.get("autoOff") === "on",
       starNote: String(form.get("starNote") ?? "") || null,
     };
     const starRaw = String(form.get("starNumber") ?? "");
     body.starNumber = starRaw === "" ? null : Number(starRaw);
-    body.subscriptionExpiresAt = expiresRaw === "" ? null : new Date(expiresRaw).toISOString();
 
-    const res = await fetch(`/api/super-admin/restaurants/${editing.id}`, {
+    if (neverExpires) {
+      body.neverExpires = true;
+    } else {
+      const days = Number(daysRaw);
+      if (daysRaw === "" || !Number.isInteger(days) || days < 1 || days > 3650) {
+        toast({ title: "Enter how many days until auto-deactivation (1–3650)", variant: "destructive" });
+        return;
+      }
+      body.subscriptionDays = days;
+    }
+
+    setEditSaving(true);
+    const res = await fetch(`/api/super-admin/restaurants/${r.id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
     });
     setEditSaving(false);
     if (res.ok) {
-      toast({ title: "Business updated", variant: "success" });
+      toast({
+        title: "Business updated",
+        variant: "success",
+        description: body.subscriptionDays
+          ? `Will automatically deactivate in ${body.subscriptionDays} day${body.subscriptionDays === 1 ? "" : "s"} (data is kept).`
+          : undefined,
+      });
       startTransition(() => router.refresh());
       setEditing(null);
     } else {
@@ -277,10 +295,11 @@ export default function SuperAdminClient({ businesses, plans, filtered = false, 
       <div className="rounded-2xl border border-purple-500/20 bg-[#7C3AED]/5 p-5">
         <ul className="grid gap-2 text-sm text-white/70 sm:grid-cols-2">
           <li><span className="text-white font-medium">Create business:</span> adds a new business, its owner login and its QR tables.</li>
-          <li><span className="text-white font-medium">Edit details:</span> opens the form to change the name, plan, tables and subscription.</li>
-          <li><span className="text-white font-medium">Activate / Deactivate:</span> turns the business&apos;s public menu on or off.</li>
+          <li><span className="text-white font-medium">Edit details:</span> opens the form to change the name, plan, tables and set the subscription in days.</li>
+          <li><span className="text-white font-medium">Activate / Deactivate:</span> turns the business&apos;s public menu on or off without deleting data.</li>
           <li><span className="text-white font-medium">Enable / Disable bookings:</span> lets guests book services, or hides booking.</li>
           <li><span className="text-white font-medium">Extend 30 days:</span> adds 30 days to the subscription end date.</li>
+          <li><span className="text-white font-medium">Auto-deactivate in days:</span> sets how many days until the business is switched off automatically — its data is kept.</li>
           <li><span className="text-white font-medium">Give Star / Remove Star:</span> marks a founding customer or removes the mark.</li>
           <li><span className="text-white font-medium">Reset password:</span> sets a new login password for the owner.</li>
           <li><span className="text-white font-medium">Delete:</span> permanently removes the business and all its data.</li>
@@ -426,7 +445,7 @@ export default function SuperAdminClient({ businesses, plans, filtered = false, 
           return (
             <div key={r.id} className="bg-white/5 border border-white/10 rounded-xl p-5">
               {editing?.id === r.id && (
-                <form onSubmit={editBusiness} className="mb-4 grid grid-cols-1 md:grid-cols-2 gap-3 rounded-xl border border-purple-500/30 bg-[#7C3AED]/10 p-4">
+                <form onSubmit={(event) => editBusiness(event, r)} className="mb-4 grid grid-cols-1 md:grid-cols-2 gap-3 rounded-xl border border-purple-500/30 bg-[#7C3AED]/10 p-4">
                   <p className="md:col-span-2 text-sm font-semibold text-purple-200">Edit business details &amp; subscription</p>
                   <input name="name" defaultValue={r.name} required className={inputCls} placeholder="Business name" />
                   <input name="phone" defaultValue={r.phone ?? ""} className={inputCls} placeholder="Phone" />
@@ -465,20 +484,35 @@ export default function SuperAdminClient({ businesses, plans, filtered = false, 
                     ))}
                   </select>
                   <input name="starNote" defaultValue={r.starNote ?? ""} className={inputCls} placeholder="Star note (optional)" />
-                  <input
-                    name="subscriptionExpiresAt"
-                    type="datetime-local"
-                    defaultValue={r.subscriptionExpiresAt ? new Date(r.subscriptionExpiresAt).toISOString().slice(0, 16) : ""}
-                    className={inputCls}
-                  />
+                  <div className="space-y-1">
+                    <label className="text-sm text-white/70">Turn off after (days)</label>
+                    <input
+                      name="subscriptionDays"
+                      type="number"
+                      min="1"
+                      max="3650"
+                      value={subscriptionDaysDraft}
+                      disabled={neverExpiresDraft}
+                      onChange={(event) => setSubscriptionDaysDraft(event.target.value)}
+                      placeholder="e.g. 30"
+                      onWheel={(event) => event.currentTarget.blur()}
+                      className={`${inputCls} disabled:cursor-not-allowed disabled:opacity-50`}
+                    />
+                  </div>
                   <div className="flex items-center gap-4 text-sm text-purple-100 flex-wrap">
                     <label className="flex items-center gap-1.5 cursor-pointer">
-                      <input type="checkbox" name="neverExpires" defaultChecked={r.neverExpires} className="w-4 h-4 accent-purple-500" />
+                      <input
+                        type="checkbox"
+                        name="neverExpires"
+                        checked={neverExpiresDraft}
+                        onChange={(event) => {
+                          const checked = event.target.checked;
+                          setNeverExpiresDraft(checked);
+                          if (!checked && !subscriptionDaysDraft) setSubscriptionDaysDraft("30");
+                        }}
+                        className="w-4 h-4 accent-purple-500"
+                      />
                       Never expires
-                    </label>
-                    <label className="flex items-center gap-1.5 cursor-pointer">
-                      <input type="checkbox" name="autoOff" defaultChecked={r.autoOff} className="w-4 h-4 accent-purple-500" />
-                      Auto-off on expiry
                     </label>
                     <label className="flex items-center gap-1.5 cursor-pointer">
                       <input type="checkbox" name="bookingsEnabled" defaultChecked={r.bookingsEnabled} className="w-4 h-4 accent-purple-500" />
@@ -486,8 +520,9 @@ export default function SuperAdminClient({ businesses, plans, filtered = false, 
                     </label>
                   </div>
                   <p className="md:col-span-2 text-xs text-purple-200/80">
-                    The limit controls the maximum number of QR tables the business can create. Assigning a star number puts the
-                    business on the STAR plan with an active, never-expiring subscription.
+                    Set the number of days until this business is automatically <strong>deactivated</strong> (its data is never deleted).
+                    Check &ldquo;Never expires&rdquo; to keep it on indefinitely. The limit controls the maximum number of QR tables
+                    the business can create. Assigning a star number puts the business on the STAR plan with an active, never-expiring subscription.
                   </p>
                   <div className="md:col-span-2 flex gap-2">
                     <button disabled={editSaving} className="px-4 py-2 rounded-lg bg-[#7C3AED] text-sm font-medium text-white disabled:opacity-50">
@@ -561,7 +596,16 @@ export default function SuperAdminClient({ businesses, plans, filtered = false, 
                 </div>
                 <div className="flex flex-col gap-2 shrink-0">
                   <Link href={`/super-admin/restaurants/${r.id}`} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-purple-500/40 text-[#C4B5FD] hover:bg-[#7C3AED]/10"><ExternalLink className="w-3.5 h-3.5" /> Manage</Link>
-                  <button onClick={() => setEditing(r)} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-white/20 text-white/85 hover:bg-white/10"><Pencil className="w-3.5 h-3.5" /> Edit details</button>
+                  <button
+                    onClick={() => {
+                      setEditing(r);
+                      setNeverExpiresDraft(r.neverExpires);
+                      setSubscriptionDaysDraft(r.neverExpires ? "30" : String(Math.max(1, daysUntilExpiry(r.subscriptionExpiresAt) ?? 30)));
+                    }}
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-white/20 text-white/85 hover:bg-white/10"
+                  >
+                    <Pencil className="w-3.5 h-3.5" /> Edit details
+                  </button>
                   <button
                     onClick={() => (r.starNumber != null ? removeStar(r) : assignNextStar(r))}
                     disabled={busyId === r.id}

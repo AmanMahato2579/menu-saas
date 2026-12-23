@@ -25,7 +25,6 @@ export function expiredRestaurantsWhere(now = new Date()): Prisma.RestaurantWher
     OR: [
       { isActive: false },
       { neverExpires: false, subscriptionStatus: { not: "ACTIVE" } },
-      { neverExpires: false, subscriptionStatus: null },
       { neverExpires: false, subscriptionExpiresAt: { lt: now } },
     ],
   };
