@@ -1,5 +1,6 @@
 import { requireSuperAdmin } from "@/lib/auth-guard";
-import { listActivity, actionLabel } from "@/lib/activity";
+import { listActivity } from "@/lib/activity";
+import { actionLabel } from "@/lib/activity-labels";
 import BackButton from "@/components/super-admin/BackButton";
 
 export const metadata = { title: "Activity – Super Admin" };

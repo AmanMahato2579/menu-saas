@@ -21,7 +21,7 @@ import {
 } from "lucide-react";
 import { FEATURE_CATALOG, planStyleVariant } from "@/lib/plan-catalog";
 import { ATTENTION_DAYS, daysUntilExpiry } from "@/lib/super-admin-filters";
-import { actionLabel } from "@/lib/activity";
+import { actionLabel } from "@/lib/activity-labels";
 import { formatDateShort, formatDateTimeShort } from "@/lib/utils";
 import BackButton from "@/components/super-admin/BackButton";
 

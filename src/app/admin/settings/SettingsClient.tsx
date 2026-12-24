@@ -273,7 +273,7 @@ export default function SettingsClient({ restaurant, redirectTo = "/admin", capa
             {showOrderChargeControls && <>
               <div className="space-y-1.5">
                 <Label>WiFi Name (SSID)</Label>
-                <Input placeholder="Qevyra Guest" {...register("wifiName")} />
+                <Input placeholder="Qveyra Guest" {...register("wifiName")} />
                 <p className="text-xs text-muted-foreground">Shown to customers when they scan the table QR (optional).</p>
               </div>
               <div className="space-y-1.5">

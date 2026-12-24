@@ -1,35 +1,11 @@
 import { prisma } from "@/lib/prisma";
 import { auth } from "@/lib/auth";
+export { actionLabel } from "@/lib/activity-labels";
 
 export interface ActivityInput {
   restaurantId?: string | null;
   restaurantName?: string | null;
   detail?: string | null;
-}
-
-const ACTIONS: Record<string, string> = {
-  restaurant_created: "Restaurant created",
-  restaurant_updated: "Restaurant updated",
-  restaurant_activated: "Restaurant activated",
-  restaurant_deactivated: "Restaurant deactivated",
-  restaurant_deleted: "Restaurant deleted",
-  subscription_changed: "Subscription changed",
-  plan_changed: "Plan changed",
-  star_assigned: "Star status assigned",
-  star_removed: "Star status removed",
-  feature_changed: "Feature access changed",
-  limit_changed: "Table limit changed",
-  bookings_enabled: "Bookings enabled",
-  bookings_disabled: "Bookings disabled",
-  password_reset: "Owner password reset",
-  change_password: "Owner password changed",
-  plan_updated: "Plan configuration updated",
-  settings_updated: "Platform settings updated",
-  subscription_auto_off: "Subscription auto-off triggered",
-};
-
-export function actionLabel(action: string): string {
-  return ACTIONS[action] ?? action;
 }
 
 /** Record an important Super Admin action in the lightweight audit trail. */

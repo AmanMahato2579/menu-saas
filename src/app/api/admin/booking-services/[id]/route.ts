@@ -71,7 +71,7 @@ export async function PATCH(
 
   const o = parsed.data.openingMinutes ?? existing.openingMinutes;
   const c = parsed.data.closingMinutes ?? existing.closingMinutes;
-  if (o >= c) return NextResponse.json({ error: "Closing time must be after opening time" }, { status: 400 });
+  if (o >= c) return NextResponse.json({ error: "Available until must be after Available from" }, { status: 400 });
 
   const { imageUrl, ...rest } = parsed.data;
   const updated = await prisma.bookableService.update({

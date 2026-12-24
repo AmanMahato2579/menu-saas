@@ -1,5 +1,15 @@
 ﻿# Changelog
 
+## Unreleased (booking service bulk import and form fixes)
+
+### Features
+- Added booking-service bulk import: `POST /api/admin/booking-services/import` accepts `{ services: [...] }`; duplicates are skipped and services are created in one transaction.
+- Added a "Bulk import" action to the booking services workspace with a JSON textarea.
+
+### Bug fixes
+- Booking service create/edit forms now require the availability time inputs, preventing the misleading "Closing time must be after opening time" toast when values are missing.
+- The invalid-hours message is now "Available until must be after Available from" in the UI and API validation errors.
+
 ## Unreleased (Qveyra universal dashboard and feature access)
 
 ### Product / UX
@@ -15,7 +25,7 @@
 
 ### Documentation / tests
 - Added `docs/QVEYRA_HANDOFF.md` covering the attached architecture and sales/onboarding guides, implemented vs separate boundaries, API/feature matrix, onboarding rules and future contracts.
-- Added unit tests for capability helpers, route policy, dynamic navigation and API guard mapping (71 tests total).
+- Added unit tests for capability helpers, route policy, dynamic navigation and API guard mapping (79 tests total).
 - Updated architecture, API, security, database and testing docs.
 
 ### Compatibility

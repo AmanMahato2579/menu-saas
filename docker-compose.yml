@@ -20,14 +20,32 @@ services:
       NODE_ENV: production
       PORT: 3000
       HOSTNAME: 0.0.0.0
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
     ports:
       # Only nginx on the server should reach the app.
       - "127.0.0.1:3000:3000"
+    depends_on:
+      redis:
+        condition: service_healthy
     logging:
       driver: json-file
       options:
         max-size: "10m"
         max-file: "3"
+
+  redis:
+    image: redis:7-alpine
+    container_name: menu-saas-redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    # Deliberately no host port: Redis is reachable only on the Compose network.
 
   # Optional local database for experiments only. Production currently uses
   # Supabase via DATABASE_URL in .env, so this service is not started by default.
@@ -53,3 +71,4 @@ services:
 
 volumes:
   postgres_data:
+  redis_data:

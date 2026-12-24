@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 
 export const metadata = {
-  title: "Account Inactive - Qevyra",
+  title: "Account Inactive - Qveyra",
 };
 
 export default function InactivePage() {

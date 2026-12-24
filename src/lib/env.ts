@@ -37,6 +37,10 @@ const envSchema = z.object({
   // Scheduler protection for /api/cron/daily-reset
   CRON_SECRET: z.string().min(16).optional(),
 
+  // Shared login throttling. Without this Redis URL, auth falls back to
+  // process-local counters and must only be used for one application instance.
+  REDIS_URL: z.string().url().optional(),
+
   // Reverse-proxy trust and logging
   TRUST_PROXY: booleanString.optional(),
   LOG_LEVEL: z.enum(["debug", "info", "warn", "error"]).optional(),
@@ -77,6 +81,9 @@ export function validateEnv(): ServerEnv {
     }
     if (!env.CRON_SECRET) {
       logger.warn("CRON_SECRET is not set; /api/cron/daily-reset will reject all callers.");
+    }
+    if (!env.REDIS_URL) {
+      logger.warn("REDIS_URL is not set; login throttling will use process-local fallback.");
     }
     if (!env.VAPID_PRIVATE_KEY || !env.NEXT_PUBLIC_VAPID_PUBLIC_KEY) {
       logger.warn("VAPID keys are not set; browser push notifications are disabled.");

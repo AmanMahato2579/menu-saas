@@ -29,7 +29,7 @@ export const BRAND_PALETTES: BrandPalette[] = [
 
 export const BRAND_COLOR_KEYS = new Set(BRAND_PALETTES.map((p) => p.key));
 
-/** Falls back to "violet" (Qevyra brand) for unknown / missing values. */
+/** Falls back to "violet" (Qveyra brand) for unknown / missing values. */
 export function validBrandColor(color?: string | null): string {
   return color && BRAND_COLOR_KEYS.has(color) ? color : "violet";
 }

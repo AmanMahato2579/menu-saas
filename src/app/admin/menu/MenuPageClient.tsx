@@ -19,6 +19,7 @@ interface Variant {
   name: string;
   price: string;
   isAvailable: boolean;
+  _count?: { orderItems: number };
 }
 
 interface MenuItem {
@@ -40,6 +41,7 @@ interface MenuItem {
   discountPercent: number;
   foodType: string | null;
   variants?: Variant[];
+  _count?: { orderItems: number };
 }
 
 interface Category {
@@ -83,6 +85,7 @@ interface Props {
   currency?: string;
   slug?: string;
   language?: string;
+  sectionOrder?: string;
 }
 
 type DragKind = "category" | "item" | "variant";
@@ -98,6 +101,18 @@ interface DragState {
 interface OverState {
   id: string;
   before: boolean;
+}
+
+function normalizeCatalogueSections(value: string): Array<"BOOKABLE_SERVICES" | "CATALOGUE"> {
+  const parts = value.split(",");
+  const order: Array<"BOOKABLE_SERVICES" | "CATALOGUE"> = [];
+  for (const part of parts) {
+    if ((part === "BOOKABLE_SERVICES" || part === "CATALOGUE") && !order.includes(part)) order.push(part);
+  }
+  for (const section of ["BOOKABLE_SERVICES", "CATALOGUE"] as const) {
+    if (!order.includes(section)) order.push(section);
+  }
+  return order;
 }
 
 /** Move `sourceId` to sit immediately before/after `targetId` in `list`. */
@@ -133,6 +148,7 @@ export default function MenuPageClient({
   currency = "Rs.",
   slug = "",
   language = "EN",
+  sectionOrder = "BOOKABLE_SERVICES,CATALOGUE",
 }: Props) {
   const router = useRouter();
   const { toast } = useToast();
@@ -143,6 +159,11 @@ export default function MenuPageClient({
   const [publishingAll, setPublishingAll] = useState(false);
   const [publishingId, setPublishingId] = useState<string | null>(null);
   const [servicesExpanded, setServicesExpanded] = useState(true);
+  const [catalogueSections, setCatalogueSections] = useState<Array<"BOOKABLE_SERVICES" | "CATALOGUE">>(
+    normalizeCatalogueSections(sectionOrder)
+  );
+  const [draggedSection, setDraggedSection] = useState<"BOOKABLE_SERVICES" | "CATALOGUE" | null>(null);
+  const [savingSections, setSavingSections] = useState(false);
   const [expanded, setExpanded] = useState<Record<string, boolean>>(
     Object.fromEntries(categories.map((c) => [c.id, true]))
   );
@@ -410,14 +431,19 @@ export default function MenuPageClient({
     }
   };
 
-  const deleteItem = async (itemId: string) => {
-    if (!confirm("Delete this catalogue item?")) return;
-    const res = await fetch(`/api/admin/menu/items/${itemId}`, { method: "DELETE" });
+  const deleteItem = async (item: MenuItem) => {
+    if (!confirm(`Delete "${item.name}"?`)) return;
+    const res = await fetch(`/api/admin/menu/items/${item.id}`, { method: "DELETE" });
     if (res.ok) {
       toast({ title: "Item deleted", variant: "success" });
       startTransition(() => router.refresh());
     } else {
-      toast({ title: "Error", variant: "destructive", description: "Could not delete item." });
+      const err = await res.json().catch(() => ({}));
+      toast({
+        title: "Could not delete item",
+        variant: "destructive",
+        description: typeof err.error === "string" ? err.error : "Please try again.",
+      });
     }
   };
 
@@ -496,6 +522,35 @@ export default function MenuPageClient({
       </Card>
     );
   }
+
+  const saveSectionOrder = async (order: Array<"BOOKABLE_SERVICES" | "CATALOGUE">) => {
+    setSavingSections(true);
+    try {
+      const res = await fetch("/api/admin/catalogue/sections/reorder", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ order }),
+      });
+      if (!res.ok) throw new Error("Failed to save section order");
+      toast({ title: "Catalogue section order saved" });
+      router.refresh();
+    } catch {
+      toast({ title: "Could not save catalogue section order", variant: "destructive" });
+    } finally {
+      setSavingSections(false);
+    }
+  };
+
+  const moveSection = (source: "BOOKABLE_SERVICES" | "CATALOGUE", target: "BOOKABLE_SERVICES" | "CATALOGUE") => {
+    if (source === target) return;
+    const next = [...catalogueSections];
+    const from = next.indexOf(source);
+    const to = next.indexOf(target);
+    next.splice(from, 1);
+    next.splice(to, 0, source);
+    setCatalogueSections(next);
+    void saveSectionOrder(next);
+  };
 
   const gripProps = (kind: DragKind, id: string, parentId?: string) => ({
     className:
@@ -576,6 +631,34 @@ export default function MenuPageClient({
             : "Drag to reorder · toggle availability"}
         </span>
       </div>
+
+      {view === "all" && bookingsEnabled && (
+        <Card className="p-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p className="text-sm font-medium text-foreground">Customer section order</p>
+              <p className="text-xs text-muted-foreground">Drag the two sections to change which one customers see first.</p>
+            </div>
+            {savingSections && <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />}
+          </div>
+          <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+            {catalogueSections.map((section) => (
+              <div
+                key={section}
+                draggable
+                onDragStart={() => setDraggedSection(section)}
+                onDragOver={(event) => event.preventDefault()}
+                onDrop={() => draggedSection && moveSection(draggedSection, section)}
+                onDragEnd={() => setDraggedSection(null)}
+                className="flex cursor-grab items-center gap-2 rounded-lg border border-border bg-background px-3 py-2 text-sm font-medium active:cursor-grabbing"
+              >
+                <GripVertical className="w-4 h-4 text-muted-foreground" />
+                {section === "BOOKABLE_SERVICES" ? "Bookable Services" : "Catalogue"}
+              </div>
+            ))}
+          </div>
+        </Card>
+      )}
 
       {view === "availability" ? (
         <AvailabilityView
@@ -775,6 +858,9 @@ export default function MenuPageClient({
                         {category.menuItems.map((item) => {
                           const itemOver =
                           over && drag?.kind === "item" && over.id === item.id ? over : null;
+                          const hasOrderHistory =
+                            (item._count?.orderItems ?? 0) > 0 ||
+                            (item.variants ?? []).some((v) => (v._count?.orderItems ?? 0) > 0);
                           return (
                             <div
                               key={item.id}
@@ -944,8 +1030,10 @@ export default function MenuPageClient({
                                   </button>
                                 </Link>
                                 <button
-                                  onClick={() => deleteItem(item.id)}
-                                  className="p-1.5 rounded-md hover:bg-[#FEE2E2] text-muted-foreground hover:text-[#DC2626] transition-colors"
+                                  onClick={() => deleteItem(item)}
+                                  disabled={hasOrderHistory}
+                                  className="p-1.5 rounded-md hover:bg-[#FEE2E2] text-muted-foreground hover:text-[#DC2626] transition-colors disabled:opacity-40 disabled:hover:bg-transparent"
+                                  title={hasOrderHistory ? "Has order history — mark unavailable instead" : "Delete item"}
                                 >
                                   <Trash2 className="w-4 h-4" />
                                 </button>

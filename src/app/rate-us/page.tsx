@@ -8,7 +8,7 @@ import { BRAND } from "@/lib/brand-config";
 
 export const metadata: Metadata = {
   title: `Rate us & Share | ${BRAND.name}`,
-  description: "Rate Qevyra with your Google account and share it with other businesses.",
+  description: "Rate Qveyra with your Google account and share it with other businesses.",
 };
 
 export default function RateUsPage() {

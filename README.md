@@ -19,7 +19,7 @@ The codebase retains some historical `Restaurant` and `restaurantId` names for d
 - Show contact/profile information configured by the business.
 - Provide public pages without requiring a customer account.
 
-Catalogue and ordering are separate capabilities: a public listing does not automatically make an item purchasable. Non-restaurant listings now have a phone-contact path and can show detailed, unit-based, or on-request pricing. There is no structured enquiry/quote management workflow yet.
+Catalogue and ordering are separate capabilities: a public listing does not automatically make an item purchasable. Non-restaurant listings now have a phone-contact path and can show detailed, unit-based, or on-request pricing. There is no structured enquiry/quote management workflow yet. Business types (`RESTAURANT`, `RESORT`, `BEAUTY_STUDIO`, `GAME_PARLOUR`, `POOL_HOUSE`, `FITNESS_CLUB`, `HANDICRAFT`, `INFORMATION`) adapt the public surface; food-only Veg/Non-Veg badges are not forced on non-food listings.
 
 ### Bookings
 
@@ -28,6 +28,7 @@ Catalogue and ordering are separate capabilities: a public listing does not auto
 - Let customers select a service, date, time, party size, and contact details.
 - Check availability before accepting a request and recheck it on submission.
 - Let the owner review booking requests and change their status.
+- Paste a JSON array of service objects to bulk import bookable services; duplicates are skipped.
 
 The booking feature requires both plan access and the business-level bookings toggle. A “Bookings on” label alone does not mean the feature is available.
 
