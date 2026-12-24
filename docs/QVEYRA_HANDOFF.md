@@ -23,6 +23,17 @@ They describe product direction. Where a guide capability is not implemented in 
 
 The important rule: **Qveyra provides discovery and a business identity; each subscribed service runs its own workflow.** Do not merge TrackIt jobs into Orders or Bookings.
 
+### 1.1.1 Business types
+
+`Restaurant.accountType` selects the customer surface without hardcoding business names:
+
+- `RESTAURANT` — menu surface; food-specific Veg/Non-Veg badges are shown only for food items.
+- `RESORT`, `POOL_HOUSE` — package/facility catalogue plus booking services.
+- `BEAUTY_STUDIO`, `GAME_PARLOUR`, `FITNESS_CLUB`, `HANDICRAFT` — service/product catalogue with type-appropriate actions.
+- `INFORMATION` — information-only listing.
+
+Universal catalogue fields (`catalogueType`, `specifications`, `unitLabel`, `priceOnRequest`) apply to every business type. Food-only fields such as Veg/Non-Veg are not forced on non-food listings.
+
 ### 1.2 Service-by-service definition
 
 | Service | Customer action | Business-admin action | Repo status |
@@ -211,15 +222,19 @@ Guarded areas include catalogue, categories, new item, tables, service/take-orde
 
 ### 5.2 APIs
 
-`src/lib/admin-api-guard.ts` defines one central route-family map:
+`src/lib/admin-api-guard.ts` defines one central route-to-capability map:
 
-| API family | Required capability |
+| Route pattern | Required capability |
 | --- | --- |
-| `/api/admin/menu/*`, `/api/admin/upload` | `menu_management` |
+| `/api/admin/menu/categories` with `GET` | catalogue view (`digital_menu` or `menu_management`) |
+| `/api/admin/menu/*` mutations and `/api/admin/upload` | catalogue management (`menu_management`) |
 | `/api/admin/booking-services/*`, `/api/admin/bookings/*` | `canBookings` |
-| `/api/admin/tables/*`, `/api/admin/sessions/*` | `qr_tables` |
-| `/api/admin/orders/*`, `/api/admin/order-items/*` | ordering capability |
+| `/api/admin/tables/occupancy`, `/api/admin/tables/[tableId]/orders`, `/api/admin/sessions/*` | ordering capability |
+| `/api/admin/tables*`, `/api/admin/tables/[tableId]/close-session`, `/api/admin/tables/[tableId]/session-charges` | `canUseQrTables` |
+| `/api/admin/orders*`, `/api/admin/order-items*` | ordering capability; order-item kitchen transitions additionally require `canUseKitchen` |
 | settings, notifications, change-password, push | authenticated account operations |
+
+Booking service bulk import is `POST /api/admin/booking-services/import` with `{ services: [...] }`.
 
 Every feature-bearing handler calls `enforceAdminApiFeature()` immediately after resolving `restaurantId`, before tenant data reads/mutations. The response is `403` with a safe message (or `404` if the business record is missing).
 
@@ -250,7 +265,7 @@ Legend: **DONE** (code-backed in this repo), **PARTIAL**, **NOT IMPLEMENTED**, *
 | Counter/waiter ordering | DONE | `OrderSource.WAITER`, Take Order page. |
 | Kitchen workflow | PARTIAL | Statuses and order dashboard; no dedicated kitchen screen. |
 | Revenue | PARTIAL | Recorded payments + order/booking revenue; no category/plan/adoption analytics. |
-| Booking | DONE | Services, plans, date/time booking, request workflow, booking-only workspace. |
+| Booking | DONE | Services, plans, date/time booking, request workflow, booking-only workspace, booking-service bulk import (`POST /api/admin/booking-services/import`). |
 | Booking phone/walk-in entry | NOT IMPLEMENTED | Admin manages existing bookings; no dedicated staff create flow. |
 | Booking seat map/deposits/cancellation rules | NOT IMPLEMENTED | PDF says confirm before promising. |
 | Notifications/web push | DONE | In-app + push subscription infrastructure. |
@@ -365,7 +380,7 @@ Results from this pass:
 | Check | Status | Result |
 | --- | --- | --- |
 | `npx tsc --noEmit` | PASS | No errors. |
-| `npm test -- --run` | PASS | 9 files, 71 tests. |
+| `npm test -- --run` | PASS | 10 files, 79 tests. |
 | `npm run lint` | PASS with warnings | 0 errors; pre-existing warnings in form hooks/images/unused vars. |
 | `npx next build` | PASS | Build completed; all routes compiled. |
 | `npx prisma generate` | PASS | Client generated. |

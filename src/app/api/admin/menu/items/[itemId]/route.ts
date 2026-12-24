@@ -2,9 +2,10 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import type { Prisma } from "@prisma/client";
+import { Prisma } from "@prisma/client";
 import { enforceAdminApiFeature } from "@/lib/admin-api-guard";
 import { DRAFT_REVIEW_MARKER } from "@/lib/catalogue";
+import { handleRouteError } from "@/lib/api";
 
 const patchSchema = z.object({
   categoryId: z.string().optional(),
@@ -165,6 +166,29 @@ export async function DELETE(
   const existing = await prisma.menuItem.findFirst({ where: { id: itemId, restaurantId } });
   if (!existing) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
-  await prisma.menuItem.delete({ where: { id: itemId } });
+  // OrderItem.menuItemId is a RESTRICT foreign key (order history must survive
+  // menu changes). Check before deleting so we return a helpful 400 instead of
+  // an opaque 500 from Postgres.
+  const linkedOrders = await prisma.orderItem.count({
+    where: { OR: [{ menuItemId: itemId }, { menuItemVariant: { menuItemId: itemId } }] },
+  });
+  if (linkedOrders > 0) {
+    return NextResponse.json(
+      { error: "This item has order history. Mark it unavailable instead of deleting it." },
+      { status: 400 }
+    );
+  }
+
+  try {
+    await prisma.menuItem.delete({ where: { id: itemId } });
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2003") {
+      return NextResponse.json(
+        { error: "This item has order history. Mark it unavailable instead of deleting it." },
+        { status: 400 }
+      );
+    }
+    return handleRouteError(error, { route: "DELETE /api/admin/menu/items/[itemId]" });
+  }
   return NextResponse.json({ success: true });
 }

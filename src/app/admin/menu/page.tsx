@@ -23,7 +23,13 @@ export default async function MenuPage() {
       include: {
         menuItems: {
           orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
-          include: { variants: { orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }] } },
+          include: {
+            variants: {
+              orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+              include: { _count: { select: { orderItems: true } } },
+            },
+            _count: { select: { orderItems: true } },
+          },
         },
       },
     }),
@@ -39,6 +45,7 @@ export default async function MenuPage() {
         limitOverrides: true,
         starNumber: true,
         bookingsEnabled: true,
+        catalogueSectionOrder: true,
       },
     }),
   ]);
@@ -83,6 +90,7 @@ export default async function MenuPage() {
         currency={restaurant?.currency ?? "Rs."}
         slug={restaurant?.slug ?? ""}
         language={lang}
+        sectionOrder={restaurant?.catalogueSectionOrder ?? "BOOKABLE_SERVICES,CATALOGUE"}
       />
     </div>
   );

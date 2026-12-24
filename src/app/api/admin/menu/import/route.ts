@@ -1,6 +1,7 @@
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { enforceAdminApiFeature } from "@/lib/admin-api-guard";
+import { DRAFT_REVIEW_MARKER } from "@/lib/catalogue";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
@@ -58,6 +59,7 @@ const importSchema = z.object({
   categories: z.array(categorySchema).min(1).max(30),
   items: z.array(itemSchema).min(1).max(100),
   saveAsDraft: z.boolean().default(false),
+  updateExisting: z.boolean().default(false),
 });
 
 function normalizeName(value: string): string {
@@ -114,6 +116,16 @@ export async function POST(request: Request) {
     );
   }
 
+  const unreviewedDraft = parsed.data.items.find(
+    (item) => !(parsed.data.saveAsDraft || item.isDraft) && item.specifications.includes(DRAFT_REVIEW_MARKER)
+  );
+  if (unreviewedDraft) {
+    return NextResponse.json(
+      { error: "Verify the suggested details and remove the review marker before publishing." },
+      { status: 400 }
+    );
+  }
+
   const result = await prisma.$transaction(async (transaction) => {
     let categoriesCreated = 0;
     for (const inputCategory of parsed.data.categories) {
@@ -136,45 +148,98 @@ export async function POST(request: Request) {
     const categoryIds = parsed.data.categories.map((category) => categoriesByName.get(normalizeName(category.name))!.id);
     const existingItems = await transaction.menuItem.findMany({
       where: { restaurantId, categoryId: { in: categoryIds } },
-      select: { name: true, categoryId: true, sortOrder: true },
+      select: {
+        id: true,
+        name: true,
+        categoryId: true,
+        sortOrder: true,
+        variants: { select: { id: true, name: true, sortOrder: true } },
+      },
     });
-    const itemKeys = new Set(existingItems.map((item) => `${item.categoryId}:${normalizeName(item.name)}`));
+    const itemsByKey = new Map(existingItems.map((item) => [`${item.categoryId}:${normalizeName(item.name)}`, item]));
     const nextSortOrder = new Map<string, number>();
     for (const item of existingItems) {
       nextSortOrder.set(item.categoryId, Math.max(nextSortOrder.get(item.categoryId) ?? 0, item.sortOrder + 1));
     }
 
     let itemsCreated = 0;
+    let itemsUpdated = 0;
     let itemsSkipped = 0;
     for (const inputItem of parsed.data.items) {
       const { categoryName, variants, ...itemData } = inputItem;
       const category = categoriesByName.get(normalizeName(categoryName))!;
       const itemKey = `${category.id}:${normalizeName(inputItem.name)}`;
-      if (itemKeys.has(itemKey)) {
-        itemsSkipped += 1;
-        continue;
-      }
-
       const finalPrice = inputItem.price > 0
         ? inputItem.price
         : Math.max(0, ...variants.map((variant) => variant.price));
       const isDraft = parsed.data.saveAsDraft || itemData.isDraft;
+      const isAvailable = parsed.data.saveAsDraft ? false : itemData.isAvailable;
+      const foodType = variants.length ? deriveFoodType(variants.map(() => itemData.foodType)) : itemData.foodType;
+      const itemFields = {
+        ...itemData,
+        isDraft,
+        isAvailable,
+        price: finalPrice,
+        foodType,
+        referenceCode: itemData.referenceCode || null,
+        unitLabel: itemData.unitLabel || null,
+        specifications: itemData.specifications || null,
+        ingredients: itemData.ingredients || null,
+        imageUrl: itemData.imageUrl || null,
+      };
 
-      await transaction.menuItem.create({
+      const existing = itemsByKey.get(itemKey);
+      if (existing) {
+        if (!parsed.data.updateExisting) {
+          itemsSkipped += 1;
+          continue;
+        }
+        // Sync variants in place so existing availability and order-item links
+        // are preserved when a variant name still matches.
+        const currentByName = new Map(existing.variants.map((v) => [normalizeName(v.name), v]));
+        const keptIds: string[] = [];
+        for (const variant of variants) {
+          const match = currentByName.get(normalizeName(variant.name));
+          if (match) keptIds.push(match.id);
+        }
+        await transaction.menuItemVariant.deleteMany({
+          where: { menuItemId: existing.id, id: { notIn: keptIds } },
+        });
+        for (const variant of variants) {
+          const match = currentByName.get(normalizeName(variant.name));
+          if (match) {
+            await transaction.menuItemVariant.update({
+              where: { id: match.id },
+              data: { name: variant.name, price: variant.price, foodType: itemData.foodType },
+            });
+          }
+        }
+        let nextVariantOrder = existing.variants.length;
+        for (const variant of variants) {
+          if (!currentByName.has(normalizeName(variant.name))) {
+            await transaction.menuItemVariant.create({
+              data: {
+                menuItemId: existing.id,
+                name: variant.name,
+                price: variant.price,
+                foodType: itemData.foodType,
+                isAvailable: true,
+                sortOrder: nextVariantOrder++,
+              },
+            });
+          }
+        }
+        await transaction.menuItem.update({ where: { id: existing.id }, data: itemFields });
+        itemsUpdated += 1;
+        continue;
+      }
+
+      const created = await transaction.menuItem.create({
         data: {
-          ...itemData,
-          isDraft,
-          isAvailable: parsed.data.saveAsDraft ? false : itemData.isAvailable,
-          referenceCode: itemData.referenceCode || null,
-          unitLabel: itemData.unitLabel || null,
-          specifications: itemData.specifications || null,
-          ingredients: itemData.ingredients || null,
-          imageUrl: itemData.imageUrl || null,
+          ...itemFields,
           restaurantId,
           categoryId: category.id,
-          price: finalPrice,
           sortOrder: nextSortOrder.get(category.id) ?? 0,
-          foodType: variants.length ? deriveFoodType(variants.map(() => itemData.foodType)) : itemData.foodType,
           variants: {
             create: variants.map((variant, index) => ({
               ...variant,
@@ -183,13 +248,20 @@ export async function POST(request: Request) {
             })),
           },
         },
+        select: {
+          id: true,
+          name: true,
+          categoryId: true,
+          sortOrder: true,
+          variants: { select: { id: true, name: true, sortOrder: true } },
+        },
       });
-      itemKeys.add(itemKey);
+      itemsByKey.set(itemKey, created);
       nextSortOrder.set(category.id, (nextSortOrder.get(category.id) ?? 0) + 1);
       itemsCreated += 1;
     }
 
-    return { categoriesCreated, itemsCreated, itemsSkipped };
+    return { categoriesCreated, itemsCreated, itemsUpdated, itemsSkipped };
   });
 
   return NextResponse.json(result, { status: 201 });

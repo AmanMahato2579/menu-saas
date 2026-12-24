@@ -26,6 +26,7 @@ interface Restaurant {
   phone?: string | null;
   language?: string;
   bookingsEnabled?: boolean;
+  catalogueSectionOrder?: string;
   brandColor?: string;
   wifiName?: string | null;
   wifiPassword?: string | null;
@@ -521,9 +522,13 @@ export default function CustomerMenu({
           </div>
         )}
 
+        <div className="flex flex-col">
         {/* Bookable Services shown directly in the same catalogue UI */}
         {bookingEnabled && bookableServices.length > 0 && (
-          <div id="bookable-services" className="px-4 sm:px-6 pt-6 scroll-mt-16">
+          <div
+            id="bookable-services"
+            className={`${restaurant.catalogueSectionOrder === "CATALOGUE,BOOKABLE_SERVICES" ? "order-2" : "order-1"} px-4 sm:px-6 pt-6 scroll-mt-16`}
+          >
             <div className="flex items-end justify-between gap-4 mb-4">
               <h2 className="text-2xl font-bold text-foreground tracking-tight">{t(lang, "Bookable Services", "बुक हुने सेवाहरू")}</h2>
               <span className="text-xs text-muted-foreground bg-card border border-border rounded-full px-3 py-1">
@@ -586,6 +591,7 @@ export default function CustomerMenu({
           </div>
         )}
 
+        <div className={`${restaurant.catalogueSectionOrder === "CATALOGUE,BOOKABLE_SERVICES" ? "order-1" : "order-2"}`}>
         {/* Food Type Filter — only for restaurant food catalogues */}
         {showFoodFilters && (
           <div className="px-4 sm:px-6 pt-4">
@@ -725,6 +731,8 @@ export default function CustomerMenu({
             ))}
           </div>
         )}
+        </div>
+        </div>
 
         {/* Call for assistance — bottom (requires an active table session) */}
         {orderingEnabled && tableSession && <div className="px-4 mt-8 space-y-2">

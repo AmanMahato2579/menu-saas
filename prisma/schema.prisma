@@ -45,6 +45,7 @@ model Restaurant {
   tableLimit             Int                @default(20)
   isActive               Boolean            @default(true)
   bookingsEnabled        Boolean            @default(false)
+  catalogueSectionOrder  String             @default("BOOKABLE_SERVICES,CATALOGUE")
   brandColor             String             @default("orange")
   createdAt              DateTime           @default(now())
   updatedAt              DateTime           @updatedAt

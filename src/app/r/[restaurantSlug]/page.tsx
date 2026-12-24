@@ -72,6 +72,7 @@ export default async function SlugMenuPage({ params, searchParams }: Props) {
   const showMenu = totalItems > 0;
   const showBooking = bookingEnabled && hasBookableServices;
   const bookingOnly = showBooking && !showMenu;
+  const catalogueFirst = restaurant.catalogueSectionOrder === "CATALOGUE,BOOKABLE_SERVICES";
   const isRestaurant = restaurant.accountType === "RESTAURANT";
   const hasRealWifi = Boolean(restaurant.wifiName?.trim() || restaurant.wifiPassword?.trim());
   const surfaceLabel =
@@ -285,9 +286,10 @@ export default async function SlugMenuPage({ params, searchParams }: Props) {
           </div>
         )}
 
+        <div className="flex flex-col">
         {/* Booking services (shown in the same catalogue layout) */}
         {showBooking && (
-          <section id="bookable-services" className="mt-8 scroll-mt-6 space-y-4">
+          <section id="bookable-services" className={`${catalogueFirst ? "order-2" : "order-1"} mt-8 scroll-mt-6 space-y-4`}>
             <div className="flex items-end justify-between gap-4">
               <div>
                 <h2 className="text-2xl font-bold text-foreground tracking-tight">{t(lang, "Bookable Services", "बुक हुने सेवाहरू")}</h2>
@@ -342,7 +344,7 @@ export default async function SlugMenuPage({ params, searchParams }: Props) {
 
         {/* Menu */}
         {showMenu ? (
-          <div className="mt-10 space-y-10">
+          <div className={`${catalogueFirst ? "order-1" : "order-2"} mt-10 space-y-10`}>
             {categories.map((category) => (
               <section key={category.id} id={`cat-${category.id}`} className="scroll-mt-6">
                 <div className="flex items-end justify-between gap-4 mb-4">
@@ -434,6 +436,7 @@ export default async function SlugMenuPage({ params, searchParams }: Props) {
             <p className="text-sm mt-2">{t(lang, "Please check back soon or contact the business directly.", "कृपया पछि फेरि हेर्नुहोस् वा व्यवसायमा सीधै सम्पर्क गर्नुहोस्।")}</p>
           </div>
         ) : null}
+        </div>
 
         <footer className="mt-14 pb-4 text-center text-sm text-muted-foreground">
           <Link href="/" className="hover:text-foreground transition-colors">Powered by Qveyra</Link>

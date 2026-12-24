@@ -85,6 +85,7 @@ export async function findMovedSession(
       tableId: { not: scannedTable.id },
     },
     select: {
+      tableId: true,
       table: {
         select: {
           qrToken: true,
@@ -95,6 +96,17 @@ export async function findMovedSession(
     },
   });
   if (!session) return null;
+
+  const transfer = await prisma.tableTransfer.findFirst({
+    where: {
+      sessionId,
+      restaurantId: scannedTable.restaurantId,
+      fromTableId: scannedTable.id,
+      toTableId: session.tableId,
+    },
+    select: { id: true },
+  });
+  if (!transfer) return null;
 
   const { qrToken, tableNumber, restaurant } = session.table;
   return {

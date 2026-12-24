@@ -1,6 +1,7 @@
 import { requireSuperAdmin } from "@/lib/auth-guard";
 import { prisma } from "@/lib/prisma";
-import { listActivity, actionLabel } from "@/lib/activity";
+import { listActivity } from "@/lib/activity";
+import { actionLabel } from "@/lib/activity-labels";
 import Link from "next/link";
 import { Building2, Activity as ActivityIcon, Star as StarIcon, AlertTriangle, BadgeCheck } from "lucide-react";
 import { planStyleVariant } from "@/lib/plan-catalog";

@@ -210,7 +210,7 @@
 .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
 .scrollbar-hide::-webkit-scrollbar { display: none; }
 
-/* ── Admin Sidebar (Qevyra: deep navy, calm) ── */
+/* ── Admin Sidebar (Qveyra: deep navy, calm) ── */
 .admin-sidebar {
   background: linear-gradient(180deg, #12123A 0%, #1A1A4A 100%);
 }
@@ -282,7 +282,7 @@
 /* ── Brand theme (restaurant palette) ───────────────────────────────────────
    Each restaurant picks a palette (Restaurant.brandColor). The palette remaps
    --primary/--ring and the Tailwind orange scale so existing UI follows the
-   restaurant brand. The Qevyra platform default is violet. */
+   restaurant brand. The Qveyra platform default is violet. */
 .brand-grad {
   background: linear-gradient(
     135deg,
@@ -508,7 +508,7 @@
 
 /* ── Brand-aware accent text ─────────────────────────────────────────────────
    Accent text (text-primary-text) must follow the restaurant's own palette,
-   not the Qevyra default. Declared on the data-brand root so var(--color-primary)
+   not the Qveyra default. Declared on the data-brand root so var(--color-primary)
    resolves to that restaurant's palette. Platforms without a data-brand root
    (landing, login, super-admin) keep the original violet accent. */
 [data-brand]:not([data-brand="violet"]) {

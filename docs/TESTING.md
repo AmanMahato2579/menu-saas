@@ -23,6 +23,8 @@ Current unit coverage focuses on pure/high-value logic:
 - `src/lib/__tests__/i18n.test.ts` - translation/status-label behavior.
 - `src/lib/__tests__/env.test.ts` - env validation behavior.
 - `src/lib/__tests__/admin-access.test.ts` - capability helpers, route policy, feature-driven navigation, API route-family mapping and 403 behavior.
+- `src/lib/__tests__/booking-service-schema.test.ts` - booking service payload validation, including opening/closing hours ordering.
+- `src/lib/__tests__/catalogue-import.test.ts` - catalogue bulk-import parsing and validation.
 
 ### Static checks / build
 ```bash
@@ -58,6 +60,8 @@ Deploy workflow also runs lint/typecheck/tests/build before image publish.
 - Invalid payloads return 400; rate-limited endpoints return 429.
 - Feature-driven navigation and direct URLs: bookings-only accounts see no catalogue/tables/orders; direct disabled-module URLs redirect to `/admin/feature-unavailable`; API calls to disabled modules return 403.
 - Booking-only public page: booking CTA works without menu/table configuration; a catalogue-only business shows browse/contact copy and no booking action.
+- Booking service bulk import (`POST /api/admin/booking-services/import`) creates services from a JSON array and skips duplicates.
+- Booking service forms require valid availability times; the invalid-hours message is "Available until must be after Available from".
 - Settings: booking toggle cannot be enabled without plan entitlement; tax/service/WiFi fields appear only for relevant modules.
 
 ## Current pass status
@@ -65,7 +69,7 @@ Deploy workflow also runs lint/typecheck/tests/build before image publish.
 | Check | Status |
 | --- | --- |
 | `npx tsc --noEmit` | PASS |
-| `npm test -- --run` | PASS (9 files, 71 tests) |
+| `npm test -- --run` | PASS (10 files, 79 tests) |
 | `npm run lint` | PASS with pre-existing warnings (0 errors) |
 | `npx next build` | PASS |
 | `npx prisma generate` | PASS |

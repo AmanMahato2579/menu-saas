@@ -116,7 +116,7 @@ export default function ServiceDetailClient({ service: initialService, recentBoo
     if (closingMinutes <= openingMinutes) {
       setSaving(false);
       toast({
-        title: tr("Closing time must be after opening time", "बन्द हुने समय खुल्ने समयपछि हुनुपर्छ"),
+        title: tr("Available until must be after Available from", "उपलब्ध अन्त्य खुल्ने समयपछि हुनुपर्छ"),
         variant: "destructive",
       });
       return;
@@ -165,7 +165,7 @@ export default function ServiceDetailClient({ service: initialService, recentBoo
     const closingMinutes = timeValueToMinutes(String(body.closingTime ?? ""));
     if (closingMinutes <= openingMinutes) {
       toast({
-        title: tr("Closing time must be after opening time", "बन्द हुने समय खुल्ने समयपछि हुनुपर्छ"),
+        title: tr("Available until must be after Available from", "उपलब्ध अन्त्य खुल्ने समयपछि हुनुपर्छ"),
         variant: "destructive",
       });
       return;

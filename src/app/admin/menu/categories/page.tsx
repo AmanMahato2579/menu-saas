@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 import CategoriesClient from "./CategoriesClient";
 import { requireAdminPageAccess } from "@/lib/admin-page-guard";
 
-export const metadata = { title: "Categories – Qevyra Admin" };
+export const metadata = { title: "Categories – Qveyra Admin" };
 export const dynamic = "force-dynamic";
 
 export default async function CategoriesPage() {

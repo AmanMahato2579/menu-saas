@@ -1,6 +1,5 @@
 import { prisma } from "@/lib/prisma";
 import { ALL_FEATURE_KEYS, ALL_FEATURES_MARKER, NEW_PLAN_FEATURE_KEYS } from "@/lib/plan-catalog";
-import { logActivity } from "@/lib/activity";
 
 // ─── Effective Access ─────────────────────────────────────────────────────────
 // The single source of truth for what a restaurant can do:
@@ -244,11 +243,14 @@ export async function enforceSubscriptionState(r: RestaurantOpInput): Promise<"a
       where: { id: r.id },
       data: { isActive: false, subscriptionStatus: "EXPIRED" },
     });
-    await logActivity("subscription_auto_off", {
-      restaurantId: r.id,
-      restaurantName: r.name,
-      detail: "Auto-off triggered after subscription expiration",
-    });
+    await prisma.adminActivity.create({
+      data: {
+        action: "subscription_auto_off",
+        restaurantId: r.id,
+        restaurantName: r.name,
+        detail: "Auto-off triggered after subscription expiration",
+      },
+    }).catch(() => undefined);
     return "auto_off";
   }
   return "grace";
