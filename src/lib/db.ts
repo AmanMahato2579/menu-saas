@@ -1017,11 +1017,12 @@ export async function getBookableSlots(
     const ce = dateToUtcMinutes(bookingDate, end);
     const clashes = occupied.filter((o) => o.start < ce && o.end > cs).length;
     if (clashes < service.venueCount && sliceInsideDay(cs, ce, slotStartMs, slotEndMs)) {
+      const endNextDay = end > 1440;
       free.push({
         startMinutes: start,
         endMinutes: end,
         startLabel: minutesToLabel(start),
-        endLabel: minutesToLabel(end),
+        endLabel: endNextDay ? `${minutesToLabel(end - 1440)} (+1 day)` : minutesToLabel(end),
       });
     }
   }
@@ -1167,9 +1168,9 @@ export async function createBooking(input: {
   if (durationMinutes <= 0 || input.startMinutes < 0 || input.startMinutes >= 1440) {
     return { ok: false, error: "Invalid slot" };
   }
-  // Hourly / same-day services must fit inside the day. Multi-day membership
-  // plans intentionally extend past the day boundary.
-  if (durationMinutes <= 1440 && input.startMinutes + durationMinutes > 1440) {
+  // Sub-day slots must not cross midnight. A full-day (24h) slot may start at a
+  // check-in time and end the next day (e.g. 14:00 -> 14:00 next day).
+  if (durationMinutes < 1440 && input.startMinutes + durationMinutes > 1440) {
     return { ok: false, error: "Invalid slot" };
   }
   // Custom start/end times must fall inside the service's bookable hours.
