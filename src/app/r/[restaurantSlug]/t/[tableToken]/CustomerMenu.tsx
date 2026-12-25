@@ -324,6 +324,66 @@ export default function CustomerMenu({
     </div>
   );
 
+  if (orderingEnabled && !tableSession) return (
+    <div data-brand={validBrandColor(restaurant.brandColor)} className="min-h-screen customer-surface flex flex-col">
+      <div className="menu-hero-gradient text-white px-4 pt-10 pb-10 relative overflow-hidden">
+        <div className="absolute inset-0 opacity-20" style={{backgroundImage:"radial-gradient(circle at 15% 20%, white 0, transparent 35%), radial-gradient(circle at 85% 10%, white 0, transparent 28%)"}} />
+        <div className="max-w-lg mx-auto relative">
+          <div className="flex items-start justify-between gap-3 mb-6">
+            <div className="inline-flex items-center gap-2 bg-white/15 backdrop-blur-sm rounded-full px-3.5 py-1.5 text-sm font-medium ring-1 ring-white/20">
+              <span className="w-2 h-2 bg-[#4ADE80] rounded-full animate-pulse shadow-[0_0_0_3px_rgba(74,222,128,0.2)]" />
+              {t(lang, `Table ${table.tableNumber}`, `टेबल ${table.tableNumber}`)}
+            </div>
+            <LanguageToggle lang={lang} onChange={setLang} />
+          </div>
+          <div className="flex items-center gap-4">
+            {restaurant.logoUrl ? (
+              <img src={restaurant.logoUrl} alt={restaurant.name} className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl object-cover shadow-2xl ring-2 ring-white/20" />
+            ) : (
+              <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-white/15 backdrop-blur flex items-center justify-center text-3xl sm:text-4xl shadow-xl ring-1 ring-white/20">
+                {restaurant.accountType === "RESTAURANT" ? "🍽️" : "🏢"}
+              </div>
+            )}
+            <div>
+              <p className="text-white/70 text-[11px] font-semibold tracking-[0.18em] uppercase mb-1">{t(lang, "Welcome to", "स्वागत छ")}</p>
+              <h1 className="text-2xl sm:text-4xl font-bold tracking-tight">{restaurant.name}</h1>
+              {restaurant.description && <p className="text-white/80 text-sm mt-1.5 max-w-2xl">{restaurant.description}</p>}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="flex-1 flex items-start justify-center px-4 sm:px-6 py-8">
+        <div className="w-full max-w-lg rounded-3xl border border-primary/20 bg-card p-6 sm:p-7 shadow-xl">
+          <p className="text-xs font-semibold tracking-[0.16em] uppercase text-primary-text mb-2">{t(lang, "Table", "टेबल")} {table.tableNumber}</p>
+          <h2 className="text-2xl font-bold text-foreground">{t(lang, "Ready to order?", "अर्डर गर्न तयार हुनुहुन्छ?")}</h2>
+          <p className="text-sm text-muted-foreground mt-2">
+            {t(
+              lang,
+              "Start your ordering session to browse the menu and place your order. Our team will be notified that you're here.",
+              "मेनु हेर्न र अर्डर गर्न आफ्नो अर्डर सेसन सुरु गर्नुहोस्। तपाईं यहाँ हुनुहुन्छ भनेर हाम्रो टोलीलाई जानकारी हुनेछ।"
+            )}
+          </p>
+          <div className="mt-5 space-y-3">
+            <input
+              value={customerName}
+              onChange={(e) => setCustomerName(e.target.value)}
+              maxLength={80}
+              placeholder={t(lang, "Your name (optional)", "तपाईंको नाम (ऐच्छिक)")}
+              className="w-full rounded-xl border border-border bg-background px-3 py-3 text-sm"
+            />
+            <Button onClick={startSession} disabled={starting} className="w-full h-12 bg-primary text-primary-foreground hover:bg-primary/90 font-bold text-base">
+              {starting ? <Loader2 className="animate-spin w-4 h-4" /> : t(lang, "Start ordering", "अर्डर सुरु गर्नुहोस्")}
+            </Button>
+          </div>
+          <p className="text-xs text-muted-foreground mt-4 text-center">
+            {t(lang, "The menu will open after you start your session.", "सेसन सुरु गरेपछि मेनु खुल्नेछ।")}
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+
   return (
     <div data-brand={validBrandColor(restaurant.brandColor)} className="min-h-screen customer-surface pb-32">
       {/* Hero Header */}
@@ -440,35 +500,6 @@ export default function CustomerMenu({
               <p className="mt-0.5 text-teal-700">
                 {t(lang, "Please ask our team to place an order.", "अर्डरका लागि कृपया हाम्रो टोलीलाई भन्नुहोस्।")}
               </p>
-            </div>
-          </div>
-        )}
-
-        {orderingEnabled && !tableSession && (
-          <div className="px-4 sm:px-6 pt-4">
-            <div className="rounded-2xl border border-primary/20 bg-muted p-4">
-              <p className="font-semibold text-[#B45309]">
-                {t(lang, `Welcome to ${restaurant.name}`, `${restaurant.name} मा स्वागत छ`)}
-              </p>
-              <p className="text-sm text-[#B45309] mt-1">
-                {t(
-                  lang,
-                  `You are at Table ${table.tableNumber}. Browse the menu freely — start a session when you are ready to order.`,
-                  `तपाईं टेबल ${table.tableNumber} मा हुनुहुन्छ। मेनु स्वतन्त्र रूपमा हेर्नुहोस् — अर्डर गर्न तयार हुनुभयो भने सेसन सुरु गर्नुहोस्।`
-                )}
-              </p>
-              <div className="mt-3 flex gap-2">
-                <input
-                  value={customerName}
-                  onChange={(e) => setCustomerName(e.target.value)}
-                  maxLength={80}
-                  placeholder={t(lang, "Your name (optional)", "तपाईंको नाम (ऐच्छिक)")}
-                  className="flex-1 rounded-xl border border-primary/20 bg-card px-3 py-2 text-sm"
-                />
-                <Button onClick={startSession} disabled={starting} className="h-10 bg-primary text-primary-foreground hover:bg-primary/90 font-bold px-5 shrink-0">
-                  {starting ? <Loader2 className="animate-spin w-4 h-4" /> : t(lang, "Start ordering", "अर्डर सुरु गर्नुहोस्")}
-                </Button>
-              </div>
             </div>
           </div>
         )}
