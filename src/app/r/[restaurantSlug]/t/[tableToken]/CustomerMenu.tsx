@@ -117,6 +117,9 @@ export default function CustomerMenu({
   const [copiedWifi, setCopiedWifi] = useState(false);
   const [showBookingNotice, setShowBookingNotice] = useState(bookingRequested);
   const categoryRefs = useRef<Record<string, HTMLDivElement | null>>({});
+  const categoryBarRef = useRef<HTMLDivElement | null>(null);
+  const categoryButtonRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+
 
   // Poll for session status — detect when owner ends session mid-browse
   const checkSession = useCallback(async () => {
@@ -167,9 +170,18 @@ export default function CustomerMenu({
   const cartCount = cart.reduce((sum, i) => sum + i.quantity, 0);
   const cartTotal = cart.reduce((sum, i) => sum + i.price * i.quantity, 0);
 
+  const scrollCategoryBarTo = (categoryId: string) => {
+    const btn = categoryButtonRefs.current[categoryId];
+    const container = categoryBarRef.current;
+    if (!btn || !container) return;
+    const left = btn.offsetLeft - container.clientWidth / 2 + btn.clientWidth / 2;
+    container.scrollTo({ left: Math.max(0, left), behavior: "smooth" });
+  };
+
   const scrollToCategory = (categoryId: string) => {
     setActiveCategory(categoryId);
     categoryRefs.current[categoryId]?.scrollIntoView({ behavior: "smooth", block: "start" });
+    scrollCategoryBarTo(categoryId);
   };
 
   // Observe which category is in view
@@ -178,17 +190,24 @@ export default function CustomerMenu({
       (entries) => {
         entries.forEach((entry) => {
           if (entry.isIntersecting) {
-            setActiveCategory(entry.target.id.replace("cat-", ""));
+            const id = entry.target.id.replace("cat-", "");
+            setActiveCategory(id);
           }
         });
       },
-      { threshold: 0.3 }
+      { threshold: 0.3, rootMargin: "-10% 0px -60% 0px" }
     );
-    Object.entries(categoryRefs.current).forEach(([, ref]) => {
-      if (ref) observer.observe(ref);
-    });
+    const els = [
+      ...(bookingEnabled && bookableServices.length > 0 ? [document.getElementById("bookable-services")] : []),
+      ...Object.values(categoryRefs.current),
+    ].filter(Boolean) as Element[];
+    els.forEach((el) => observer.observe(el));
     return () => observer.disconnect();
-  }, [categories]);
+  }, [categories, bookingEnabled, bookableServices.length]);
+
+  useEffect(() => {
+    scrollCategoryBarTo(activeCategory);
+  }, [activeCategory]);
 
   const baseUrl = `/r/${params.restaurantSlug}/t/${params.tableToken}`;
 
@@ -426,27 +445,22 @@ export default function CustomerMenu({
         )}
 
         {orderingEnabled && !tableSession && (
-          <div className="px-4 sm:px-6 pt-4">
-            <div className="rounded-2xl border border-primary/20 bg-muted p-4">
-              <p className="font-semibold text-[#B45309]">
-                {t(lang, `Welcome to ${restaurant.name}`, `${restaurant.name} मा स्वागत छ`)}
+          <div className="fixed inset-0 z-50 bg-background/90 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
+            <div className="w-full max-w-md rounded-3xl border border-primary/20 bg-card p-6 shadow-2xl">
+              <p className="text-xs font-semibold tracking-[0.16em] uppercase text-primary-text mb-2">{t(lang, "Table", "टेबल")} {table.tableNumber}</p>
+              <h2 className="text-2xl font-bold text-foreground">{t(lang, `Welcome to ${restaurant.name}`, `${restaurant.name} मा स्वागत छ`)}</h2>
+              <p className="text-sm text-muted-foreground mt-2">
+                {t(lang, "Press Start ordering to view the menu and let our team know you're here.", "मेनु हेर्न र तपाईं आएको हाम्रो टोलीलाई थाहा दिन 'अर्डर सुरु गर्नुहोस्' थिच्नुहोस्।")}
               </p>
-              <p className="text-sm text-[#B45309] mt-1">
-                {t(
-                  lang,
-                  `You are at Table ${table.tableNumber}. Browse the menu freely — start a session when you are ready to order.`,
-                  `तपाईं टेबल ${table.tableNumber} मा हुनुहुन्छ। मेनु स्वतन्त्र रूपमा हेर्नुहोस् — अर्डर गर्न तयार हुनुभयो भने सेसन सुरु गर्नुहोस्।`
-                )}
-              </p>
-              <div className="mt-3 flex gap-2">
+              <div className="mt-5 space-y-3">
                 <input
                   value={customerName}
                   onChange={(e) => setCustomerName(e.target.value)}
                   maxLength={80}
                   placeholder={t(lang, "Your name (optional)", "तपाईंको नाम (ऐच्छिक)")}
-                  className="flex-1 rounded-xl border border-primary/20 bg-card px-3 py-2 text-sm"
+                  className="w-full rounded-xl border border-border bg-background px-3 py-3 text-sm"
                 />
-                <Button onClick={startSession} disabled={starting} className="h-10 bg-primary text-primary-foreground hover:bg-primary/90 font-bold px-5">
+                <Button onClick={startSession} disabled={starting} className="w-full h-12 bg-primary text-primary-foreground hover:bg-primary/90 font-bold text-base">
                   {starting ? <Loader2 className="animate-spin w-4 h-4" /> : t(lang, "Start ordering", "अर्डर सुरु गर्नुहोस्")}
                 </Button>
               </div>
@@ -454,46 +468,18 @@ export default function CustomerMenu({
           </div>
         )}
 
-        {/* Quick links: My Orders + View Bill + Book (if enabled) */}
-        <div className={`px-4 pt-4 grid gap-3 sticky top-[-4px] z-20 ${(orderingEnabled || restaurant.bookingsEnabled) ? "grid-cols-2 sm:grid-cols-3" : "grid-cols-2"}`}>
-          {orderingEnabled && tableSession && (
-            <>
-              <Link
-                href={`${baseUrl}/orders`}
-                className="flex items-center justify-center gap-2 p-3.5 bg-card rounded-2xl border shadow-sm hover:shadow-md transition-shadow"
-              >
-                <ClipboardList className="w-4 h-4 text-primary-text" />
-                <span className="font-semibold text-foreground">{t(lang, "My Orders", "मेरा अर्डरहरू")}</span>
-              </Link>
-              <Link
-                href={`${baseUrl}/bill`}
-                className="flex items-center justify-center gap-2 p-3.5 bg-card rounded-2xl border shadow-sm hover:shadow-md transition-shadow"
-              >
-                <Receipt className="w-4 h-4 text-[#15803D]" />
-                <span className="font-semibold text-foreground">{t(lang, "View Bill", "बिल हेर्नुहोस्")}</span>
-              </Link>
-            </>
-          )}
-          {restaurant.bookingsEnabled && (
-            <Link
-              href={`${baseUrl}/book`}
-              className="flex items-center justify-center gap-2 p-3.5 bg-card rounded-2xl border border-primary/20 shadow-sm hover:shadow-md transition-shadow"
-            >
-              <CalendarCheck className="w-4 h-4 text-indigo-500" />
-              <span className="font-semibold text-foreground">{t(lang, "Book", "बुकिङ")}</span>
-            </Link>
-          )}
-        </div>
 
         {/* Category Nav */}
         {(categories.length > 1 || (bookingEnabled && bookableServices.length > 0)) && (
           <div className="sticky top-0 z-30 bg-background/70 backdrop-blur-xl px-4 sm:px-6 pt-4 pb-2 border-b border-border/40">
-            <div className="flex gap-2 overflow-x-auto pb-1 -mx-4 px-4">
+            <div ref={categoryBarRef} className="flex gap-2 overflow-x-auto pb-1 -mx-4 px-4 scroll-smooth">
               {bookingEnabled && bookableServices.length > 0 && (
                 <button
+                  ref={(el) => { categoryButtonRefs.current["bookable-services"] = el; }}
                   onClick={() => {
                     setActiveCategory("bookable-services");
                     document.getElementById("bookable-services")?.scrollIntoView({ behavior: "smooth", block: "start" });
+                    scrollCategoryBarTo("bookable-services");
                   }}
                   className={`shrink-0 inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-medium transition-all ${
                     activeCategory === "bookable-services"
@@ -508,6 +494,7 @@ export default function CustomerMenu({
               {categories.map((cat) => (
                 <button
                   key={cat.id}
+                  ref={(el) => { categoryButtonRefs.current[cat.id] = el; }}
                   onClick={() => scrollToCategory(cat.id)}
                   className={`shrink-0 px-4 py-2 rounded-full text-sm font-medium transition-all ${
                     activeCategory === cat.id
@@ -734,8 +721,28 @@ export default function CustomerMenu({
         </div>
         </div>
 
+        {/* My Orders / View Bill (moved below menu, before assistance) */}
+        {orderingEnabled && tableSession && (
+          <div className="px-4 sm:px-6 mt-8 grid gap-3 grid-cols-2">
+            <Link
+              href={`${baseUrl}/orders`}
+              className="flex items-center justify-center gap-2 p-3.5 bg-card rounded-2xl border shadow-sm hover:shadow-md transition-shadow"
+            >
+              <ClipboardList className="w-4 h-4 text-primary-text" />
+              <span className="font-semibold text-foreground">{t(lang, "My Orders", "मेरा अर्डरहरू")}</span>
+            </Link>
+            <Link
+              href={`${baseUrl}/bill`}
+              className="flex items-center justify-center gap-2 p-3.5 bg-card rounded-2xl border shadow-sm hover:shadow-md transition-shadow"
+            >
+              <Receipt className="w-4 h-4 text-[#15803D]" />
+              <span className="font-semibold text-foreground">{t(lang, "View Bill", "बिल हेर्नुहोस्")}</span>
+            </Link>
+          </div>
+        )}
+
         {/* Call for assistance — bottom (requires an active table session) */}
-        {orderingEnabled && tableSession && <div className="px-4 mt-8 space-y-2">
+        {orderingEnabled && tableSession && <div className="px-4 sm:px-6 mt-4 space-y-2">
           {restaurant.phone && (
             <div className="bg-card rounded-2xl border border-border shadow-sm p-4 flex items-center gap-3">
               <div className="w-10 h-10 rounded-xl bg-[#DCFCE7] flex items-center justify-center shrink-0">
@@ -762,10 +769,32 @@ export default function CustomerMenu({
           </button>
         </div>}
 
-        {/* Shared product feedback + referral cards. Same reviews are visible in admin. */}
-        <div className="px-4 mt-8 grid items-start gap-3 lg:grid-cols-2">
-          <ReviewPanel variant="compact" source="CUSTOMER" language={lang} />
-          <ShareAppCard variant="compact" language={lang} />
+        {/* Book + feedback/referral (separated from menu) */}
+        <div className="px-4 sm:px-6 mt-10 pt-6 border-t border-border/60 space-y-4">
+          {restaurant.bookingsEnabled && (
+            <Link
+              href={`${baseUrl}/book`}
+              className="flex items-center justify-between gap-3 p-4 bg-card rounded-2xl border border-primary/20 shadow-sm hover:shadow-md transition-shadow"
+            >
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
+                  <CalendarCheck className="w-5 h-5 text-primary-text" />
+                </div>
+                <div>
+                  <p className="font-semibold text-foreground">{t(lang, "Book a service", "सेवा बुक गर्नुहोस्")}</p>
+                  <p className="text-xs text-muted-foreground">{t(lang, "Reserve a table, room or service", "टेबल, कोठा वा सेवा आरक्षण गर्नुहोस्")}</p>
+                </div>
+              </div>
+              <span className="text-sm font-semibold text-primary-text">{t(lang, "Book", "बुकिङ")} →</span>
+            </Link>
+          )}
+          <div className="pt-1">
+            <p className="text-xs font-semibold tracking-[0.12em] uppercase text-muted-foreground mb-3">{t(lang, "Feedback & sharing", "प्रतिक्रिया र सेयर")}</p>
+            <div className="grid items-start gap-4 lg:grid-cols-2">
+              <ReviewPanel variant="compact" source="CUSTOMER" language={lang} />
+              <ShareAppCard variant="compact" language={lang} />
+            </div>
+          </div>
         </div>
       </div>
 

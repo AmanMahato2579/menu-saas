@@ -13,6 +13,8 @@ import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import ServiceThumb from "@/components/admin/ServiceThumb";
+import { DragGhost, usePointerReorder, type PointerDragState, type PointerOverState } from "@/hooks/use-pointer-reorder";
+import { reorderList } from "@/lib/reorder";
 import {
   BOOKING_SERVICES_IMPORT_TEMPLATE,
   parseBookingServicesText,
@@ -23,6 +25,7 @@ import {
   ChevronRight,
   ClipboardPaste,
   ExternalLink,
+  GripVertical,
   Image as ImageIcon,
   LayoutGrid,
   Loader2,
@@ -311,6 +314,41 @@ export default function BookingServicesClient({
       toast({ title: t(language, "Could not delete service", "सेवा मेट्न सकिएन"), variant: "destructive", description: err.error });
     }
   };
+
+  const persistServiceOrder = async (ordered: BookableService[]) => {
+    const res = await fetch("/api/admin/booking-services/reorder", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ order: ordered.map((s) => s.id) }),
+    });
+    if (!res.ok) {
+      setServices(initialServices);
+      toast({ title: t(language, "Could not save service order", "सेवा क्रम सेभ गर्न सकिएन"), variant: "destructive" });
+      return;
+    }
+    toast({ title: t(language, "Service order saved", "सेवा क्रम सेभ भयो"), variant: "success" });
+    router.refresh();
+  };
+
+  const handleDrop = (current: PointerDragState, drop: PointerOverState) => {
+    if (current.kind !== "booking-service") return;
+    // Reorder within the same type group, but persist the full list order.
+    const groupType = current.parentId;
+    const group = services.filter((s) => s.type === groupType);
+    const nextGroup = reorderList(group, (s) => s.id, current.id, drop.id, drop.before);
+    if (nextGroup === group) return;
+    const next = [...services];
+    let gi = 0;
+    for (let i = 0; i < next.length; i++) {
+      if (next[i].type === groupType) next[i] = nextGroup[gi++];
+    }
+    if (next !== services) {
+      setServices(next);
+      void persistServiceOrder(next);
+    }
+  };
+
+  const { drag, over, ghostPos, gripProps } = usePointerReorder(handleDrop);
 
   const liveHref = slug ? `/r/${slug}/book` : "";
   const bulkPasteHref = basePath.startsWith("/bookings-admin")
@@ -657,11 +695,20 @@ export default function BookingServicesClient({
                     const planCount = (s.plans ?? []).filter((p) => p.isActive).length;
                     const detailHref = `${basePath}/services/${s.id}`;
                     const bookingCount = s._count?.bookings ?? 0;
+                    const serviceOver = over && drag?.kind === "booking-service" && over.id === s.id ? over : null;
                     return (
                       <div
                         key={s.id}
-                        className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-4 hover:bg-muted/40 transition-colors sm:flex-nowrap sm:gap-4 sm:px-6"
+                        data-row-kind="booking-service"
+                        data-row-id={s.id}
+                        data-row-parent={s.type}
+                        className={`relative flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-4 hover:bg-muted/40 transition-colors sm:flex-nowrap sm:gap-4 sm:px-6 ${
+                          serviceOver ? "bg-muted/70" : ""
+                        }`}
                       >
+                        <span {...gripProps("booking-service", s.id, s.type, s.name)}>
+                          <GripVertical className="w-4 h-4" />
+                        </span>
                         <Link href={detailHref} className="shrink-0">
                           <ServiceThumb name={s.name} type={s.type} imageUrl={s.imageUrl} />
                         </Link>
@@ -736,6 +783,7 @@ export default function BookingServicesClient({
           ))}
         </div>
       )}
+      <DragGhost drag={drag} ghostPos={ghostPos} />
     </div>
   );
 }

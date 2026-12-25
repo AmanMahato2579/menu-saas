@@ -1,9 +1,11 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { Fragment, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { formatCurrency } from "@/lib/utils";
+import { DragGhost, usePointerReorder, type PointerDragState, type PointerOverState } from "@/hooks/use-pointer-reorder";
+import { reorderList } from "@/lib/reorder";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
@@ -88,21 +90,6 @@ interface Props {
   sectionOrder?: string;
 }
 
-type DragKind = "category" | "item" | "variant";
-
-interface DragState {
-  kind: DragKind;
-  id: string;
-  /** categoryId for items, itemId for variants */
-  parentId?: string;
-  name: string;
-}
-
-interface OverState {
-  id: string;
-  before: boolean;
-}
-
 function normalizeCatalogueSections(value: string): Array<"BOOKABLE_SERVICES" | "CATALOGUE"> {
   const parts = value.split(",");
   const order: Array<"BOOKABLE_SERVICES" | "CATALOGUE"> = [];
@@ -113,20 +100,6 @@ function normalizeCatalogueSections(value: string): Array<"BOOKABLE_SERVICES" | 
     if (!order.includes(section)) order.push(section);
   }
   return order;
-}
-
-/** Move `sourceId` to sit immediately before/after `targetId` in `list`. */
-function reorderList<T>(list: T[], getId: (x: T) => string, sourceId: string, targetId: string, before: boolean): T[] {
-  const ids = list.map(getId);
-  const s = ids.indexOf(sourceId);
-  const t = ids.indexOf(targetId);
-  if (s < 0 || t < 0 || s === t) return list;
-  let pos = before ? t : t + 1;
-  if (s < pos) pos -= 1;
-  const next = [...list];
-  const [moved] = next.splice(s, 1);
-  next.splice(pos, 0, moved);
-  return next;
 }
 
 function DropLine({ show, before }: { show: boolean; before: boolean }) {
@@ -162,7 +135,6 @@ export default function MenuPageClient({
   const [catalogueSections, setCatalogueSections] = useState<Array<"BOOKABLE_SERVICES" | "CATALOGUE">>(
     normalizeCatalogueSections(sectionOrder)
   );
-  const [draggedSection, setDraggedSection] = useState<"BOOKABLE_SERVICES" | "CATALOGUE" | null>(null);
   const [savingSections, setSavingSections] = useState(false);
   const [expanded, setExpanded] = useState<Record<string, boolean>>(
     Object.fromEntries(categories.map((c) => [c.id, true]))
@@ -181,86 +153,19 @@ export default function MenuPageClient({
     setPrevServices(bookableServices);
     setServices(bookableServices);
   }
+  const [prevSectionOrder, setPrevSectionOrder] = useState(sectionOrder);
+  if (prevSectionOrder !== sectionOrder) {
+    setPrevSectionOrder(sectionOrder);
+    setCatalogueSections(normalizeCatalogueSections(sectionOrder));
+  }
 
-  // ─── Drag & drop state (pointer-based: mouse + touch) ──────────────────────
-  const [drag, setDrag] = useState<DragState | null>(null);
-  const [over, setOver] = useState<OverState | null>(null);
-  const [ghostPos, setGhostPos] = useState<{ x: number; y: number } | null>(null);
-
-  const rowName = (kind: DragKind, parentId: string | undefined, id: string): string => {
-    if (kind === "category") return cats.find((c) => c.id === id)?.name ?? "Item";
-    if (kind === "item")
-      return cats.find((c) => c.id === parentId)?.menuItems.find((i) => i.id === id)?.name ?? "Item";
-    return (
-      cats
-        .flatMap((c) => c.menuItems)
-        .find((i) => i.id === parentId)
-        ?.variants?.find((v) => v.id === id)?.name ?? "Item"
-    );
-  };
-
-  const startDrag = (e: React.PointerEvent<HTMLSpanElement>) => {
-    if (e.pointerType === "mouse" && e.button !== 0) return;
-    e.preventDefault();
-    const t = e.currentTarget;
-    const kind = t.getAttribute("data-grip-kind") as DragKind | null;
-    const id = t.getAttribute("data-grip-id") ?? "";
-    if (!kind || !id) return;
-    const parentId = t.getAttribute("data-grip-parent") ?? undefined;
-    try {
-      t.setPointerCapture(e.pointerId);
-    } catch {
-      /* ignore capture errors */
-    }
-    setDrag({ kind, id, parentId, name: rowName(kind, parentId, id) });
-    setOver(null);
-    setGhostPos({ x: e.clientX, y: e.clientY });
-  };
-
-  /** Find the nearest row of the dragged kind under the pointer. */
-  const findHoveredRow = (kind: DragKind, x: number, y: number): HTMLElement | null => {
-    const el = document.elementFromPoint(x, y);
-    if (!(el instanceof Element)) return null;
-    let cur: Element | null = el;
-    while (cur instanceof Element) {
-      if (cur.getAttribute("data-row-kind") === kind) return cur as HTMLElement;
-      cur = cur.parentElement;
-    }
-    return null;
-  };
-
-  const moveDrag = (e: React.PointerEvent<HTMLSpanElement>) => {
-    if (!drag) return;
-    setGhostPos({ x: e.clientX, y: e.clientY });
-    const row = findHoveredRow(drag.kind, e.clientX, e.clientY);
-    if (!row) {
-      setOver(null);
-      return;
-    }
-    const rowId = row.getAttribute("data-row-id") ?? "";
-    const rowParent = row.getAttribute("data-row-parent") ?? undefined;
-    if (!rowId || (drag.parentId && rowParent !== drag.parentId)) {
-      setOver(null);
-      return;
-    }
-    const rect = row.getBoundingClientRect();
-    const before = e.clientY < rect.top + rect.height / 2;
-    setOver({ id: rowId, before });
-  };
-
-  const endDrag = () => {
-    const current = drag;
-    const drop = over;
-    setDrag(null);
-    setOver(null);
-    setGhostPos(null);
-    if (!current || !drop || drop.id === current.id) return;
-
+  // ─── Drag & drop (pointer-based: mouse + touch) ────────────────────────────
+  const handleRowDrop = (current: PointerDragState, drop: PointerOverState) => {
     if (current.kind === "category") {
       const next = reorderList(cats, (c) => c.id, current.id, drop.id, drop.before);
       if (next !== cats) {
         setCats(next);
-        persistCategoryOrder(next);
+        void persistCategoryOrder(next);
       }
     } else if (current.kind === "item") {
       const category = cats.find((c) => c.id === current.parentId);
@@ -268,7 +173,7 @@ export default function MenuPageClient({
       const next = reorderList(category.menuItems, (i) => i.id, current.id, drop.id, drop.before);
       if (next !== category.menuItems) {
         setCats((prev) => prev.map((c) => (c.id === category.id ? { ...c, menuItems: next } : c)));
-        persistItemOrder(category.id, next);
+        void persistItemOrder(category.id, next);
       }
     } else if (current.kind === "variant") {
       const catOfItem = cats.find((c) => c.menuItems.some((i) => i.id === current.parentId));
@@ -286,16 +191,24 @@ export default function MenuPageClient({
               : c
           )
         );
-        persistVariantOrder(item.id, next);
+        void persistVariantOrder(item.id, next);
+      }
+    } else if (current.kind === "catalogue-service") {
+      const next = reorderList(services, (s) => s.id, current.id, drop.id, drop.before);
+      if (next !== services) {
+        setServices(next);
+        void persistServiceOrder(next);
       }
     }
   };
 
-  const cancelDrag = () => {
-    setDrag(null);
-    setOver(null);
-    setGhostPos(null);
+  const { drag, over, ghostPos, gripProps } = usePointerReorder(handleRowDrop);
+
+  const handleSectionDrop = (current: PointerDragState, drop: PointerOverState) => {
+    if (current.kind !== "catalogue-section" || current.id === drop.id) return;
+    moveSection(current.id as "BOOKABLE_SERVICES" | "CATALOGUE", drop.id as "BOOKABLE_SERVICES" | "CATALOGUE");
   };
+  const sectionOrderDrag = usePointerReorder(handleSectionDrop);
 
   // ─── Availability ─────────────────────────────────────────────────────────
 
@@ -494,6 +407,21 @@ export default function MenuPageClient({
     startTransition(() => router.refresh());
   };
 
+  const persistServiceOrder = async (ordered: BookableService[]) => {
+    const res = await fetch("/api/admin/booking-services/reorder", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ order: ordered.map((s) => s.id) }),
+    });
+    if (!res.ok) {
+      setServices(bookableServices);
+      toast({ title: "Error", variant: "destructive", description: "Could not save bookable service order." });
+      return;
+    }
+    toast({ title: "Bookable service order saved", variant: "success" });
+    startTransition(() => router.refresh());
+  };
+
   const toggleExpand = (id: string) => setExpanded((prev) => ({ ...prev, [id]: !prev[id] }));
 
   if (cats.length === 0 && (!bookingsEnabled || services.length === 0)) {
@@ -523,7 +451,10 @@ export default function MenuPageClient({
     );
   }
 
-  const saveSectionOrder = async (order: Array<"BOOKABLE_SERVICES" | "CATALOGUE">) => {
+  const saveSectionOrder = async (
+    order: Array<"BOOKABLE_SERVICES" | "CATALOGUE">,
+    previous: Array<"BOOKABLE_SERVICES" | "CATALOGUE">
+  ) => {
     setSavingSections(true);
     try {
       const res = await fetch("/api/admin/catalogue/sections/reorder", {
@@ -535,6 +466,7 @@ export default function MenuPageClient({
       toast({ title: "Catalogue section order saved" });
       router.refresh();
     } catch {
+      setCatalogueSections(previous);
       toast({ title: "Could not save catalogue section order", variant: "destructive" });
     } finally {
       setSavingSections(false);
@@ -543,32 +475,25 @@ export default function MenuPageClient({
 
   const moveSection = (source: "BOOKABLE_SERVICES" | "CATALOGUE", target: "BOOKABLE_SERVICES" | "CATALOGUE") => {
     if (source === target) return;
-    const next = [...catalogueSections];
+    const previous = catalogueSections;
+    const next = [...previous];
     const from = next.indexOf(source);
     const to = next.indexOf(target);
+    if (from < 0 || to < 0) return;
     next.splice(from, 1);
     next.splice(to, 0, source);
     setCatalogueSections(next);
-    void saveSectionOrder(next);
+    void saveSectionOrder(next, previous);
   };
 
-  const gripProps = (kind: DragKind, id: string, parentId?: string) => ({
-    className:
-      "cursor-grab active:cursor-grabbing text-muted-foreground hover:text-primary-text transition-colors touch-none select-none",
-    title: "Drag to reorder",
-    "data-grip-kind": kind,
-    "data-grip-id": id,
-    ...(parentId ? { "data-grip-parent": parentId } : {}),
-    onPointerDown: startDrag,
-    onPointerMove: moveDrag,
-    onPointerUp: endDrag,
-    onPointerCancel: cancelDrag,
-    onDragStart: (e: React.DragEvent) => e.preventDefault(),
-    onClick: (e: React.MouseEvent) => e.stopPropagation(),
+  const sectionGripProps = (section: "BOOKABLE_SERVICES" | "CATALOGUE") => ({
+    ...sectionOrderDrag.gripProps("catalogue-section", section, undefined, section === "BOOKABLE_SERVICES" ? "Bookable Services" : "Catalogue"),
+    className: "flex cursor-grab items-center gap-2 rounded-lg border border-border bg-background px-3 py-2 text-sm font-medium active:cursor-grabbing touch-none select-none",
   });
 
   const showServicesSection = bookingsEnabled && (view === "all" || view === "services");
   const showItemsSection = view === "all" || view === "items";
+  const catalogueFirst = catalogueSections[0] === "CATALOGUE";
 
   return (
     <div className="space-y-4">
@@ -642,20 +567,27 @@ export default function MenuPageClient({
             {savingSections && <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />}
           </div>
           <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
-            {catalogueSections.map((section) => (
-              <div
-                key={section}
-                draggable
-                onDragStart={() => setDraggedSection(section)}
-                onDragOver={(event) => event.preventDefault()}
-                onDrop={() => draggedSection && moveSection(draggedSection, section)}
-                onDragEnd={() => setDraggedSection(null)}
-                className="flex cursor-grab items-center gap-2 rounded-lg border border-border bg-background px-3 py-2 text-sm font-medium active:cursor-grabbing"
-              >
-                <GripVertical className="w-4 h-4 text-muted-foreground" />
-                {section === "BOOKABLE_SERVICES" ? "Bookable Services" : "Catalogue"}
-              </div>
-            ))}
+            {catalogueSections.map((section) => {
+              const sectionOver =
+                sectionOrderDrag.over &&
+                sectionOrderDrag.drag?.kind === "catalogue-section" &&
+                sectionOrderDrag.over.id === section
+                  ? sectionOrderDrag.over
+                  : null;
+              const boxProps = sectionGripProps(section);
+              return (
+                <div
+                  key={section}
+                  data-row-kind="catalogue-section"
+                  data-row-id={section}
+                  {...boxProps}
+                  className={`${boxProps.className} ${sectionOver ? "ring-2 ring-orange-400" : ""}`}
+                >
+                  <GripVertical className="w-4 h-4 text-muted-foreground" />
+                  {section === "BOOKABLE_SERVICES" ? "Bookable Services" : "Catalogue"}
+                </div>
+              );
+            })}
           </div>
         </Card>
       )}
@@ -670,8 +602,9 @@ export default function MenuPageClient({
           onToggleService={toggleServiceAvailability}
         />
       ) : (
-        <div className="space-y-4">
+        <div className="flex flex-col gap-4">
           {showServicesSection && (
+            <div className={catalogueFirst ? "order-2" : "order-1"}>
             <Card className="overflow-hidden border-primary/20">
               <CardHeader
                 className="py-3 cursor-pointer hover:bg-muted/40 transition-colors"
@@ -719,11 +652,21 @@ export default function MenuPageClient({
                       {services.map((service) => {
                         const canDelete = !service._count || service._count.bookings === 0;
                         const planCount = (service.plans ?? []).filter((p) => p.isActive).length;
+                        const serviceOver =
+                          over && drag?.kind === "catalogue-service" && over.id === service.id ? over : null;
                         return (
                           <div
                             key={service.id}
-                            className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-4 hover:bg-muted/40 transition-colors sm:flex-nowrap sm:gap-4 sm:px-6"
+                            data-row-kind="catalogue-service"
+                            data-row-id={service.id}
+                            className={`relative flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-4 hover:bg-muted/40 transition-colors sm:flex-nowrap sm:gap-4 sm:px-6 ${
+                              serviceOver ? "bg-muted/70" : ""
+                            }`}
                           >
+                            <DropLine show={!!serviceOver} before={serviceOver?.before ?? false} />
+                            <span {...gripProps("catalogue-service", service.id, undefined, service.name)}>
+                              <GripVertical className="w-4 h-4" />
+                            </span>
                             <Link href={`/admin/bookings/services/${service.id}`} className="shrink-0">
                               <ServiceThumb name={service.name} type={service.type} imageUrl={service.imageUrl} />
                             </Link>
@@ -790,9 +733,12 @@ export default function MenuPageClient({
                 </CardContent>
               )}
             </Card>
+            </div>
           )}
 
-          {showItemsSection && cats.map((category) => {
+          {showItemsSection && (
+            <div className={`${catalogueFirst ? "order-1" : "order-2"} space-y-4`}>
+          {cats.map((category) => {
             const catOver =
               over && drag?.kind === "category" && over.id === category.id ? over : null;
             return (
@@ -810,7 +756,7 @@ export default function MenuPageClient({
                 >
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
-                      <span {...gripProps("category", category.id)}>
+                      <span {...gripProps("category", category.id, undefined, category.name)}>
                         <GripVertical className="w-4 h-4" />
                       </span>
                       {expanded[category.id] ? (
@@ -873,7 +819,7 @@ export default function MenuPageClient({
                             >
                               <DropLine show={!!itemOver} before={itemOver?.before ?? false} />
                               {/* Drag handle */}
-                              <span {...gripProps("item", item.id, category.id)}>
+                              <span {...gripProps("item", item.id, category.id, item.name)}>
                                 <GripVertical className="w-4 h-4" />
                               </span>
 
@@ -961,7 +907,7 @@ export default function MenuPageClient({
                                             show={!!variantOver}
                                             before={variantOver?.before ?? false}
                                           />
-                                          <span {...gripProps("variant", variant.id, item.id)}>
+                                          <span {...gripProps("variant", variant.id, item.id, variant.name)}>
                                             <GripVertical className="w-3.5 h-3.5" />
                                           </span>
                                           <span className="text-xs font-medium text-foreground">
@@ -1053,21 +999,16 @@ export default function MenuPageClient({
 
           <p className="text-xs text-muted-foreground text-center">
             Drag the <GripVertical className="inline w-3.5 h-3.5" /> handle to reorder categories,
-            items, and item variants.
+            items, item variants and bookable services.
           </p>
+            </div>
+          )}
         </div>
       )}
 
-      {/* Drag ghost */}
-      {drag && ghostPos && (
-        <div
-          className="pointer-events-none fixed z-50 -translate-x-1/2 -translate-y-1/2 flex items-center gap-2 rounded-lg bg-primary text-primary-foreground text-xs font-medium px-3 py-1.5 shadow-lg"
-          style={{ left: ghostPos.x, top: ghostPos.y }}
-        >
-          <GripVertical className="w-3.5 h-3.5" />
-          <span>{drag.name}</span>
-        </div>
-      )}
+      {/* Drag ghosts */}
+      <DragGhost drag={sectionOrderDrag.drag} ghostPos={sectionOrderDrag.ghostPos} />
+      <DragGhost drag={drag} ghostPos={ghostPos} />
     </div>
   );
 }

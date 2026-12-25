@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
@@ -155,6 +155,18 @@ export default function CatalogueImportClient({
   const [serviceResult, setServiceResult] = useState<BookingServicesTextParseResult | null>(null);
   const [updateExistingServices, setUpdateExistingServices] = useState(true);
   const [savingServices, setSavingServices] = useState(false);
+  const menuPreviewRef = useRef<HTMLDivElement | null>(null);
+  const servicesPreviewRef = useRef<HTMLDivElement | null>(null);
+
+  // The previews render below the paste box, which can be off-screen on
+  // shorter viewports. Bring them into view so clicking Review always shows a
+  // visible result instead of looking like nothing happened.
+  useEffect(() => {
+    if (result) menuPreviewRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [result]);
+  useEffect(() => {
+    if (serviceResult) servicesPreviewRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [serviceResult]);
 
   const activeMode: ImportMode = mode === "bookings" && bookingsEnabled ? "bookings" : "menu";
   const activeTemplate = activeMode === "menu" ? CATALOGUE_IMPORT_TEMPLATE : BOOKING_SERVICES_IMPORT_TEMPLATE;
@@ -368,6 +380,7 @@ export default function CatalogueImportClient({
           </Card>
 
           {result && (
+          <div ref={menuPreviewRef}>
             <Card>
               <CardHeader>
                 <CardTitle className="text-base">Menu import preview</CardTitle>
@@ -476,6 +489,7 @@ export default function CatalogueImportClient({
                 </div>
               </CardContent>
             </Card>
+          </div>
           )}
         </div>
       ) : (
@@ -526,6 +540,7 @@ export default function CatalogueImportClient({
           </Card>
 
           {serviceResult && (
+          <div ref={servicesPreviewRef}>
             <Card>
               <CardHeader>
                 <CardTitle className="text-base">Bookable services import preview</CardTitle>
@@ -608,6 +623,7 @@ export default function CatalogueImportClient({
                 </div>
               </CardContent>
             </Card>
+          </div>
           )}
         </div>
       )}

@@ -13,7 +13,9 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/components/ui/toast";
-import { Pencil, Trash2, Plus, Loader2, X } from "lucide-react";
+import { Pencil, Trash2, Plus, Loader2, X, GripVertical } from "lucide-react";
+import { DragGhost, usePointerReorder, type PointerDragState, type PointerOverState } from "@/hooks/use-pointer-reorder";
+import { reorderList } from "@/lib/reorder";
 
 const categorySchema = z.object({
   name: z.string().min(1, "Name is required").max(50),
@@ -39,9 +41,40 @@ export default function CategoriesClient({ categories: initialCategories }: Prop
   const router = useRouter();
   const { toast } = useToast();
   const [, startTransition] = useTransition();
+  const [cats, setCats] = useState<Category[]>(initialCategories);
+  const [prevInitial, setPrevInitial] = useState(initialCategories);
+  if (prevInitial !== initialCategories) {
+    setPrevInitial(initialCategories);
+    setCats(initialCategories);
+  }
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const formRef = useRef<HTMLDivElement | null>(null);
+
+  const persistOrder = async (ordered: Category[]) => {
+    const res = await fetch("/api/admin/menu/categories/reorder", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ order: ordered.map((c) => c.id) }),
+    });
+    if (!res.ok) {
+      setCats(initialCategories);
+      toast({ title: "Error", variant: "destructive", description: "Could not save category order." });
+      return;
+    }
+    toast({ title: "Category order saved", variant: "success" });
+    startTransition(() => router.refresh());
+  };
+
+  const handleDrop = (current: PointerDragState, drop: PointerOverState) => {
+    if (current.kind !== "category") return;
+    const next = reorderList(cats, (c) => c.id, current.id, drop.id, drop.before);
+    if (next !== cats) {
+      setCats(next);
+      void persistOrder(next);
+    }
+  };
+  const { drag, over, ghostPos, gripProps } = usePointerReorder(handleDrop);
 
   // Support deep-linking into the edit form (e.g. /admin/menu/categories?edit=<id>).
   useEffect(() => {
@@ -127,16 +160,26 @@ export default function CategoriesClient({ categories: initialCategories }: Prop
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
       {/* Left: List */}
       <div className="lg:col-span-2 space-y-3">
-        {initialCategories.length === 0 ? (
+        {cats.length === 0 ? (
           <Card className="border-dashed">
             <CardContent className="py-12 text-center text-muted-foreground">
               No categories yet. Create your first one →
             </CardContent>
           </Card>
         ) : (
-          initialCategories.map((cat) => (
-            <Card key={cat.id} className="hover:shadow-md transition-shadow">
+          cats.map((cat) => {
+            const catOver = over && drag?.kind === "category" && over.id === cat.id ? over : null;
+            return (
+            <Card
+              key={cat.id}
+              data-row-kind="category"
+              data-row-id={cat.id}
+              className={`relative hover:shadow-md transition-shadow ${catOver ? "ring-2 ring-orange-400 bg-muted/40" : ""}`}
+            >
               <CardContent className="flex items-center gap-4 py-4 px-5">
+                <span {...gripProps("category", cat.id, undefined, cat.name)}>
+                  <GripVertical className="w-4 h-4" />
+                </span>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2">
                     <p className="font-semibold text-foreground">{cat.name}</p>
@@ -167,7 +210,8 @@ export default function CategoriesClient({ categories: initialCategories }: Prop
                 </div>
               </CardContent>
             </Card>
-          ))
+          );
+          })
         )}
 
         {!showForm && (
@@ -234,6 +278,7 @@ export default function CategoriesClient({ categories: initialCategories }: Prop
           </Card>
         </div>
       )}
+      <DragGhost drag={drag} ghostPos={ghostPos} />
     </div>
   );
 }

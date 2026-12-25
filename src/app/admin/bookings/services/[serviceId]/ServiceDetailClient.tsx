@@ -27,8 +27,11 @@ import {
   Plus,
   Info,
   Upload,
+  GripVertical,
 } from "lucide-react";
 import { formatPlanDuration, formatPrice, minutesLabel, planUnitToMinutes, timeValueToMinutes, SERVICE_TYPES, typeLabel } from "../service-utils";
+import { DragGhost, usePointerReorder, type PointerDragState, type PointerOverState } from "@/hooks/use-pointer-reorder";
+import { reorderList } from "@/lib/reorder";
 
 interface BookableServicePlan {
   id: string;
@@ -107,6 +110,31 @@ export default function ServiceDetailClient({ service: initialService, recentBoo
       // Keep the current data; the toast from the mutation already explains.
     }
   };
+
+  const persistPlanOrder = async (ordered: BookableServicePlan[]) => {
+    const res = await fetch(`/api/admin/booking-services/${service.id}/plans/reorder`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ order: ordered.map((p) => p.id) }),
+    });
+    if (!res.ok) {
+      await loadService();
+      toast({ title: tr("Could not save plan order", "योजना क्रम सेभ गर्न सकिएन"), variant: "destructive" });
+      return;
+    }
+    toast({ title: tr("Plan order saved", "योजना क्रम सेभ भयो"), variant: "success" });
+  };
+
+  const handlePlanDrop = (current: PointerDragState, drop: PointerOverState) => {
+    if (current.kind !== "plan") return;
+    const next = reorderList(service.plans, (p) => p.id, current.id, drop.id, drop.before);
+    if (next !== service.plans) {
+      setService((prev) => ({ ...prev, plans: next }));
+      void persistPlanOrder(next);
+    }
+  };
+
+  const { drag, over, ghostPos, gripProps } = usePointerReorder(handlePlanDrop);
 
   const saveDetails = async (form: HTMLFormElement) => {
     setSaving(true);
@@ -698,8 +726,18 @@ export default function ServiceDetailClient({ service: initialService, recentBoo
             <p className="text-xs text-muted-foreground">{tr("No plans yet. The standard service price is used.", "अहिले कुनै योजना छैन। सामान्य सेवा मूल्य प्रयोग हुन्छ।")}</p>
           ) : (
             <div className="space-y-2">
-              {service.plans.map((p) => (
-                <div key={p.id} className="flex items-center gap-3 rounded-lg border border-border px-3 py-2">
+              {service.plans.map((p) => {
+                const planOver = over && drag?.kind === "plan" && over.id === p.id ? over : null;
+                return (
+                <div
+                  key={p.id}
+                  data-row-kind="plan"
+                  data-row-id={p.id}
+                  className={`relative flex items-center gap-3 rounded-lg border border-border px-3 py-2 ${planOver ? "bg-muted/70 ring-1 ring-orange-400" : ""}`}
+                >
+                  <span {...gripProps("plan", p.id, undefined, p.name)}>
+                    <GripVertical className="w-4 h-4" />
+                  </span>
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-medium text-foreground">
                       {p.name}
@@ -728,7 +766,8 @@ export default function ServiceDetailClient({ service: initialService, recentBoo
                     {busyPlanId === p.id ? <Loader2 className="w-3 h-3 animate-spin" /> : tr("Delete", "मेट्नुहोस्")}
                   </button>
                 </div>
-              ))}
+              );
+              })}
             </div>
           )}
           <form
@@ -819,6 +858,7 @@ export default function ServiceDetailClient({ service: initialService, recentBoo
           {tr("Delete this service", "यो सेवा मेट्नुहोस्")}
         </button>
       </div>
+      <DragGhost drag={drag} ghostPos={ghostPos} />
     </div>
   );
 }

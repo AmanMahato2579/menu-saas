@@ -84,9 +84,7 @@ export default async function SlugMenuPage({ params, searchParams }: Props) {
           ? t(lang, "Services", "सेवाहरू")
           : restaurant.accountType === "HANDICRAFT"
             ? t(lang, "Products", "उत्पादन")
-            : restaurant.accountType === "RESORT" || restaurant.accountType === "POOL_HOUSE"
-              ? t(lang, "Packages & facilities", "प्याकेज र सुविधाहरू")
-              : t(lang, "Business Catalogue", "व्यवसायिक क्याटलग");
+            : t(lang, "Catalogue", "क्याटलग");
   const surfaceIcon = bookingOnly ? "📅" : isRestaurant ? "🍽️" : "📦";
   const catalogueItemIcon =
     isRestaurant
