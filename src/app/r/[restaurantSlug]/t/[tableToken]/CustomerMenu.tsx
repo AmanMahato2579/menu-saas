@@ -445,22 +445,27 @@ export default function CustomerMenu({
         )}
 
         {orderingEnabled && !tableSession && (
-          <div className="fixed inset-0 z-50 bg-background/90 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
-            <div className="w-full max-w-md rounded-3xl border border-primary/20 bg-card p-6 shadow-2xl">
-              <p className="text-xs font-semibold tracking-[0.16em] uppercase text-primary-text mb-2">{t(lang, "Table", "टेबल")} {table.tableNumber}</p>
-              <h2 className="text-2xl font-bold text-foreground">{t(lang, `Welcome to ${restaurant.name}`, `${restaurant.name} मा स्वागत छ`)}</h2>
-              <p className="text-sm text-muted-foreground mt-2">
-                {t(lang, "Press Start ordering to view the menu and let our team know you're here.", "मेनु हेर्न र तपाईं आएको हाम्रो टोलीलाई थाहा दिन 'अर्डर सुरु गर्नुहोस्' थिच्नुहोस्।")}
+          <div className="px-4 sm:px-6 pt-4">
+            <div className="rounded-2xl border border-primary/20 bg-muted p-4">
+              <p className="font-semibold text-[#B45309]">
+                {t(lang, `Welcome to ${restaurant.name}`, `${restaurant.name} मा स्वागत छ`)}
               </p>
-              <div className="mt-5 space-y-3">
+              <p className="text-sm text-[#B45309] mt-1">
+                {t(
+                  lang,
+                  `You are at Table ${table.tableNumber}. Browse the menu freely — start a session when you are ready to order.`,
+                  `तपाईं टेबल ${table.tableNumber} मा हुनुहुन्छ। मेनु स्वतन्त्र रूपमा हेर्नुहोस् — अर्डर गर्न तयार हुनुभयो भने सेसन सुरु गर्नुहोस्।`
+                )}
+              </p>
+              <div className="mt-3 flex gap-2">
                 <input
                   value={customerName}
                   onChange={(e) => setCustomerName(e.target.value)}
                   maxLength={80}
                   placeholder={t(lang, "Your name (optional)", "तपाईंको नाम (ऐच्छिक)")}
-                  className="w-full rounded-xl border border-border bg-background px-3 py-3 text-sm"
+                  className="flex-1 rounded-xl border border-primary/20 bg-card px-3 py-2 text-sm"
                 />
-                <Button onClick={startSession} disabled={starting} className="w-full h-12 bg-primary text-primary-foreground hover:bg-primary/90 font-bold text-base">
+                <Button onClick={startSession} disabled={starting} className="h-10 bg-primary text-primary-foreground hover:bg-primary/90 font-bold px-5 shrink-0">
                   {starting ? <Loader2 className="animate-spin w-4 h-4" /> : t(lang, "Start ordering", "अर्डर सुरु गर्नुहोस्")}
                 </Button>
               </div>
