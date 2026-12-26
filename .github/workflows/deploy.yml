@@ -128,6 +128,8 @@ jobs:
       # Configure required reviewers on `home-server` only, so dev deploys stay automatic.
       name: ${{ github.ref_name == 'main' && 'home-server' || 'home-server-dev' }}
     steps:
+      - uses: actions/checkout@v4
+
       - name: Resolve image tag
         id: tag
         env:
@@ -148,17 +150,16 @@ jobs:
           [ -n "$SERVER_USER" ] || { echo "::error::Missing SERVER_USER secret"; exit 1; }
           [ -n "$SERVER_SSH_KEY" ] || { echo "::error::Missing SERVER_SSH_KEY secret"; exit 1; }
 
-      - name: Update deployment script on server
-        uses: appleboy/scp-action@v0.1.7
+      - name: Connect to Tailscale
+        uses: tailscale/github-action@v4
         with:
-          host: ${{ secrets.SERVER_HOST }}
-          username: ${{ secrets.SERVER_USER }}
-          key: ${{ secrets.SERVER_SSH_KEY }}
-          port: ${{ secrets.SERVER_PORT || '22' }}
-          source: scripts/deploy-server.sh
-          target: ${{ vars.SERVER_APP_DIR || '/srv/menu-saas' }}
-          strip_components: 1
-          overwrite: true
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tags: tag:ci
+          ping: ${{ secrets.SERVER_HOST }}
+
+      - name: Encode deploy script
+        run: echo "DEPLOY_SCRIPT_B64=$(base64 -w0 scripts/deploy-server.sh)" >> "$GITHUB_ENV"
 
       - name: Pull image and restart app via SSH
         uses: appleboy/ssh-action@v1
@@ -172,12 +173,14 @@ jobs:
           username: ${{ secrets.SERVER_USER }}
           key: ${{ secrets.SERVER_SSH_KEY }}
           port: ${{ secrets.SERVER_PORT || '22' }}
-          envs: IMAGE_TAG,IMAGE_DIGEST,GHCR_OWNER,APP_DIR
+          envs: IMAGE_TAG,IMAGE_DIGEST,GHCR_OWNER,APP_DIR,DEPLOY_SCRIPT_B64
           script_stop: true
           script: |
             set -euo pipefail
             cd "$APP_DIR"
             umask 077
+            printf '%s' "$DEPLOY_SCRIPT_B64" | base64 -d > ./deploy-server.sh
+            chmod +x ./deploy-server.sh
             printf 'GHCR_OWNER=%s\nIMAGE_TAG=%s\n' "$GHCR_OWNER" "$IMAGE_TAG" > deploy.env
             echo "Deploying ghcr.io/${GHCR_OWNER}/menu-saas:${IMAGE_TAG} ${IMAGE_DIGEST:-}"
             bash ./deploy-server.sh

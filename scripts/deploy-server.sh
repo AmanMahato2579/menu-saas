@@ -47,10 +47,20 @@ fi
 : "${IMAGE_TAG:?IMAGE_TAG must be set in deploy.env}"
 : "${GHCR_OWNER:?GHCR_OWNER must be set in deploy.env}"
 
+# Supabase's direct DB host (db.*.supabase.co:5432) is IPv6-only and unreliable
+# from Docker bridges. Use Supabase's IPv4 session pooler (same host as
+# DATABASE_URL, port 5432 instead of transaction pooler's 6543) for migrations.
+MIGRATE_DIRECT_URL="${DIRECT_URL:-}"
+if [[ "${DATABASE_URL:-}" == *":6543/"* ]]; then
+  MIGRATE_DIRECT_URL="${DATABASE_URL/:6543/:5432}"
+fi
+
 docker compose config --quiet
 docker compose pull app
 echo "Applying committed Prisma migrations before replacing the running app"
-docker compose run --rm --no-deps --name menu-saas-migrate --entrypoint node app \
+docker compose run --rm --no-deps --name menu-saas-migrate \
+  -e "DIRECT_URL=${MIGRATE_DIRECT_URL}" \
+  --entrypoint node app \
   node_modules/prisma/build/index.js migrate deploy
 docker compose up -d --no-deps app
 
