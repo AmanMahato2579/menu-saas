@@ -50,7 +50,10 @@ fi
 docker compose config --quiet
 docker compose pull app
 echo "Applying committed Prisma migrations before replacing the running app"
-docker compose run --rm --no-deps --name menu-saas-migrate --entrypoint node app \
+# Supabase's direct DB host is IPv6-only; Docker's default bridge has no IPv6,
+# so run migrations on the host network (which does) while keeping the app on its
+# private bridge.
+docker compose run --rm --no-deps --network host --name menu-saas-migrate --entrypoint node app \
   node_modules/prisma/build/index.js migrate deploy
 docker compose up -d --no-deps app
 
