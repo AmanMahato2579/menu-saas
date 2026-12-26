@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { GripVertical } from "lucide-react";
 import { reorderList } from "@/lib/reorder";
 
@@ -32,7 +32,9 @@ export function usePointerReorder(onDrop: PointerDropHandler) {
   const dragRef = useRef<PointerDragState | null>(null);
   const overRef = useRef<PointerOverState | null>(null);
   const onDropRef = useRef(onDrop);
-  onDropRef.current = onDrop;
+  useEffect(() => {
+    onDropRef.current = onDrop;
+  }, [onDrop]);
 
   const setDragState = useCallback((value: PointerDragState | null) => {
     dragRef.current = value;

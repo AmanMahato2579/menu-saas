@@ -148,6 +148,14 @@ jobs:
           [ -n "$SERVER_USER" ] || { echo "::error::Missing SERVER_USER secret"; exit 1; }
           [ -n "$SERVER_SSH_KEY" ] || { echo "::error::Missing SERVER_SSH_KEY secret"; exit 1; }
 
+      - name: Connect to Tailscale
+        uses: tailscale/github-action@v4
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tags: tag:ci
+          ping: ${{ secrets.SERVER_HOST }}
+
       - name: Update deployment script on server
         uses: appleboy/scp-action@v0.1.7
         with:

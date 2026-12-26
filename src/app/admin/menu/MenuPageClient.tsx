@@ -159,6 +159,103 @@ export default function MenuPageClient({
     setCatalogueSections(normalizeCatalogueSections(sectionOrder));
   }
 
+  // ─── Persistence ──────────────────────────────────────────────────────────
+
+  const persistCategoryOrder = async (ordered: Category[]) => {
+    const res = await fetch("/api/admin/menu/categories/reorder", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ order: ordered.map((c) => c.id) }),
+    });
+    if (!res.ok) {
+      setCats(categories);
+      toast({ title: "Error", variant: "destructive", description: "Could not save category order." });
+      return;
+    }
+    toast({ title: "Category order saved", variant: "success" });
+    startTransition(() => router.refresh());
+  };
+
+  const persistItemOrder = async (categoryId: string, ordered: MenuItem[]) => {
+    const res = await fetch("/api/admin/menu/items/reorder", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ categoryId, order: ordered.map((i) => i.id) }),
+    });
+    if (!res.ok) {
+      setCats(categories);
+      toast({ title: "Error", variant: "destructive", description: "Could not save item order." });
+      return;
+    }
+    toast({ title: "Item order saved", variant: "success" });
+    startTransition(() => router.refresh());
+  };
+
+  const persistVariantOrder = async (itemId: string, ordered: Variant[]) => {
+    const res = await fetch(`/api/admin/menu/items/${itemId}/variants/reorder`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ order: ordered.map((v) => v.id) }),
+    });
+    if (!res.ok) {
+      setCats(categories);
+      toast({ title: "Error", variant: "destructive", description: "Could not save variant order." });
+      return;
+    }
+    toast({ title: "Variant order saved", variant: "success" });
+    startTransition(() => router.refresh());
+  };
+
+  const persistServiceOrder = async (ordered: BookableService[]) => {
+    const res = await fetch("/api/admin/booking-services/reorder", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ order: ordered.map((s) => s.id) }),
+    });
+    if (!res.ok) {
+      setServices(bookableServices);
+      toast({ title: "Error", variant: "destructive", description: "Could not save bookable service order." });
+      return;
+    }
+    toast({ title: "Bookable service order saved", variant: "success" });
+    startTransition(() => router.refresh());
+  };
+
+  const saveSectionOrder = async (
+    order: Array<"BOOKABLE_SERVICES" | "CATALOGUE">,
+    previous: Array<"BOOKABLE_SERVICES" | "CATALOGUE">
+  ) => {
+    setSavingSections(true);
+    try {
+      const res = await fetch("/api/admin/catalogue/sections/reorder", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ order }),
+      });
+      if (!res.ok) throw new Error("Failed to save section order");
+      toast({ title: "Catalogue section order saved" });
+      router.refresh();
+    } catch {
+      setCatalogueSections(previous);
+      toast({ title: "Could not save catalogue section order", variant: "destructive" });
+    } finally {
+      setSavingSections(false);
+    }
+  };
+
+  const moveSection = (source: "BOOKABLE_SERVICES" | "CATALOGUE", target: "BOOKABLE_SERVICES" | "CATALOGUE") => {
+    if (source === target) return;
+    const previous = catalogueSections;
+    const next = [...previous];
+    const from = next.indexOf(source);
+    const to = next.indexOf(target);
+    if (from < 0 || to < 0) return;
+    next.splice(from, 1);
+    next.splice(to, 0, source);
+    setCatalogueSections(next);
+    void saveSectionOrder(next, previous);
+  };
+
   // ─── Drag & drop (pointer-based: mouse + touch) ────────────────────────────
   const handleRowDrop = (current: PointerDragState, drop: PointerOverState) => {
     if (current.kind === "category") {
@@ -360,68 +457,6 @@ export default function MenuPageClient({
     }
   };
 
-  // ─── Persistence ──────────────────────────────────────────────────────────
-
-  const persistCategoryOrder = async (ordered: Category[]) => {
-    const res = await fetch("/api/admin/menu/categories/reorder", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ order: ordered.map((c) => c.id) }),
-    });
-    if (!res.ok) {
-      setCats(categories);
-      toast({ title: "Error", variant: "destructive", description: "Could not save category order." });
-      return;
-    }
-    toast({ title: "Category order saved", variant: "success" });
-    startTransition(() => router.refresh());
-  };
-
-  const persistItemOrder = async (categoryId: string, ordered: MenuItem[]) => {
-    const res = await fetch("/api/admin/menu/items/reorder", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ categoryId, order: ordered.map((i) => i.id) }),
-    });
-    if (!res.ok) {
-      setCats(categories);
-      toast({ title: "Error", variant: "destructive", description: "Could not save item order." });
-      return;
-    }
-    toast({ title: "Item order saved", variant: "success" });
-    startTransition(() => router.refresh());
-  };
-
-  const persistVariantOrder = async (itemId: string, ordered: Variant[]) => {
-    const res = await fetch(`/api/admin/menu/items/${itemId}/variants/reorder`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ order: ordered.map((v) => v.id) }),
-    });
-    if (!res.ok) {
-      setCats(categories);
-      toast({ title: "Error", variant: "destructive", description: "Could not save variant order." });
-      return;
-    }
-    toast({ title: "Variant order saved", variant: "success" });
-    startTransition(() => router.refresh());
-  };
-
-  const persistServiceOrder = async (ordered: BookableService[]) => {
-    const res = await fetch("/api/admin/booking-services/reorder", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ order: ordered.map((s) => s.id) }),
-    });
-    if (!res.ok) {
-      setServices(bookableServices);
-      toast({ title: "Error", variant: "destructive", description: "Could not save bookable service order." });
-      return;
-    }
-    toast({ title: "Bookable service order saved", variant: "success" });
-    startTransition(() => router.refresh());
-  };
-
   const toggleExpand = (id: string) => setExpanded((prev) => ({ ...prev, [id]: !prev[id] }));
 
   if (cats.length === 0 && (!bookingsEnabled || services.length === 0)) {
@@ -450,41 +485,6 @@ export default function MenuPageClient({
       </Card>
     );
   }
-
-  const saveSectionOrder = async (
-    order: Array<"BOOKABLE_SERVICES" | "CATALOGUE">,
-    previous: Array<"BOOKABLE_SERVICES" | "CATALOGUE">
-  ) => {
-    setSavingSections(true);
-    try {
-      const res = await fetch("/api/admin/catalogue/sections/reorder", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ order }),
-      });
-      if (!res.ok) throw new Error("Failed to save section order");
-      toast({ title: "Catalogue section order saved" });
-      router.refresh();
-    } catch {
-      setCatalogueSections(previous);
-      toast({ title: "Could not save catalogue section order", variant: "destructive" });
-    } finally {
-      setSavingSections(false);
-    }
-  };
-
-  const moveSection = (source: "BOOKABLE_SERVICES" | "CATALOGUE", target: "BOOKABLE_SERVICES" | "CATALOGUE") => {
-    if (source === target) return;
-    const previous = catalogueSections;
-    const next = [...previous];
-    const from = next.indexOf(source);
-    const to = next.indexOf(target);
-    if (from < 0 || to < 0) return;
-    next.splice(from, 1);
-    next.splice(to, 0, source);
-    setCatalogueSections(next);
-    void saveSectionOrder(next, previous);
-  };
 
   const sectionGripProps = (section: "BOOKABLE_SERVICES" | "CATALOGUE") => ({
     ...sectionOrderDrag.gripProps("catalogue-section", section, undefined, section === "BOOKABLE_SERVICES" ? "Bookable Services" : "Catalogue"),
